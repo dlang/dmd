@@ -15,6 +15,8 @@ import core.stdc.stdio;
 import core.stdc.stdlib;
 
 import dmd.backend.cc : Classsym;
+import dmd.backend.cdef : SC;
+import dmd.backend.el : el_long;
 import dmd.backend.symbol;
 import dmd.backend.ty;
 import dmd.backend.type;
@@ -260,9 +262,20 @@ type* Type_toCtype(Type t)
                 (cast(type*)t.ctype).Tcount++;
                 return cast(type*)t.ctype;
             }
-            else if (symMemtype.toBasetype().ty == Tint32)
+            else if (driverParams.symdebug && sym.members && symMemtype.isIntegral())
             {
-                t.ctype = type_enum(sym.toPrettyChars(true), Type_toCtype(symMemtype));
+                type* tbase = Type_toCtype(symMemtype);
+                type* te = type_enum(sym.toPrettyChars(true), tbase);
+                foreach (m; *sym.members)
+                {
+                    if (EnumMember em = m.isEnumMember())
+                    {
+                        Symbol* sf = symbol_name(em.ident.toString(), SC.enum_, tbase);
+                        sf.Svalue = el_long(tybasic(tbase.Tty), em.value().toInteger());
+                        te.Ttag.Senum.SEenums.push(sf);
+                    }
+                }
+                t.ctype = te;
             }
             else
             {
@@ -277,12 +290,13 @@ type* Type_toCtype(Type t)
 
         // Copy mutable version of backend type and add modifiers
         type* mctype = Type_toCtype(t.castMod(0));
-        if (tybasic(mctype.Tty) == TYenum)
+        if (mctype.Tflags & TF.denum)
         {
             Classsym* s = mctype.Ttag;
             assert(s);
-            type* tr = type_allocn(TYenum, mctype.Tnext);
-            tr.Ttag = s; // enum tag name
+            type* tr = type_alloc(tybasic(mctype.Tty));
+            tr.Tflags = mctype.Tflags;
+            tr.Ttag = s;
             tr.Tcount++;
             tr.Tty |= modToTym(t.mod);
             return tr;

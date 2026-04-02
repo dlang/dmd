@@ -529,7 +529,7 @@ private uint cv4_fwdenum(type* t)
 
     // write a forward reference enum record that is enough for the linker to
     // fold with original definition from EnumDeclaration
-    uint bty = dttab4[tybasic(t.Tnext.Tty)];
+    uint bty = dttab4[tybasic(t.Tty)];
     const id = prettyident(s);
     uint len = 14;
     debtyp_t* d = debtyp_alloc(len + cv_stringbytes(id));
@@ -597,6 +597,8 @@ uint cv4_typidx(type* t)
     if (!t)
         return dttab4[TYint];           // assume int
     type_debug(t);
+    if (t.Tflags & TF.denum)
+        return cv4_fwdenum(t);
     uint next = cv4_typidx(t.Tnext);
     tym_t tycv = t.Tty;
     tym_t tym = tybasic(tycv);
@@ -777,10 +779,6 @@ L1:
             typidx = cv8_fwdref(t.Ttag);
             break;
         }
-
-        case TYenum:
-            typidx = cv4_fwdenum(t);
-            break;
 
         case TYref:
         case TYnref:
