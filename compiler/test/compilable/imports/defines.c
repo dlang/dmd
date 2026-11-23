@@ -89,3 +89,12 @@ int pr16199c()
 #define SUF_UI64(c) c##ui64
 #define SUF_UNKNOWN(c) c##bar        // unrecognized suffix, still dropped
 #define SUF_JOIN2(a,b) a##b          // two parameters, still dropped
+
+// bare identifier aliases, e.g. curl.h's `#define CURL_GLOBAL_DEFAULT CURL_GLOBAL_ALL`
+#define ALIAS_TARGET 42
+#define ALIAS_SOURCE ALIAS_TARGET    // bare identifier alias (no outer parens)
+#define ALIAS_OF_ALIAS ALIAS_SOURCE  // alias of an alias
+
+// bare identifier alias of a `~`/`!` macro, combining both extensions
+#define ALIAS_OF_TILDE TILDE_ZERO
+#define ALIAS_OF_NOT NOT_ZERO

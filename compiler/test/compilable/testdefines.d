@@ -63,3 +63,12 @@ static assert(SUF_L(5) == 5L);
 static assert(SUF_UL(5) == 5UL);
 static assert(SUF_I64(5) == 5L);
 static assert(SUF_UI64(5) == 5UL);
+
+// bare identifier aliases, e.g. curl.h's `#define CURL_GLOBAL_DEFAULT CURL_GLOBAL_ALL`
+static assert(ALIAS_TARGET == 42);
+static assert(ALIAS_SOURCE == 42);
+static assert(ALIAS_OF_ALIAS == 42);
+
+// bare identifier alias of a `~`/`!` macro, combining both extensions
+static assert(ALIAS_OF_TILDE == ~0);
+static assert(ALIAS_OF_NOT == !0);
