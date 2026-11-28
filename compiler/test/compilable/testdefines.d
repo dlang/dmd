@@ -55,3 +55,11 @@ static assert(TILDE_PAREN == ~(1 | 2));
 // leading `!`, same precedence tier as `~`
 static assert(NOT_ZERO == !0);
 static assert(NOT_CALL == !0);
+
+// numeric literal suffix via ##, e.g. SDL's `#define SDL_UINT64_C(c) c##ULL`
+static assert(SUF_LL(5) == 5L);
+static assert(SUF_ULL(5) == 5UL);
+static assert(SUF_L(5) == 5L);
+static assert(SUF_UL(5) == 5UL);
+static assert(SUF_I64(5) == 5L);
+static assert(SUF_UI64(5) == 5UL);
