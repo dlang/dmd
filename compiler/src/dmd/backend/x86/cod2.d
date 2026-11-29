@@ -1626,6 +1626,7 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                         cdb.genc2(0x81,grex | modregrmx(3,4,r1),(1 << pow2) - 1); // AND  r1,mask
                     }
                     cdb.gen2(0x03,grex | modregxrmx(3,rlo,r1));                   // ADD  rlo,r1
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.genc2(0x81,grex | modregxrmx(3,2,rhi),0);                 // ADC  rhi,0
                     cdb.genc2(0x0FAC,grex | modregrm(3,rhi,rlo),pow2);            // SHRD rlo,rhi,pow2
                     cdb.genc2(0xC1,grex | modregrmx(3,7,rhi),pow2);               // SAR  rhi,pow2
@@ -1638,6 +1639,7 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                     cdb.genc2(0xC1,grex | modregrmx(3,7,r1),REGSIZE * 8 - 1);     // SAR r1,31
                     cdb.gen2(0x03,grex | modregxrmx(3,rlo,r1));                   // ADD rlo,r1
                     cdb.genc2(0x81,grex | modregxrmx(3,2,rhi),0);                 // ADC rhi,0
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.genmovreg(rlo,rhi);                                       // MOV rlo,rhi
                     cdb.genc2(0xC1,grex | modregrmx(3,7,rhi),REGSIZE * 8 - 1);    // SAR rhi,31
                 }
@@ -1654,12 +1656,14 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                     {
                         cdb.gen2(0xF7,modregrmx(3,3,r1));                         // NEG r1
                         cdb.gen2(0x03,grex | modregxrmx(3,rlo,r2));               // ADD rlo,r2
+                        code_orflag(cdb.last(),CF.psw);
                         cdb.gen2(0x13,grex | modregxrmx(3,rhi,r1));               // ADC rhi,r1
                     }
                     else
                     {
                         cdb.genc2(0x81,grex | modregrmx(3,4,r2),(1 << (pow2-32)) - 1); // AND r2,mask
                         cdb.gen2(0x03,grex | modregxrmx(3,rlo,r1));                    // ADD rlo,r1
+                        code_orflag(cdb.last(),CF.psw);
                         cdb.gen2(0x13,grex | modregxrmx(3,rhi,r2));                    // ADC rhi,r2
                     }
 
@@ -1673,6 +1677,7 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                     assert(pow2 == 63);
                     cdb.genc2(0x81,grex | modregrmx(3,0,rhi),0x8000_0000); // ADD rhi,0x8000_000
                     cdb.genregs(0x09,rlo,rhi);                             // OR  rlo,rhi
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.gen2(0x0F94,modregrmx(3,0,rlo));                   // SETZ rlo
                     cdb.genregs(MOVZXb,rlo,rlo);                           // MOVZX rlo,rloL
                     movregconst(cg,cdb,rhi,0,0);                              // MOV rhi,0
@@ -1710,6 +1715,7 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                     cdb.genc2(0x81,grex | modregrmx(3,4,rlo),(1<<pow2)-1);    // AND rlo,(1<<pow2)-1
                     cdb.gen2(0x33,grex | modregxrmx(3,rlo,r1));               // XOR rlo,r1
                     cdb.gen2(0x2B,grex | modregxrmx(3,rlo,r1));               // SUB rlo,r1
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.gen2(0x1B,grex | modregxrmx(3,rhi,rhi));              // SBB rhi,rhi
                 }
                 else if (pow2 == 32)
@@ -1718,6 +1724,7 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                     cdb.genc2(0xC1,grex | modregrmx(3,7,r1),REGSIZE * 8 - 1);   // SAR r1,31
                     cdb.gen2(0x03,grex | modregxrmx(3,rlo,r1));                 // ADD rlo,r1
                     cdb.gen2(0x2B,grex | modregxrmx(3,rlo,r1));                 // SUB rlo,r1
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.gen2(0x1B,grex | modregxrmx(3,rhi,rhi));                // SBB rhi,rhi
                 }
                 else if (pow2 < 63)
@@ -1730,9 +1737,11 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                     cdb.genc2(0x0FAC,grex | modregrm(3,r2,r1),64-pow2);         // SHRD r1,r2,64-pow2
                     cdb.genc2(0xC1,grex | modregrmx(3,5,r2),64-pow2);           // SHR  r2,64-pow2
                     cdb.gen2(0x03,grex | modregxrmx(3,rlo,r1));                 // ADD  rlo,r1
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.gen2(0x13,grex | modregxrmx(3,rhi,r2));                 // ADC  rhi,r2
                     cdb.genc2(0x81,grex | modregrmx(3,4,rhi),(1<<(pow2-32))-1); // AND  rhi,(1<<(pow2-32))-1
                     cdb.gen2(0x2B,grex | modregxrmx(3,rlo,r1));                 // SUB  rlo,r1
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.gen2(0x1B,grex | modregxrmx(3,rhi,r2));                 // SBB  rhi,r2
                 }
                 else
@@ -1742,6 +1751,7 @@ void cddiv(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
 
                     cdb.genc1(LEA,grex | modregxrmx(2,r1,rhi), FL.const_, 0x8000_0000); // LEA r1,0x8000_0000[rhi]
                     cdb.gen2(0x0B,grex | modregxrmx(3,r1,rlo));               // OR   r1,rlo
+                    code_orflag(cdb.last(),CF.psw);
                     cdb.gen2(0x0F94,modregrmx(3,0,r1));                       // SETZ r1
                     cdb.genc2(0xC1,grex | modregrmx(3,4,r1),REGSIZE * 8 - 1); // SHL  r1,31
                     cdb.gen2(0x2B,grex | modregxrmx(3,rhi,r1));               // SUB  rhi,r1
@@ -3654,9 +3664,10 @@ void cdstrcmp(ref CGstate cg, ref CodeBuilder cdb, elem* e, ref regm_t pretregs)
     genregs(cdb,0xF7,2,CX);         // NOT CX
     code_orrex(cdb.last(),rex);
     genregs(cdb,0x2B,DI,CX);        // SUB DI,CX
-    code_orrex(cdb.last(),rex);
+    code_orrex(cdb.last(),rex | CF.psw);
     cdb.gen1(0xF3);                              // REPE
     cdb.gen1(0xA6);                              // CMPSB
+    code_orflag(cdb.last(),CF.psw);
     if (need_DS)
         cdb.gen1(0x1F);                          // POP DS
     code* c4 = gennop(null);
@@ -3665,7 +3676,7 @@ void cdstrcmp(ref CGstate cg, ref CodeBuilder cdb, elem* e, ref regm_t pretregs)
         genjmp(cdb,JE,FL.code,cast(block*) c4);      // JE L1
         getregs(cdb,mAX);
         genregs(cdb,0x1B,AX,AX);                 // SBB AX,AX
-        code_orrex(cdb.last(),rex);
+        code_orrex(cdb.last(),rex | CF.psw);
         cdb.genc2(0x81,(rex << 16) | modregrm(3,3,AX),cast(targ_uns)-1);   // SBB AX,-1
     }
 
@@ -3778,6 +3789,7 @@ void cdmemcmp(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     getregs(cdb,mCX | mSI | mDI);
     cdb.gen1(0xF3);                             // REPE
     cdb.gen1(0xA6);                             // CMPSB
+    code_orflag(cdb.last(),CF.psw);
     if (need_DS)
         cdb.gen1(0x1F);                         // POP DS
     if (pretregs != mPSW)                      // if not flags only
@@ -3786,6 +3798,7 @@ void cdmemcmp(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         genjmp(cdb,JE,FL.code,cast(block*) c4);  // JE L1
         getregs(cdb,mAX);
         genregs(cdb,0x1B,AX,AX);             // SBB AX,AX
+        code_orflag(cdb.last(),CF.psw);
         cdb.genc2(0x81,modregrm(3,3,AX),cast(targ_uns)-1);    // SBB AX,-1
         cdb.append(c4);
     }
@@ -4963,8 +4976,10 @@ void cdneg(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         if (I64 && sz == 1 && reg >= 4)
             rex |= REX;
         cdb.gen2(0xF7 ^ isbyte,(rex << 16) | modregrmx(3,3,reg));   // NEG reg
-        if (_tysize[tyml] == SHORTSIZE && pretregs & mPSW)
-            cdb.last().Iflags |= CF.opsize | CF.psw;
+        if (pretregs & mPSW)
+            cdb.last().Iflags |= CF.psw;
+        if (_tysize[tyml] == SHORTSIZE)
+            cdb.last().Iflags |= CF.opsize;
         pretregs &= mBP | ALLREGS;             // flags already set
     }
     else if (sz == 2 * REGSIZE)
@@ -5099,6 +5114,7 @@ void cdabs(ref CGstate cg, ref CodeBuilder cdb,elem* e, ref regm_t pretregs)
         genjmp(cdb,JNS,FL.code,cast(block*)cnop);
         cdb.gen2(0xF7,modregrm(3,3,msreg));       // NEG msreg
         cdb.gen2(0xF7,modregrm(3,3,lsreg));       // NEG lsreg+1
+        code_orflag(cdb.last(),CF.psw);
         cdb.genc2(0x81,modregrm(3,3,msreg),0);    // SBB msreg,0
         cdb.append(cnop);
     }

@@ -497,15 +497,13 @@ void test24330()
 /***********************************************/
 // https://github.com/dlang/dmd/issues/24331
 
-static if (0)
-{
 byte f_24331a(int a) { return cast(byte)((a & 1) - ((a * -1) != 0)); }
 
 void test24331a()
 {
     assert(f_24331a(2) == -1);
 }
-}
+
 
 /***********************************************/
 // https://github.com/dlang/dmd/issues/24332
@@ -693,10 +691,8 @@ void test24341()
 }
 
 /****************************************************/
-// https://github.com/dlang/dmd/issues/24341
+// https://github.com/dlang/dmd/issues/24331
 
-static if (0)
-{
 pragma(inline, true) long nz_long_24331b(long x) { return (x == 0) ? 1 : x; }
 ulong f0_24331b(long p8, uint p6, ushort p10)
 {
@@ -746,6 +742,11 @@ void test24331c()
     }
 }
 
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24342
+
+static if (0)
+{
 struct S_24342a { double d; long x; }
 
 void test24342a()
@@ -1034,7 +1035,7 @@ void main()
     //test24325b();
     //test24329();
     test24330();
-    //test24331a();
+    test24331a();
     test24332();
     test24333();
     //test24309c();
@@ -1048,8 +1049,8 @@ void main()
     test24339();
     //test24340();
     test24341();
-    //test24331b();
-    //test24331c();
+    test24331b();
+    test24331c();
     //test24342a();
     //test24342b();
     //version (D_AVX2) test24343a();
