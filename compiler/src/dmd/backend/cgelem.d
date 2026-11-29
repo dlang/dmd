@@ -5890,6 +5890,7 @@ beg:
                         e.E2 = el_selecte1(e2);
                         goto beg;
                     }
+                    e.Ety = TYvoid;  // no goal
                     if (!rightgoal)
                         rightgoal = Goal.value;
                 }
