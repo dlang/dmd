@@ -945,6 +945,10 @@ float f_24353(long p1)
         d0 /= (p1 * d0);
     return d0;
 }
+}
+
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24354
 
 ulong f_24354(real p0)
 {
@@ -967,6 +971,11 @@ int test24354()
     return cast(int)f_24354(1.0L) - 1;
 }
 
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24351
+
+static if (0)
+{
 uint f_24351j(long x)
 {
     float r = cast(float)x;
