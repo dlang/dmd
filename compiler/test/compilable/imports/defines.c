@@ -79,3 +79,13 @@ int pr16199c()
 // leading `!`, same precedence tier as `~`
 #define NOT_ZERO !0
 #define NOT_CALL !DOUBLE(0)
+
+// numeric literal suffix via ##, e.g. SDL's `#define SDL_UINT64_C(c) c##ULL`
+#define SUF_LL(c) c##LL
+#define SUF_ULL(c) c##ULL
+#define SUF_L(c) c##L
+#define SUF_UL(c) c##UL
+#define SUF_I64(c) c##i64
+#define SUF_UI64(c) c##ui64
+#define SUF_UNKNOWN(c) c##bar        // unrecognized suffix, still dropped
+#define SUF_JOIN2(a,b) a##b          // two parameters, still dropped
