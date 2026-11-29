@@ -124,8 +124,6 @@ void test24308()
 /**************************************************/
 // https://github.com/dlang/dmd/issues/24309a
 
-static if (0)
-{
 __gshared long g_24309a = 1;
 
 int nz_24309a(int x) { return x == 0 ? 1 : x; }
@@ -145,6 +143,8 @@ void test24309a()
 /**************************************************/
 // https://github.com/dlang/dmd/issues/24309b
 
+static if (0)
+{
 pragma(inline, true) ulong nz_24309b(ulong x) { return x == 0 ? 1 : x; }
 
 ulong f_24309b(int p) { return 1 / nz_24309b(cast(ubyte)(0 < p)); }
@@ -1025,7 +1025,7 @@ void main()
     test24306();
     test24307();
     test24308();
-    //test24309a();
+    test24309a();
     //test24309b();
     test24310();
     //test24311();

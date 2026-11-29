@@ -3871,8 +3871,6 @@ void cdbyteint(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     retregs = pretregs & BYTEREGS;
     if (retregs == 0)
         retregs = BYTEREGS;
-    retregs |= pretregs & mPSW;
-    pretregs &= ~mPSW;
 
     CodeBuilder cdb1;
     cdb1.ctor();
@@ -3911,6 +3909,7 @@ void cdbyteint(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
             if (config.flags4 & CFG4speed && op == OPu8_16)
             {   // AND reg,0xFF
                 cdb.genc2(0x81,modregrmx(3,4,reg),0xFF);
+                pretregs &= ~mPSW;
             }
             else
             {
