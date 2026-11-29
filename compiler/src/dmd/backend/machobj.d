@@ -1847,23 +1847,18 @@ assert(rel.r_symbolnum);
     // Put out indirectsym table, which is in two parts
     foffset = elf_align(I64 ? 8 : 4, foffset);
     dysymtab_cmd.indirectsymoff = foffset;
-    if (machobj.indirectSymbols1.length)
+    dysymtab_cmd.nindirectsyms = cast(uint)(machobj.indirectSymbols1.length +
+                                            machobj.indirectSymbols2.length);
+    foreach (s; machobj.indirectSymbols1[])
     {
-        dysymtab_cmd.nindirectsyms += machobj.indirectSymbols1.length;
-        for (int i = 0; i < dysymtab_cmd.nindirectsyms; i++)
-        {   Symbol* s = machobj.indirectSymbols1[i];
-            assert(s.Sxtrnnum < symtab_cmd.nsyms);
-            machobj.fobjbuf.write32(s.Sxtrnnum);
-        }
+        assert(s.Sxtrnnum < symtab_cmd.nsyms);
+        machobj.fobjbuf.write32(s.Sxtrnnum);
     }
-    if (machobj.indirectSymbols2.length)
+
+    foreach (s; machobj.indirectSymbols2[])
     {
-        dysymtab_cmd.nindirectsyms += machobj.indirectSymbols2.length;
-        for (int i = 0; i < dysymtab_cmd.nindirectsyms; i++)
-        {   Symbol* s = machobj.indirectSymbols2[i];
-            assert(s.Sxtrnnum < symtab_cmd.nsyms);
-            machobj.fobjbuf.write32(s.Sxtrnnum);
-        }
+        assert(s.Sxtrnnum < symtab_cmd.nsyms);
+        machobj.fobjbuf.write32(s.Sxtrnnum);
     }
     foffset += dysymtab_cmd.nindirectsyms * 4;
     if (dysymtab_cmd.nindirectsyms == 0)
