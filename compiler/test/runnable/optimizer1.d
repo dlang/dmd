@@ -593,6 +593,10 @@ version (D_AVX2)
         assert(r[2] == -1);
     }
 }
+}
+
+/***********************************************/
+// https://github.com/dlang/dmd/issues/24309
 
 struct S_24309e { long f1 : 52; ushort f2 : 1; }
 
@@ -613,6 +617,11 @@ void test24309e()
     assert(t_24309e() == 0);
 }
 
+/***********************************************/
+// https://github.com/dlang/dmd/issues/24351
+
+static if (0)
+{
 double f_24351d(double x, double y) { return (x + 1.0) + y; }
 
 void test24351d()
@@ -1052,7 +1061,7 @@ void main()
     //version (D_SIMD) test24334();
     //version (D_AVX2) test24335a();
     //version (D_AVX2) test24335b();
-    //test24309e();
+    test24309e();
     //test24351d();
     //test24351e();
     test24339();
