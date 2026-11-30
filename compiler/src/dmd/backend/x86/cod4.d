@@ -3656,7 +3656,7 @@ void cdshtlng(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         }
         else
         {
-            pretregs &= ~mPSW;                 // flags are set by eval of e1
+            retregs &= ~mPSW;                 // flags are not set by eval of e1
             codelem(cg,cdb,e1,retregs,false);
             /* Determine if high 32 bits are already 0
              */
@@ -3730,10 +3730,9 @@ void cdshtlng(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         else
         {
         L2:
-            retregs = pretregs;
-            if (op == OPs32_64)
-                retregs = mAX | (pretregs & mPSW);
-            pretregs &= ~mPSW;             // flags are already set
+            retregs = op == OPs32_64
+                    ? mAX
+                    : pretregs & ~mPSW; // flags to be set after the promotion
             CodeBuilder cdbx;
             cdbx.ctor();
             codelem(cg,cdbx,e1,retregs,false);
