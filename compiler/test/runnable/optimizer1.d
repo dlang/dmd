@@ -143,8 +143,6 @@ void test24309a()
 /**************************************************/
 // https://github.com/dlang/dmd/issues/24309b
 
-static if (0)
-{
 pragma(inline, true) ulong nz_24309b(ulong x) { return x == 0 ? 1 : x; }
 
 ulong f_24309b(int p) { return 1 / nz_24309b(cast(ubyte)(0 < p)); }
@@ -152,7 +150,6 @@ ulong f_24309b(int p) { return 1 / nz_24309b(cast(ubyte)(0 < p)); }
 void test24309b()
 {
     assert(f_24309b(-5) == 1);
-}
 }
 
 /**************************************************/
@@ -1026,7 +1023,7 @@ void main()
     test24307();
     test24308();
     test24309a();
-    //test24309b();
+    test24309b();
     test24310();
     //test24311();
     test24312();
