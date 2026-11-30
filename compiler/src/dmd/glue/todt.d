@@ -446,6 +446,7 @@ void Expression_toDt(Expression e, ref DtBuilder dtb)
                 {
                     auto dtbdata = DtBuilder(0);
                     dtbdata.nbytes((cast(const ubyte*)p)[0 .. n * e.sz]);
+                    dtbdata.nzeros(e.sz);
                     if (auto d = dtbdata.finish())
                         dtb.dtoff(d, 0);
                     else
