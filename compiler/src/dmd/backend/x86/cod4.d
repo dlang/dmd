@@ -3782,10 +3782,7 @@ void cdshtlng(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     else if (pretregs & mPSW || config.target_cpu < TARGET_80286)
     {
         // OPs16_32, OPs32_64
-        // CWD doesn't affect flags, so we can depend on the integer
-        // math to provide the flags.
-        retregs = mAX | mPSW;               // want integer result in AX
-        pretregs &= ~mPSW;                 // flags are already set
+        retregs = mAX;                     // want integer result in AX
         codelem(cg,cdb,e.E1,retregs,false);
         getregs(cdb,mDX);           // sign extend into DX
         cdb.gen1(0x99);                     // CWD/CDQ
