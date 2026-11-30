@@ -532,8 +532,6 @@ void test24333()
 /***********************************************/
 // https://github.com/dlang/dmd/issues/24309
 
-static if (0)
-{
 pragma(inline, true) long nz_24309c(long x) { return x == 0 ? 0 : x; }
 
 byte f_24309c(uint a, long b) { return cast(byte)(b / nz_24309c(cast(byte)(1 <= a))); }
@@ -546,6 +544,8 @@ void test24309c()
 /***********************************************/
 // https://github.com/dlang/dmd/issues/24325
 
+static if (0)
+{
 long f_24325c(byte p)
 {
     long v = p;
@@ -1050,7 +1050,7 @@ void main()
     test24331a();
     test24332();
     test24333();
-    //test24309c();
+    test24309c();
     //test24325c();
     //version (D_SIMD) test24334();
     //version (D_AVX2) test24335a();
