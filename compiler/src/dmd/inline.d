@@ -30,7 +30,7 @@ import dmd.dsymbol;
 import dmd.dsymbolsem;
 import dmd.dtemplate;
 import dmd.expression;
-import dmd.expressionsem : canElideCopy, semanticTypeInfo;
+import dmd.expressionsem : canElideCopy, expressionSemantic, semanticTypeInfo;
 import dmd.errorsink;
 import dmd.func;
 import dmd.funcsem;
@@ -82,6 +82,13 @@ public void inlineScanAllFunctions(Module m, ErrorSink eSink)
     inlineScanModule(m, PASS.inlineAll, eSink);
 }
 
+public Expression inlineCopy(Expression e, Scope* sc)
+{
+    scope ids = new InlineDoState(null, sc.parent, false);
+    ids.sc = sc;
+    return doInlineAs!Expression(e, ids);
+}
+
 private:
 
 
@@ -114,6 +121,7 @@ private final class InlineDoState
     VarDeclaration vthis;
     Dsymbols from;      // old Dsymbols
     Dsymbols to;        // parallel array of new Dsymbols
+    Scope* sc;
 
     // inline result
     bool foundReturn;
@@ -645,6 +653,14 @@ public:
         {
             //printf("Expression.doInlineAs!%s(%s): %s\n", Result.stringof.ptr, EXPtoString(e.op).ptr, e.toChars());
             result = e.copy();
+        }
+
+        override void visit(DefaultInitExp e)
+        {
+            // This path is reached only for default arguments gettin an `inlineCopy` for a call
+            // During the -inline pass, DefaultInitExp is resolved already
+            assert(ids.sc);
+            result = e.syntaxCopy().expressionSemantic(ids.sc);
         }
 
         override void visit(SymOffExp e)
