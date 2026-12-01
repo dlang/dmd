@@ -10443,10 +10443,8 @@ bool _isZeroInit(Expression exp)
         case EXP.string_:
         {
             auto se = cast(StringExp)exp;
-
-            if (se.type.toBasetype().ty == Tarray) // if initializing a dynamic array
-                return se.length == 0;
-
+            if (se.type.toBasetype().ty != Tsarray)
+                return false;
             foreach (i; 0 .. se.length)
             {
                 if (se.getIndex(i) != 0)
