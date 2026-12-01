@@ -3,8 +3,8 @@
 /*
 TEST_OUTPUT:
 ---
-fail_compilation/fail22039.d(11): Error: recursive evaluation of `func()`
-fail_compilation/fail22039.d(14): Error: recursive evaluation of `gun(func2())`
+fail_compilation/fail22039.d(11): Error: recursive evaluation of default argument `func()`
+fail_compilation/fail22039.d(14): Error: recursive evaluation of default argument `gun(func2())`
 ---
 */
 
