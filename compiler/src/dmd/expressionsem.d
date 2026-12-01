@@ -59,7 +59,7 @@ import dmd.imphint;
 import dmd.importc;
 import dmd.init;
 import dmd.initsem;
-import dmd.inline;
+import dmd.inline : inlineCopy;
 import dmd.intrange;
 import dmd.location;
 import dmd.mangle;
@@ -4311,11 +4311,15 @@ private bool functionParameters(Loc loc, Scope* sc,
                     goto L2;
                 return errorArgs();
             }
-            arg = p.defaultArg.syntaxCopy();
+            if (!p.defaultArg.type)
+            {
+                .error(loc, "recursive evaluation of default argument `%s`", p.defaultArg.toErrMsg());
+                return true;
+            }
             {
                 Scope* sc2 = sc.push();
                 sc2.callLoc = loc;
-                arg = arg.expressionSemantic(sc2);
+                arg = inlineCopy(p.defaultArg, sc2);
                 sc2.pop();
             }
             arg.loc = loc; // update loc for debug info
