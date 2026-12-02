@@ -1,6 +1,7 @@
 // https://github.com/dlang/dmd/issues/24214
 _Static_assert(__alignof__(int) == _Alignof(int), "1");
 _Static_assert(__alignof(int) == _Alignof(int), "2");
+_Static_assert(__builtin_alignof(int) == _Alignof(int), "3"); // https://github.com/dlang/dmd/issues/24521
 
 typedef unsigned long uintptr_t;
 typedef struct {
