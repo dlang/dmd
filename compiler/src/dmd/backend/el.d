@@ -152,7 +152,7 @@ struct elem
             ubyte Ejty;        // original Mars type
         }
 
-        // CODGEN
+        // CODEGEN
         struct
         {
             // Ety2: Must be in same position as Ety!

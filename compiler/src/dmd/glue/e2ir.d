@@ -2441,7 +2441,7 @@ elem* toElem(Expression e, ref IRState irs)
             https://issues.dlang.org/show_bug.cgi?id=23120
 
             If rhs is a noreturn expression, then there is no point
-            to generate any code for the noreturen variable.
+            to generate any code for the noreturn variable.
          */
         if (ae.e2.type.isTypeNoreturn())
             return setResult(toElem(ae.e2, irs));
