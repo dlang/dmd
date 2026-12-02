@@ -15,7 +15,7 @@ import core.stdc.string;
 
 import dmd.astenums;
 import dmd.arraytypes;
-import dmd.ctfeexpr;
+import dmd.constfold : UnionExp, emplaceExp;
 import dmd.dmodule;
 import dmd.expression;
 import dmd.expressionsem : toInteger, toReal;
