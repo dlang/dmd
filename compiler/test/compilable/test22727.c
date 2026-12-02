@@ -8,6 +8,7 @@ int __stdcall foostdcall2(int a) { return a; }
 
 #if _MSC_VER
 int _stdcall foostdcall3(int a) { return a; } // test issue 24509
+typedef __w64 unsigned int UINT_PTR; // https://github.com/dlang/dmd/issues/24523
 #endif
 
 int __stdcall (*fp1)(int a) = &foostdcall;
