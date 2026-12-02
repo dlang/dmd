@@ -234,14 +234,11 @@ void test24314()
 /**************************************************/
 // https://github.com/dlang/dmd/issues/24315
 
-static if (0)
-{
 bool f_24315(long x) { return x > 0xFFFF_FFFF; }
 
 void test24315()
 {
     assert(!f_24315(-1));
-}
 }
 
 /**************************************************/
