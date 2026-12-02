@@ -502,7 +502,7 @@ class Lexer
                 {
                     const c = *p;
                     ++p;
-                    escapeStringConstant(t);
+                    escapeStringConstant(t, false, true);
                     t.postfix = c == 'L' ? (wchar_tsize == 2 ? 'w' : 'd') :
                                 c == 'u' ? 'w' :
                                 'd';
@@ -511,7 +511,7 @@ class Lexer
                 if (p[1] == '8' && p[2] == '\"') // C UTF-8 string literal
                 {
                     p += 2;
-                    escapeStringConstant(t);
+                    escapeStringConstant(t, false, false);
                     return;
                 }
                 goto case_ident;
@@ -554,7 +554,7 @@ class Lexer
                 if (p[1] == '"')
                 {
                     p++; // skip the i
-                    escapeStringConstant(t, true);
+                    escapeStringConstant(t, true, false);
                     return;
                 }
                 if (p[1] == '`')
@@ -571,7 +571,7 @@ class Lexer
                 }
                 goto case_ident;
             case '"':
-                escapeStringConstant(t);
+                escapeStringConstant(t, false, false);
                 return;
             case 'a':
             case 'b':
@@ -2108,11 +2108,17 @@ class Lexer
     of the string.
     Params:
         t = the token to set the resulting string to
+        supportInterpolation = whether `$(...)` interpolation is allowed
+        wide = whether this is a C `u`, `U` or `L` string or character literal.
+            The string is built as UTF-8 either way. In D, a numeric escape like
+            `\xFF` is always a UTF-8 code unit, even in a `w` or `d` string.
+            In a wide C literal it is a whole code unit of the wide type
+            (C11 6.4.4.4-9), so it is written as the encoded character instead.
     * References:
     *   D https://dlang.org/spec/lex.html#double_quoted_strings
     *   ImportC C11 6.4.5
     */
-    private void escapeStringConstant(Token* t, bool supportInterpolation = false)
+    private void escapeStringConstant(Token* t, bool supportInterpolation, bool wide)
     {
         if (supportInterpolation)
         {
@@ -2161,6 +2167,11 @@ class Lexer
                         goto default;
                 default:
                     c = escapeSequence(c2);
+                    if (wide && c >= 0x80)
+                    {
+                        stringbuffer.writeUTF8(c);
+                        continue;
+                    }
                     break;
                 }
                 break;
@@ -2339,7 +2350,7 @@ class Lexer
      */
     private void clexerCharConstant(ref Token t, char prefix)
     {
-        escapeStringConstant(&t);
+        escapeStringConstant(&t, false, prefix != 0);
         const(char)[] str = t.ustring[0 .. t.len];
         const n = str.length;
         const loc = t.loc;
