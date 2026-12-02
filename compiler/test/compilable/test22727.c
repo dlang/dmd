@@ -8,6 +8,7 @@ int __stdcall foostdcall2(int a) { return a; }
 
 #if _MSC_VER
 int _stdcall foostdcall3(int a) { return a; } // test issue 24509
+typedef int (_cdecl *F)(int); // https://github.com/dlang/dmd/issues/24522
 #endif
 
 int __stdcall (*fp1)(int a) = &foostdcall;
