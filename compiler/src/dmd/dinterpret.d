@@ -2110,6 +2110,16 @@ public:
             auto ae = new ArrayLiteralExp(e.loc, v.type, elements);
             return ae;
         }
+        if (auto tv = tb.isTypeVector())
+        {
+            if (e.op == EXP.arrayLiteral)
+            {
+                auto ve = new VectorExp(e.loc, e, tv);
+                ve.type = v.type;
+                ve.dim = cast(uint)tv.basetype.isTypeSArray().dim.toInteger();
+                return ve;
+            }
+        }
         return iexp;
     }
 
@@ -3217,6 +3227,20 @@ public:
         UnionExp evaluate(Loc loc, Type type, Expression e1, Expression e2)
         {
             UnionExp ue = void;
+            if (auto ve1 = e1.isVectorExp())
+            {
+                UnionExp uev1 = void;
+                e1 = interpretVectorToArray(&uev1, ve1);
+                if (e1 == uev1.exp())
+                    e1 = uev1.copy();
+            }
+            if (auto ve2 = e2.isVectorExp())
+            {
+                UnionExp uev2 = void;
+                e2 = interpretVectorToArray(&uev2, ve2);
+                if (e2 == uev2.exp())
+                    e2 = uev2.copy();
+            }
             auto ae1 = e1.isArrayLiteralExp();
             auto ae2 = e2.isArrayLiteralExp();
             if (ae1 || ae2)
@@ -3232,23 +3256,37 @@ public:
                     ae1 = null;
                 // else case 1
 
+                auto tv = type.toBasetype().isTypeVector();
+                Type arrType = tv ? tv.basetype : type;
                 auto aex = ae1 ? ae1 : ae2;
                 if (!aex.elements)
                 {
-                    emplaceExp!ArrayLiteralExp(&ue, loc, type, cast(Expressions*) null);
+                    emplaceExp!ArrayLiteralExp(&ue, loc, arrType, cast(Expressions*) null);
                     return ue;
                 }
                 const length = aex.length;
                 Expressions* elements = new Expressions(length);
 
-                emplaceExp!ArrayLiteralExp(&ue, loc, type, elements);
+                emplaceExp!ArrayLiteralExp(&ue, loc, arrType, elements);
                 foreach (i; 0 .. length)
                 {
                     Expression e1x = ae1 ? ae1[i] : e1;
                     Expression e2x = ae2 ? ae2[i] : e2;
                     UnionExp uex = evaluate(loc, e1x.type, e1x, e2x);
+                    if (CTFEExp.isCantExp(uex.exp()))
+                        return uex;
                     // This can be made more efficient by making use of ue.basis
                     (*elements)[i] = uex.copy();
+                }
+                if (tv)
+                {
+                    auto ale = ue.copy().isArrayLiteralExp();
+                    ale.ownedByCtfe = OwnedBy.ctfe;
+                    emplaceExp!VectorExp(&ue, loc, ale, tv);
+                    auto ve = ue.exp().isVectorExp();
+                    ve.type = type;
+                    ve.dim = cast(uint)length;
+                    ve.ownedByCtfe = OwnedBy.ctfe;
                 }
                 return ue;
             }
@@ -5951,6 +5989,11 @@ public:
                 return;
             assert(e1.op == EXP.vector);
             e1 = interpretVectorToArray(pue, e1.isVectorExp());
+            if (e1.type.castMod(0).equals(e.to.castMod(0)))
+            {
+                result = ctfeCast(pue, e.loc, e.type, e.to, e1, true);
+                return;
+            }
         }
         if (e.to.ty == Tarray && e1.op == EXP.slice)
         {
