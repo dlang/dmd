@@ -382,8 +382,8 @@ void test24323()
 }
 
 /*************************************************/
-static if (0)
-{
+// https://github.com/dlang/dmd/issues/24039
+
 long f_24309d(uint p1, byte p2) { return (p2 == 7 ? 5L : cast(long)cast(byte)(p1 <= 15)) != 0; }
 
 void test24309d()
@@ -392,7 +392,10 @@ void test24309d()
 }
 
 /*************************************************/
+// https://github.com/dlang/dmd/issues/24325
 
+static if (0)
+{
 __gshared int sink_24325a;
 
 int f_24325a(int n)
@@ -1046,7 +1049,7 @@ void main()
     version (D_SIMD) test24320();
     test24321();
     test24323();
-    //test24309d();
+    test24309d();
     //test24325a();
     //test24327();
     test24328();

@@ -3594,7 +3594,23 @@ void cdshtlng(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     //printf("cdshtlng(e = %p, pretregs = %s)\n", e, regm_str(pretregs));
     int e1comsub = e.E1.Ecount;
     ubyte op = e.Eoper;
-    if ((pretregs & (ALLREGS | mBP)) == 0)    // if don't need result in regs
+    if (I64 && pretregs == mPSW)
+    {
+        retregs = ALLREGS;
+        codelem(cg,cdb,e.E1,retregs,false);
+        fixresult(cg,cdb,e,retregs,pretregs);
+        return;
+    }
+    if (I32 && pretregs == mPSW)
+    {
+        retregs = ALLREGS;
+        codelem(cg,cdb,e.E1,retregs,false);
+        fixresult(cg,cdb,e.E1,retregs,pretregs); // e.E1 is ok because fixresult() won't
+                                                 // try to cssave it again because it is for
+                                                 // mPSW only
+        return;
+    }
+    else if ((pretregs & (ALLREGS | mBP)) == 0)    // if don't need result in regs
     {
         codelem(cg,cdb,e.E1,pretregs,false);     // then conversion isn't necessary
         return;
