@@ -27,7 +27,6 @@ import dmd.aggregate;
 import dmd.arraytypes;
 import dmd.astenums;
 import dmd.backend.type;
-import dmd.ctfeexpr;
 import dmd.declaration;
 import dmd.dcast : implicitConvTo;
 import dmd.dclass;

@@ -26,7 +26,6 @@ import dmd.glue.toir;
 import dmd.aggregate;
 import dmd.arraytypes;
 import dmd.astenums;
-import dmd.ctfeexpr;
 import dmd.declaration;
 import dmd.dclass;
 import dmd.denum;
