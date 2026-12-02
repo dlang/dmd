@@ -4567,7 +4567,8 @@ private elem* elcmp(elem* e, Goal goal)
 
         /* Convert (ulong > uint.max) to (msw(ulong) != 0)
          */
-        if (OPTIMIZER && I32 && e.Eoper == OPgt && sz == LLONGSIZE && e2.Vullong == 0xFFFFFFFF)
+        if (OPTIMIZER && I32 && e.Eoper == OPgt && sz == LLONGSIZE &&
+            e2.Vullong == 0xFFFFFFFF && tyuns(e1.Ety))
         {
             e.Eoper = OPne;
             e2.Ety = TYulong;
