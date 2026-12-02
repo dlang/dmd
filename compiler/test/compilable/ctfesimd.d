@@ -86,4 +86,14 @@ version (D_SIMD)
     immutable s6 = v6[1..2]; static assert(s6 == [0]);
     immutable s7 = v7[1..2]; static assert(s7 == [0]);
     immutable s8 = v8[1..2]; static assert(s8 == [0]);
+
+    // Enum type should resolve to int4, not int[4]
+    enum int4 e21823 = [1, 2, 3, 4];
+    static assert(is(typeof(e21823) == int4));
+    static assert(e21823[0] == 1 && e21823[3] == 4);
+
+    // Only works in CTFE with const float4, not immutable (see https://github.com/dlang/dmd/issues/24665)
+    static const float4 x21823 = [1, 2, 3, 4];
+    static immutable float y21823 = x21823[0];
+    static assert(y21823 == 1.0f);
 }
