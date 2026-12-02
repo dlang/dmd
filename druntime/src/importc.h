@@ -171,6 +171,7 @@ typedef __importc_wchar __wchar_t;
 #define __ptr32
 #define __ptr64
 #define __w64
+#define __noop(...) 0
 #define __unaligned
 #define _NO_CRT_STDIO_INLINE 1
 #define _stdcall __stdcall
