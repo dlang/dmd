@@ -2959,7 +2959,7 @@ final class CParser(AST) : Parser!AST
                     }
                     nextToken();
 
-                    if (token.value == TOK.__stdcall) // T (__stdcall*fp)();
+                    while (token.value == TOK.__stdcall) // T (__stdcall*fp)();
                     {
                         specifier.mod |= MOD.x__stdcall;
                         nextToken();
@@ -4553,7 +4553,7 @@ final class CParser(AST) : Parser!AST
         else if (t.value == TOK.leftParenthesis)
         {
             t = peek(t);
-            if (t.value == TOK.__stdcall)
+            while (t.value == TOK.__stdcall)
                 t = peek(t);
             if (!isCDeclarator(t, declarator))
                 return false;

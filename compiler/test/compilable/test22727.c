@@ -14,3 +14,6 @@ typedef __w64 unsigned int UINT_PTR; // https://github.com/dlang/dmd/issues/2452
 int __stdcall (*fp1)(int a) = &foostdcall;
 
 int (__stdcall *fp2)(int a) = &foostdcall2;
+
+// https://github.com/dlang/dmd/issues/24515
+int (__stdcall __stdcall *fp3)(int a) = &foostdcall2;
