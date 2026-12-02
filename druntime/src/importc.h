@@ -174,6 +174,7 @@ typedef __importc_wchar __wchar_t;
 #define __unaligned
 #define _NO_CRT_STDIO_INLINE 1
 #define _stdcall __stdcall
+#define _cdecl __cdecl
 #define _declspec __declspec
 
 // disable the Microsoft Source Code Annotation macros in "sal.h"
