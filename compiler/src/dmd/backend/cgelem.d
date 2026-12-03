@@ -4593,6 +4593,7 @@ private elem* elcmp(elem* e, Goal goal)
         else if (!boolres(e2))
         {
             targ_int i;
+            ubyte op;
             switch (e.Eoper)
             {
                 case OPle:              // (u <= 0) becomes (u == 0)
@@ -4601,7 +4602,7 @@ private elem* elcmp(elem* e, Goal goal)
                     goto case OPeqeq;
 
                 case OPeqeq:
-                    e.Eoper = OPnot;
+                    op = OPnot;
                     goto L5;
 
                 case OPgt:              // (u > 0) becomes (u != 0)
@@ -4610,9 +4611,18 @@ private elem* elcmp(elem* e, Goal goal)
                     goto case OPne;
 
                 case OPne:
-                    e.Eoper = OPbool;
-                L5: el_free(e2);
+                    op = OPbool;
+                L5:
+                    e.Eoper = op;
+                    el_free(e2);
                     e.E2 = null;
+                    if (tysize(e.Ety) > 1 && tysize(e1.Ety) == 1)  // https://github.com/dlang/dmd/issues/24324
+                    {
+                        tym_t tye = e.Ety;
+                        e.Ety = TYuchar;
+                        e = el_una(OPu8_16,tye,e);
+                        break;
+                    }
                     e = optelem(e, Goal.value);
                     break;
 
