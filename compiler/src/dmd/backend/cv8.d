@@ -1012,10 +1012,6 @@ idx_t cv8_darray(type* t, idx_t etypidx)
             id = "string";
             break;
 
-        case mTYimmutable | TYwchar_t:
-            id = "wstring";
-            break;
-
         case mTYimmutable | TYdchar:
             id = "dstring";
             break;

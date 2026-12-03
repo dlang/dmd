@@ -636,7 +636,6 @@ private type * type_allocbasic(tym_t ty)
 void type_init()
 {
     tstypes[TYbool]    = type_allocbasic(TYbool);
-    tstypes[TYwchar_t] = type_allocbasic(TYwchar_t);
     tstypes[TYdchar]   = type_allocbasic(TYdchar);
     tstypes[TYvoid]    = type_allocbasic(TYvoid);
     tstypes[TYnullptr] = type_allocbasic(TYnullptr);

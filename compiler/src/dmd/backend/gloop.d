@@ -1930,7 +1930,6 @@ private void newfamlist(famlist* fl, tym_t ty)
 
         case TYshort:
         case TYushort:
-        case TYwchar_t:             // BUG: what about 4 byte wchar_t's?
             c.Vshort = 1;
             break;
 
@@ -3250,7 +3249,6 @@ private bool flcmp(const ref famlist f1, const ref famlist f2)
 
             case TYshort:
             case TYushort:
-            case TYwchar_t:     // BUG: what about 4 byte wchar_t's?
             case_short:
                 if (t2.Vshort == 1 ||
                     t1.Vshort != 1 && f2.c2.Vshort == 0)

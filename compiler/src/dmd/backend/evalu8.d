@@ -67,7 +67,6 @@ int boolres(elem* e)
                 case TYint:
                 case TYuint:
                 case TYbool:
-                case TYwchar_t:
                 case TYenum:
                 case TYlong:
                 case TYulong:

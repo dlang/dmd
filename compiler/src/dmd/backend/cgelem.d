@@ -175,7 +175,6 @@ int elemisone(elem* e)
             case TYrestrictPtr:
             case TYfgPtr:
             case TYbool:
-            case TYwchar_t:
             case TYdchar:
                 if (el_tolong(e) != 1)
                     goto nomatch;
@@ -238,7 +237,6 @@ int elemisnegone(elem* e)
             case TYrestrictPtr:
             case TYfgPtr:
             case TYbool:
-            case TYwchar_t:
             case TYdchar:
                 if (el_tolong(e) != -1)
                     goto nomatch;

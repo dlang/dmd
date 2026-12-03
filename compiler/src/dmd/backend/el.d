@@ -1884,7 +1884,6 @@ L1:
                 switch (tybasic(tym))
                 {
                     case TYshort:
-                    case TYwchar_t:
                     case TYushort:
                     case_short:
                         if (n1.Vshort != n2.Vshort)
@@ -2140,7 +2139,6 @@ targ_llong el_tolong(elem* e)
             break;
 
         case TYushort:
-        case TYwchar_t:
         Ushort:
             result = e.Vushort;
             break;
@@ -2430,7 +2428,6 @@ void elem_print_const(const elem* e)
             goto case TYshort;
 
         case TYshort:
-        case TYwchar_t:
         case TYushort:
         L3:
             printf("%d ",e.Vint);

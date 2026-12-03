@@ -37,7 +37,6 @@ enum
     TYschar             = 2,    // signed char
     TYuchar             = 3,    // unsigned char
     TYshort             = 6,
-    TYwchar_t           = 7,
     TYushort            = 8,    // unsigned short
     TYenum              = 9,    // enumeration value
     TYint               = 0xA,
@@ -454,7 +453,6 @@ __gshared const(char)*[TYMAX] tystring =
 
         TYschar     : "byte",
         TYuchar     : "ubyte",
-        TYwchar_t   : "wchar",
 
         TYnullptr   : "typeof(null)",
 
@@ -559,7 +557,6 @@ private enum _tyrelax_init = (){
 
             case TYshort:     tym = TYint;   break;
             case TYushort:    tym = TYint;   break;
-            case TYwchar_t:   tym = TYint;   break;
 
             case TYenum:      tym = TYint;   break;
             case TYuint:      tym = TYint;   break;
@@ -611,7 +608,6 @@ __gshared byte[256] _tysize =
     TYschar   : 1,
     TYuchar   : 1,
     TYshort   : SHORTSIZE,
-    TYwchar_t : 2,
     TYushort  : SHORTSIZE,
 
     TYenum    : -1,
@@ -718,7 +714,6 @@ __gshared byte[256] _tyalignsize =
     TYschar   : 1,
     TYuchar   : 1,
     TYshort   : SHORTSIZE,
-    TYwchar_t : 2,
     TYushort  : SHORTSIZE,
 
     TYenum    : -1,
@@ -828,7 +823,7 @@ static immutable TXreal       = [ TYfloat,TYdouble,TYreal,
 static immutable TXimaginary  = [ TYifloat,TYidouble,TYireal, ];
 static immutable TXcomplex    = [ TYcfloat,TYcdouble,TYcreal, ];
 static immutable TXintegral   = [ TYbool,TYchar,TYschar,TYuchar,TYshort,
-                     TYwchar_t,TYushort,TYenum,TYint,TYuint,
+                     TYushort,TYenum,TYint,TYuint,
                      TYlong,TYulong,TYllong,TYullong,TYdchar,
                      TYschar16,TYuchar16,TYshort8,TYushort8,
                      TYlong4,TYulong4,TYllong2,TYullong2,
@@ -843,7 +838,6 @@ static immutable TXfunc       = [ TYnfunc,TYnpfunc,TYnsfunc,TYifunc,TYmfunc,TYjf
 static immutable TXref_nflat  = [ TYfref ];
 static immutable TXfunc_nflat = [ TYffunc,TYfpfunc,TYf16func,TYfsfunc,TYnsysfunc,TYfsysfunc, ];
 static immutable TXuns        = [ TYuchar,TYushort,TYuint,TYulong,
-                     TYwchar_t,
                      TYuchar16,TYushort8,TYulong4,TYullong2,
                      TYdchar,TYullong,TYucent ];
 static immutable TXnullptr    = [ TYnullptr ];
@@ -854,7 +848,7 @@ static immutable TXpasfunc_nf = [ TYfpfunc,TYf16func,TYfsfunc, ];
 static immutable TXrevfunc    = [ TYnpfunc,TYjfunc ];
 static immutable TXrevfunc_nf = [ TYfpfunc,TYf16func, ];
 static immutable TXshort      = [ TYbool,TYchar,TYschar,TYuchar,TYshort,
-                      TYwchar_t,TYushort ];
+                      TYushort ];
 static immutable TXaggregate  = [ TYstruct,TYarray ];
 static immutable TXxmmreg     = [
                      TYfloat,TYdouble,TYifloat,TYidouble,
