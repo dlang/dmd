@@ -3782,11 +3782,12 @@ private void parameterToBuffer(Parameter p, ref OutBuffer buf, ref HdrGenState h
     {
         buf.put('@');
 
-        bool isAnonymous = p.userAttribDecl.atts.length > 0 && !(*p.userAttribDecl.atts)[0].isCallExp();
+        auto atts = p.userAttribDecl.atts;
+        bool isAnonymous = atts.length != 1 || !(*atts)[0].isCallExp();
         if (isAnonymous)
             buf.put('(');
 
-        argsToBuffer(p.userAttribDecl.atts, buf, hgs);
+        argsToBuffer(atts, buf, hgs);
 
         if (isAnonymous)
             buf.put(')');
