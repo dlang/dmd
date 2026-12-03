@@ -201,6 +201,7 @@ enum
 pure
 tym_t tybasic(tym_t ty) { return ty & mTYbasic; }
 
+private
 enum
 {
     TYFLptr         = 1,
@@ -208,10 +209,8 @@ enum
     TYFLintegral    = 4,
     TYFLcomplex     = 8,
     TYFLimaginary   = 0x10,
-    TYFLuns         = 0x20,
     TYFLfv          = 0x80,       // TYfptr || TYvptr
 
-    TYFLpascal      = 0x200,      // callee cleans up stack
     TYFLrevparam    = 0x400,      // function parameters are reversed
     TYFLnullptr     = 0x800,
     TYFLshort       = 0x1000,
@@ -221,6 +220,12 @@ enum
     TYFLsimd        = 0x20000,    // SIMD vector type
     TYFLfarfunc     = 0x100,      // __far functions (for segmented architectures)
     TYFLxmmreg      = 0x10000,    // can be put in XMM register
+}
+
+enum
+{
+    TYFLuns         = 0x20,
+    TYFLpascal      = 0x200,      // callee cleans up stack
 }
 
 // Give size of type
@@ -255,6 +260,9 @@ uint tycomplex(tym_t ty) { return tytab[ty & 0xFF] & TYFLcomplex; }
 
 @trusted
 uint tyreal(tym_t ty) { return tytab[ty & 0xFF] & TYFLreal; }
+
+@trusted
+uint tyRealOrImaginary(tym_t ty) { return tytab[ty & 0xFF] & (TYFLreal | TYFLimaginary); }
 
 // Fits into 64 bit register
 @trusted
