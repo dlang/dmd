@@ -271,7 +271,7 @@ tym_t totym(Type tx)
         case Tcomplex80: t = RealIsDouble ? TYcdouble : TYcreal; break;
         case Tbool:     t = TYbool;     break;
         case Tchar:     t = TYchar;     break;
-        case Twchar:    t = TYwchar_t;  break;
+        case Twchar:    t = TYushort;   break;
         case Tdchar:
             t = (driverParams.symdebug == 1 || target.os & Target.OS.Posix) ? TYdchar : TYulong;
             break;
