@@ -2404,6 +2404,16 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
                     resolveDollarToZero(next, loc);
             }
         }
+        /* `scope c = new C` may go on the stack, so semantic must not lower
+         * the `new` to a GC hook. Undone below if `c` turns out not to be a class.
+         */
+        if (dsym.isScope() && dsym._init)
+        {
+            if (auto ei = dsym._init.isExpInitializer())
+                if (auto ne = ei.exp.isNewExp())
+                    ne.onstack = !ne.placement;
+        }
+
         if (!dsym.type || autoDollarDims.length)
         {
             dsym.inuse++;
@@ -3358,6 +3368,8 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
                                 ne.onstack = 1;
                                 dsym.onstack = true;
                             }
+                            else
+                                ne.onstack = false;
                         }
                         else if (auto fe = ex.isFuncExp())
                         {
