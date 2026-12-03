@@ -226,6 +226,19 @@ void test9()
 }
 
 /**************************************/
+// https://github.com/dlang/dmd/issues/24513
+
+struct S10 { union { struct { int a, b; } g; int *p; } u; int k; };
+struct S10 s10 = { 1, 2, 3 };
+
+void test10()
+{
+    __check(s10.u.g.a == 1);
+    __check(s10.u.g.b == 2);
+    __check(s10.k == 3);
+}
+
+/**************************************/
 
 int main()
 {
@@ -238,5 +251,6 @@ int main()
     test7();
     test8();
     test9();
+    test10();
     return 0;
 }

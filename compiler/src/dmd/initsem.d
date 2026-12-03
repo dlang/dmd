@@ -773,8 +773,13 @@ Initializer initializerSemantic(Initializer init, Scope* sc, ref Type tx, NeedIn
                     if (!overlaps(field, sd.fields[], si))
                         break;
                     if (fieldi == nfields)
+                    {
+                        field = null;   // rest goes to the enclosing aggregate
                         break;
+                    }
                 }
+                if (!field)
+                    break;
                 auto tn = field.type.toBasetype();
                 auto tnsa = tn.isTypeSArray();
                 auto tns = tn.isTypeStruct();
