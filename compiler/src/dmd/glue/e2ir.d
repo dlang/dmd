@@ -35,7 +35,6 @@ import dmd.arraytypes;
 import dmd.astenums;
 import dmd.attrib;
 import dmd.canthrow;
-import dmd.ctfeexpr;
 import dmd.dcast : implicitConvTo;
 import dmd.dclass;
 import dmd.declaration;
@@ -5857,7 +5856,6 @@ elem* callfunc(Loc loc,
                             opc = OPs8_16;
                             goto L1;
 
-                        case TYwchar_t:
                         case TYushort:
                             opc = OPu16_32;
                             goto L1;

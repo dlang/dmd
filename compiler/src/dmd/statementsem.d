@@ -3956,6 +3956,7 @@ public bool throwSemantic(Loc loc, ref Expression exp, Scope* sc)
     exp = exp.expressionSemantic(sc);
     exp = resolveProperties(sc, exp);
     exp = exp.checkGC(sc);
+    exp = exp.optimize(WANTvalue);
     if (exp.isErrorExp())
         return false;
     if (!exp.type.isNaked)
