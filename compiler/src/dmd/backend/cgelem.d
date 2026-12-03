@@ -6215,8 +6215,8 @@ beg:
                     if (tyfloating(e1.Ety) && !(config.flags4 & CFG4fastfloat))
                     { }
                     // Don't do it if we're assembling a complex value
-                    else if ((tytab[e.E1.Ety & 0xFF] ^
-                         tytab[e.E2.Ety & 0xFF]) == (TYFLreal | TYFLimaginary))
+                    else if (tyRealOrImaginary(e.E1.Ety) ^
+                             tyRealOrImaginary(e.E2.Ety))
                     { }
                     else
                         return optelem(el_selecte1(e),goal);
