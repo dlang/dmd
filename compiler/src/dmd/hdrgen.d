@@ -1120,9 +1120,11 @@ private final class DsymbolPrettyPrintVisitor : Visitor
             buf.writenl();
             return;
         }
-        if (d.decl.length == 0 || (hgs.hdrgen && d.decl.length == 1 && (*d.decl)[0].isUnitTestDeclaration()))
+        if (d.decl.length == 0 || (hgs.hdrgen && d.decl.length == 1 &&
+            ((*d.decl)[0].isUnitTestDeclaration() || (*d.decl)[0].isInvariantDeclaration())))
         {
             // hack for https://issues.dlang.org/show_bug.cgi?id=8081
+            // and https://github.com/dlang/dmd/issues/24492: these aren't printed in headers
             if (hasSTC) buf.put(' ');
             buf.put("{}");
         }
