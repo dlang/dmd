@@ -1967,7 +1967,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         if (d.isSharedStaticCtorDeclaration())
             buf.put("shared ");
         buf.put("static this()");
-        if (hgs.hdrgen && !hgs.tpltMember)
+        if (hgs.hdrgen && !hgs.tpltMember && !hgs.insideFuncBody)
         {
             buf.put(';');
             buf.writenl();
@@ -1983,7 +1983,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         if (d.isSharedStaticDtorDeclaration())
             buf.put("shared ");
         buf.put("static ~this()");
-        if (hgs.hdrgen && !hgs.tpltMember)
+        if (hgs.hdrgen && !hgs.tpltMember && !hgs.insideFuncBody)
         {
             buf.put(';');
             buf.writenl();
