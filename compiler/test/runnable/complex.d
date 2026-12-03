@@ -24,6 +24,7 @@ static assert(!(0+0.0i) == 1);
 
 static assert(-6i + 2i == -4i);
 static assert(6i - 1i == 5i);
+static assert((1 + 2i) + 3.0 == 4 + 2i);
 
 static assert((3.6 + 7.2i) / (1 + 0i) == 3.6 + 7.2i);
 static assert((3.6 + 7.2i) / (0.0 + 1i) == 7.2 - 3.6i);
