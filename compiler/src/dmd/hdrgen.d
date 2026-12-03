@@ -1521,7 +1521,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         if (FuncDeclaration fd = onemember.isFuncDeclaration())
         {
             assert(fd.type);
-            if (stcToBuffer(*buf, fd.storage_class))
+            if (stcToBuffer(*buf, fd.storage_class & ~(STC.scope_ | STC.return_ | STC.returnScope | STC.returnRef)))
                 buf.put(' ');
             functionToBufferFull(cast(TypeFunction)fd.type, *buf, d.ident, *hgs, d);
             visitTemplateConstraint(d.constraint);
