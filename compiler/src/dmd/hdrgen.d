@@ -1046,6 +1046,12 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitEnumMember(EnumMember em)
     {
+        if (em.userAttribDecl)
+        {
+            buf.put("@(");
+            argsToBuffer(em.userAttribDecl.atts, *buf, *hgs);
+            buf.put(") ");
+        }
         if (em.type)
             typeToBuffer(em.type, em.ident, *buf, *hgs);
         else
