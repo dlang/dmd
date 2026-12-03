@@ -5856,7 +5856,6 @@ elem* callfunc(Loc loc,
                             opc = OPs8_16;
                             goto L1;
 
-                        case TYwchar_t:
                         case TYushort:
                             opc = OPu16_32;
                             goto L1;

@@ -1,5 +1,4 @@
 DW_AT_name        : char
-DW_AT_name        : wchar
 DW_AT_name        : dchar
 DW_AT_name        : float
 DW_AT_name        : double
