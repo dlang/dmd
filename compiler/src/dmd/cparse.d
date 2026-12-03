@@ -237,6 +237,10 @@ final class CParser(AST) : Parser!AST
             symbols = new AST.Dsymbols();
         }
 
+        // MSVC ignores `__pragma` here, so `if (c) __pragma(x) s;` keeps `s` as the body
+        while (token.value == TOK.__pragma)
+            uupragmaDirective(token.loc);
+
         switch (token.value)
         {
         case TOK.identifier:
@@ -711,6 +715,14 @@ final class CParser(AST) : Parser!AST
                     break;
             }
             break;
+
+        case TOK.rightCurly:
+            if (flags & ParseStatementFlags.curlyScope) // `{ ... __pragma(x) }`
+            {
+                s = new AST.ExpStatement(loc, cast(AST.Expression)null);
+                break;
+            }
+            goto default;
 
         default:
             error("found `%s` instead of statement", token.toChars());
