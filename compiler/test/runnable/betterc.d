@@ -44,6 +44,18 @@ extern (C) void main()
     test18457();
     test20737();
     ctfeOnly();
+    test24442();
+}
+
+/*******************************************/
+// https://github.com/dlang/dmd/issues/24442
+
+extern (C++) class C24442 { int x = 5; }
+
+void test24442()
+{
+    scope c = new C24442;
+    assert(c.x == 5);
 }
 
 /*******************************************/
