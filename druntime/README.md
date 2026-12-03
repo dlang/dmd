@@ -70,7 +70,7 @@ Issues
 ------
 
 To report a bug or look up known issues with the runtime library, please visit
-the [bug tracker](http://issues.dlang.org/).
+the [issue tracker](https://github.com/dlang/dmd/issues).
 
 Building
 --------
