@@ -264,7 +264,7 @@ UnionExp Add(Loc loc, Type type, Expression e1, Expression e2)
             v = complex_t(creall(c2), i1 + cimagl(c2));
             break;
         case 6 + 0:
-            v = complex_t(creall(c1) + r2, cimagl(c2));
+            v = complex_t(creall(c1) + r2, cimagl(c1));
             break;
         case 6 + 1:
             v = complex_t(creall(c1), cimagl(c1) + i2);
