@@ -1189,14 +1189,17 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitVisibilityDeclaration(VisibilityDeclaration d)
     {
-        visibilityToBuffer(*buf, d.visibility);
         AttribDeclaration ad = cast(AttribDeclaration)d;
+        if (ad.decl.length == 1)
+        {
+            // the inner visibility applies, and writing both is an error
+            if (auto inner = (*ad.decl)[0].isVisibilityDeclaration())
+                return visitVisibilityDeclaration(inner);
+        }
+        visibilityToBuffer(*buf, d.visibility);
         if (ad.decl.length <= 1)
             buf.put(' ');
-        if (ad.decl.length == 1 && (*ad.decl)[0].isVisibilityDeclaration)
-            visitAttribDeclaration((*ad.decl)[0].isVisibilityDeclaration);
-        else
-            visitAttribDeclaration(d);
+        visitAttribDeclaration(d);
     }
 
     void visitAlignDeclaration(AlignDeclaration d)
