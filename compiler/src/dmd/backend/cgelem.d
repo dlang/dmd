@@ -6112,6 +6112,7 @@ beg:
                     e2.Eoper == OPconst &&
                     e1.E2.Eoper == OPconst &&
                     e1.E1.Eoper != OPconst &&
+                    !tyvector(e2.Ety) &&       // vector constants aren't folded
                     tysize(e2.Ety) == tysize(e1.E2.Ety))
                 {
                     e.E1 = e1.E1;
