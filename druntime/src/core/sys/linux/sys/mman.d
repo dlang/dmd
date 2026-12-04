@@ -74,8 +74,7 @@ enum MAP_ANONYMOUS       = MAP_ANON;
 enum MAP_FILE            = 0;
 enum MAP_SHARED_VALIDATE = 0x03;
 enum MAP_DROPPABLE       = 0x08;
-// <bits/mman.h>
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/alpha/bits/mman.h
+// https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/alpha/bits/mman.h
 version (Alpha)
 {
     enum
@@ -89,7 +88,8 @@ version (Alpha)
         MAP_POPULATE   = 0x20000,
         MAP_NONBLOCK   = 0x40000,
         MAP_STACK      = 0x80000,
-        MAP_HUGETLB    = 0x100000
+        MAP_HUGETLB    = 0x100000,
+        MAP_FIXED_NOREPLACE	= 0x200000
     }
 }
 // aarch https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/aarch64/bits/mman.h
@@ -106,10 +106,12 @@ else version (ARM_Any)
         MAP_POPULATE   = 0x08000,
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
-        MAP_HUGETLB    = 0x40000
+        MAP_HUGETLB    = 0x40000,
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/hppa/bits/mman.h
+// https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/hppa/bits/mman.h
 else version (HPPA_Any)
 {
     // glibc removed it in 2023-06-05
@@ -127,10 +129,12 @@ else version (HPPA_Any)
         MAP_NORESERVE  = 0x4000,
         MAP_GROWSDOWN  = 0x8000,
         MAP_POPULATE   = 0x10000,
-        MAP_NONBLOCK   = 0x20000
+        MAP_NONBLOCK   = 0x20000,
+        MAP_STACK      = 0x40000,
+        MAP_HUGETLB    = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/ia64/bits/mman.h
 else version (IA64)
 {
     enum
@@ -144,10 +148,12 @@ else version (IA64)
         MAP_POPULATE   = 0x08000,
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
-        MAP_HUGETLB    = 0x40000
+        MAP_HUGETLB    = 0x40000,
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/s390/bits/mman.h
+// Generic https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman.h
 else version (IBMZ_Any)
 {
     enum
@@ -160,10 +166,12 @@ else version (IBMZ_Any)
         MAP_POPULATE   = 0x08000,
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
-        MAP_HUGETLB    = 0x40000
+        MAP_HUGETLB    = 0x40000,
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman-map-flags-generic.h
+// Generic https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman.h
 else version (LoongArch64)
 {
     enum
@@ -181,7 +189,7 @@ else version (LoongArch64)
         MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/m68k/bits/mman.h
+// Generic https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman.h
 else version (M68K)
 {
     enum
@@ -194,10 +202,12 @@ else version (M68K)
         MAP_POPULATE   = 0x08000,
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
-        MAP_HUGETLB    = 0x40000
+        MAP_HUGETLB    = 0x40000,
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/mips/bits/mman.h
+// https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/mips/bits/mman.h
 else version (MIPS_Any)
 {
     enum
@@ -211,10 +221,11 @@ else version (MIPS_Any)
         MAP_POPULATE   = 0x10000,
         MAP_NONBLOCK   = 0x20000,
         MAP_STACK      = 0x40000,
-        MAP_HUGETLB    = 0x80000
+        MAP_HUGETLB    = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/powerpc/bits/mman.h
+// https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/powerpc/bits/mman.h
 else version (PPC_Any)
 {
     enum
@@ -227,10 +238,12 @@ else version (PPC_Any)
         MAP_POPULATE   = 0x08000,
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
-        MAP_HUGETLB    = 0x40000
+        MAP_HUGETLB    = 0x40000,
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/riscv/bits/mman.h
+// Generic https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman.h
 else version (RISCV_Any)
 {
     enum
@@ -248,23 +261,25 @@ else version (RISCV_Any)
         MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/sh/bits/mman.h
+// Generic https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman.h
 else version (SH)
 {
     enum
     {
-        MAP_GROWSDOWN  = 0x0100,
-        MAP_DENYWRITE  = 0x0800,
-        MAP_EXECUTABLE = 0x1000,
-        MAP_LOCKED     = 0x2000,
-        MAP_NORESERVE  = 0x4000,
-        MAP_POPULATE   = 0x8000,
+        MAP_GROWSDOWN  = 0x00100,
+        MAP_DENYWRITE  = 0x00800,
+        MAP_EXECUTABLE = 0x01000,
+        MAP_LOCKED     = 0x02000,
+        MAP_NORESERVE  = 0x04000,
+        MAP_POPULATE   = 0x08000,
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
-        MAP_HUGETLB    = 0x40000
+        MAP_HUGETLB    = 0x40000,
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/sparc/bits/mman.h
+// https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/sparc/bits/mman.h
 else version (SPARC_Any)
 {
     enum
@@ -279,15 +294,18 @@ else version (SPARC_Any)
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
         MAP_HUGETLB    = 0x40000,
-        _MAP_NEW       = 0x80000000
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000,
+        _MAP_NEW            = 0x80000000
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/x86/bits/mman.h
+// https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/x86/bits/mman.h
 else version (X86_Any)
 {
     enum
     {
         MAP_32BIT      = 0x40,
+        MAP_ABOVE4G    = 0x80, // DEV NOTE: glibc and linux only.
         MAP_GROWSDOWN  = 0x00100,
         MAP_DENYWRITE  = 0x00800,
         MAP_EXECUTABLE = 0x01000,
@@ -296,7 +314,9 @@ else version (X86_Any)
         MAP_POPULATE   = 0x08000,
         MAP_NONBLOCK   = 0x10000,
         MAP_STACK      = 0x20000,
-        MAP_HUGETLB    = 0x40000
+        MAP_HUGETLB    = 0x40000,
+        MAP_SYNC       = 0x80000,
+        MAP_FIXED_NOREPLACE = 0x100000
     }
 }
 else
