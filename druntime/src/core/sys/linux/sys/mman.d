@@ -212,14 +212,6 @@ else version (Alpha)
         MAP_HUGETLB = 0x100000,
     }
 
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MS_ASYNC = 1,
-    //     MS_SYNC = 2,
-    //     MS_INVALIDATE = 4,
-    // }
-
     enum
     {
         MADV_NORMAL = 0,
@@ -238,16 +230,6 @@ else version (Alpha)
         MADV_DODUMP = 17,
         MADV_HWPOISON = 100,
     }
-
-    // in core.sys.posix.sys.mman
-    // static if (_XOPEN_SOURCE >= 600) enum
-    // {
-    //         POSIX_MADV_NORMAL = 0,
-    //         POSIX_MADV_RANDOM = 1,
-    //         POSIX_MADV_SEQUENTIAL = 2,
-    //         POSIX_MADV_WILLNEED = 3,
-    //         POSIX_MADV_DONTNEED = 6,
-    // }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/arm/bits/mman.h
 else version (ARM)
@@ -287,14 +269,6 @@ else version (HPPA_Any)
         MAP_NONBLOCK = 0x20000,
     }
 
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MS_ASYNC = 1,
-    //     MS_SYNC = 2,
-    //     MS_INVALIDATE = 4,
-    // }
-
     enum
     {
         MADV_NORMAL = 0,
@@ -326,16 +300,6 @@ else version (HPPA_Any)
         MADV_16M_PAGES = 24,
         MADV_64M_PAGES = 26,
     }
-
-    // in core.sys.posix.sys.mman
-    // static if (_XOPEN_SOURCE >= 600) enum
-    // {
-    //     POSIX_MADV_NORMAL = 0,
-    //     POSIX_MADV_RANDOM = 1,
-    //     POSIX_MADV_SEQUENTIAL = 2,
-    //     POSIX_MADV_WILLNEED = 3,
-    //     POSIX_MADV_DONTNEED = 4,
-    // }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/ia64/bits/mman.h
 else version (IA64)
@@ -423,14 +387,6 @@ else
 {
     enum MAP_TYPE = 0x0f;
 
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MS_ASYNC = 1,
-    //     MS_SYNC = 4,
-    //     MS_INVALIDATE = 2,
-    // }
-
     enum
     {
         MADV_NORMAL = 0,
@@ -461,16 +417,6 @@ else
         MADV_GUARD_INSTALL = 102,
         MADV_GUARD_REMOVE = 103,
     }
-
-    // in core.sys.posix.sys.mman
-    // static if (_XOPEN_SOURCE >= 600) enum
-    // {
-    //     POSIX_MADV_NORMAL = 0,
-    //     POSIX_MADV_RANDOM = 1,
-    //     POSIX_MADV_SEQUENTIAL = 2,
-    //     POSIX_MADV_WILLNEED = 3,
-    //     POSIX_MADV_DONTNEED = 4,
-    // }
 }
 
 //
