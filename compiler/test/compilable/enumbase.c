@@ -35,6 +35,22 @@ enum
 _Static_assert(X == ~1ull, "3");
 _Static_assert(Y == ~1ull + 1, "4");
 
+// https://github.com/dlang/dmd/issues/24520
+
+typedef enum E24520 E24520;
+E24520 *p24520;
+
+struct Holder24520 { E24520 *p; };
+
+int f24520(struct Holder24520 *h)
+{
+    return h->p == p24520;
+}
+
+enum E24520 { E24520_A };
+
+int g24520(void) { return E24520_A; }
+
 // https://github.com/dlang/dmd/issues/24519
 
 typedef enum { } E24519;

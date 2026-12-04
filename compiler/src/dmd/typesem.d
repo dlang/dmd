@@ -4663,9 +4663,7 @@ Type typeSemantic(Type type, Loc loc, Scope* sc)
         auto s = sc2.search(mtype.loc, mtype.id, scopesym, SearchOpt.ignoreErrors | SearchOpt.tagNameSpace);
         if (!s || s.isModule())
         {
-            // no pre-existing declaration, so declare it
-            if (mtype.tok == TOK.enum_ && !mtype.members)
-                eSink.error(mtype.loc, "`enum %s` is incomplete without members", mtype.id.toErrMsg()); // C11 6.7.2.3-3
+            // no pre-existing declaration, so declare it, same as struct/union (#24520)
             declareTag();
             return returnType(mtype);
         }
