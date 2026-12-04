@@ -89,13 +89,6 @@ version (PPC_Any)
         MAP_STACK = 0x20000,
         MAP_HUGETLB = 0x40000,
     }
-
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MCL_CURRENT = 0x2000,
-    //     MCL_FUTURE = 0x4000,
-    // }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/riscv/bits/mman.h
 else version (RISCV_Any)
@@ -114,13 +107,6 @@ else version (RISCV_Any)
         MAP_SYNC = 0x80000,
         MAP_FIXED_NOREPLACE = 0x100000,
     }
-
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MCL_CURRENT = 0x2000,
-    //     MCL_FUTURE = 0x4000,
-    // }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/s390/bits/mman.h
 else version (IBMZ_Any)
@@ -171,13 +157,6 @@ else version (SPARC_Any)
         MAP_STACK = 0x20000,
         MAP_HUGETLB = 0x40000,
     }
-
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MCL_CURRENT = 0x2000,
-    //     MCL_FUTURE = 0x4000,
-    // }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/x86/bits/mman.h
 else version (X86_Any)
@@ -239,13 +218,6 @@ else version (Alpha)
     //     MS_ASYNC = 1,
     //     MS_SYNC = 2,
     //     MS_INVALIDATE = 4,
-    // }
-
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MCL_CURRENT = 8192,
-    //     MCL_FUTURE = 16384,
     // }
 
     enum
@@ -321,13 +293,6 @@ else version (HPPA_Any)
     //     MS_ASYNC = 1,
     //     MS_SYNC = 2,
     //     MS_INVALIDATE = 4,
-    // }
-
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MCL_CURRENT = 1,
-    //     MCL_FUTURE = 2,
     // }
 
     enum
@@ -439,13 +404,6 @@ else version (LoongArch64)
         MAP_SYNC = 0x80000,
         MAP_FIXED_NOREPLACE = 0x100000,
     }
-
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //     MCL_CURRENT = 0x1,
-    //     MCL_FUTURE = 0x2,
-    // }
 }
 else
 {
@@ -513,14 +471,6 @@ else
     //     POSIX_MADV_WILLNEED = 3,
     //     POSIX_MADV_DONTNEED = 4,
     // }
-
-    // in core.sys.posix.sys.mman
-    // enum
-    // {
-    //
-    //     MCL_CURRENT = 1,
-    //     MCL_FUTURE = 2,
-    // }
 }
 
 //
@@ -544,6 +494,33 @@ enum
     MAP_HUGE_1GB   = (30 << MAP_HUGE_SHIFT),
     MAP_HUGE_2GB   = (31 << MAP_HUGE_SHIFT),
     MAP_HUGE_16GB  = (34 << MAP_HUGE_SHIFT) // DEV NOTE: Gotta remove the U to get the right value.
+}
+
+//
+// Linux specific memory locking flags.
+//
+
+/*
+Defined in core.sys.posix.sys.mman
+MCL_CURRENT
+MCL_FUTURE
+*/
+
+version (Alpha)
+{
+    enum MCL_ONFAULT = 32768;
+}
+else version (PPC_Any)
+{
+    enum MCL_ONFAULT = 0x8000;
+}
+else version (SPARC_Any)
+{
+    enum MCL_ONFAULT = 0x8000;
+}
+else
+{
+    enum MCL_ONFAULT = 4;
 }
 
 //
