@@ -50,3 +50,13 @@ int f24520(struct Holder24520 *h)
 enum E24520 { E24520_A };
 
 int g24520(void) { return E24520_A; }
+
+// https://github.com/dlang/dmd/issues/24519
+
+typedef enum { } E24519;
+enum F24519 { } f24519;
+
+E24519 e24519;
+
+_Static_assert(sizeof(E24519) == sizeof(int), "5");
+_Static_assert(sizeof(F24519) == sizeof(int), "6");

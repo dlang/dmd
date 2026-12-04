@@ -188,7 +188,7 @@ void enumSemantic(Scope* sc, EnumDeclaration ed)
         return;
     }
 
-    if (ed.members.length == 0)
+    if (ed.members.length == 0 && !sc.inCfile)  // MSVC allows an empty C enum as an extension
     {
         eSink.error(ed.loc, "%s `%s` enum `%s` must have at least one member", ed.kind, ed.toPrettyChars, ed.toErrMsg());
         ed.errors = true;
