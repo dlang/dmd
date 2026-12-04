@@ -474,7 +474,7 @@ elem* setEthis(Loc loc, ref IRState irs, elem* ey, AggregateDeclaration ad, bool
     return ey;
 }
 
-package(dmd.glue) enum NotIntrinsic = -1;
+package(dmd.glue) enum NotIntrinsic = OPunde;
 package(dmd.glue) enum OPtoPrec = OPMAX + 1; // front end only
 
 /*******************************************
@@ -485,9 +485,9 @@ package(dmd.glue) enum OPtoPrec = OPMAX + 1; // front end only
  *      OPtoPrec if frontend-only intrinsic
  */
 package(dmd.glue)
-int intrinsic_op(FuncDeclaration fd)
+OPER intrinsic_op(FuncDeclaration fd)
 {
-    int op = NotIntrinsic;
+    OPER op = NotIntrinsic;
     fd = fd.toAliasFunc();
     if (fd.isDeprecated())
         return op;

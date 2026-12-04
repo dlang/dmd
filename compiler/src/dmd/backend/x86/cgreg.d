@@ -207,7 +207,7 @@ private void el_weights(int bi,elem* e,uint weight)
     while (1)
     {   elem_debug(e);
 
-        int op = e.Eoper;
+        OPER op = e.Eoper;
         if (!OTleaf(op))
         {
             // This prevents variable references within common subexpressions

@@ -2906,7 +2906,7 @@ private void elimbasivs(ref GlobalOptimizer go, ref BlockOpt bo, ref Loop l)
             }
 
             elem* refE2 = el_copytree(ref_.E2);
-            int refEoper = ref_.Eoper;
+            OPER refEoper = ref_.Eoper;
 
             /* if c1 < 0 and relop is < <= > >=
                then adjust relop as if both sides were multiplied
