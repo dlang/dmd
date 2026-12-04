@@ -159,9 +159,6 @@ else version (HPPA_Any)
         MADV_SEQUENTIAL = 2,
         MADV_WILLNEED = 3,
         MADV_DONTNEED = 4,
-        MADV_SPACEAVAIL = 5,
-        MADV_VPS_PURGE = 6,
-        MADV_VPS_INHERIT = 7,
         MADV_REMOVE = 9,
         MADV_DONTFORK = 10,
         MADV_DOFORK = 11,
@@ -450,6 +447,25 @@ enum
     MREMAP_MAYMOVE   = 1,
     MREMAP_FIXED     = 2,
     MREMAP_DONTUNMAP = 4
+}
+
+//
+// Linux memory advice flags.
+//
+
+version (HPPA_Any)
+{
+    // Support was removed from glibc on Nov 21, 2017
+    // https://sourceware.org/git/?p=glibc.git;a=commit;h=922bb78c0c074aaeaa9f0312195b717674ed7430
+    // https://github.com/torvalds/linux/commit/42593e70004d13baf9f1587aed13911cac01cfd9
+    deprecated("MADV_SPACEAVAIL, MADV_VPS_PURGE and MADV_VPS_INHERIT have " ~
+               "been removed from glibc and the linux kernel.")
+    enum
+    {
+        MADV_SPACEAVAIL  = 5,
+        MADV_VPS_PURGE   = 6,
+        MADV_VPS_INHERIT = 7
+    }
 }
 
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=misc/sys/mman.h
