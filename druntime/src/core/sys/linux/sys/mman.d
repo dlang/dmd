@@ -250,12 +250,6 @@ else version (Alpha)
 
     enum
     {
-        MREMAP_MAYMOVE = 1,
-        MREMAP_FIXED = 2,
-    }
-
-    enum
-    {
         MADV_NORMAL = 0,
         MADV_RANDOM = 1,
         MADV_SEQUENTIAL = 2,
@@ -335,12 +329,6 @@ else version (HPPA_Any)
     //     MCL_CURRENT = 1,
     //     MCL_FUTURE = 2,
     // }
-
-    enum
-    {
-        MREMAP_MAYMOVE = 1,
-        MREMAP_FIXED = 2,
-    }
 
     enum
     {
@@ -487,12 +475,6 @@ else
 
     enum
     {
-        MREMAP_MAYMOVE = 1,
-        MREMAP_FIXED = 2,
-    }
-
-    enum
-    {
         MADV_NORMAL = 0,
         MADV_RANDOM = 1,
         MADV_SEQUENTIAL = 2,
@@ -562,6 +544,17 @@ enum
     MAP_HUGE_1GB   = (30 << MAP_HUGE_SHIFT),
     MAP_HUGE_2GB   = (31 << MAP_HUGE_SHIFT),
     MAP_HUGE_16GB  = (34 << MAP_HUGE_SHIFT) // DEV NOTE: Gotta remove the U to get the right value.
+}
+
+//
+// Linux virtual memory remaping flags.
+//
+
+enum
+{
+    MREMAP_MAYMOVE   = 1,
+    MREMAP_FIXED     = 2,
+    MREMAP_DONTUNMAP = 4
 }
 
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=misc/sys/mman.h
