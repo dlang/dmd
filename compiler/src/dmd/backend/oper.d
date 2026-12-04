@@ -18,8 +18,8 @@ nothrow:
 @safe:
 pure:
 
-alias OPER = int;
-enum
+alias OPER = ubyte;
+enum : ubyte
 {
         OPunde,                 // place holder for undefined operator
 
@@ -346,10 +346,10 @@ ubyte OTboolnop(OPER op)   { return optab3[op] & _OTboolnop; }
 bool  OTcalldef(OPER op)   { return OTcall(op) || op == OPstrcpy || op == OPstrcat || op == OPmemcpy; }
 
 /* Convert op= to op    */
-OPER opeqtoop(OPER opx)   { return opx - OPaddass + OPadd; }
+OPER opeqtoop(OPER opx)   { return cast(OPER)(opx - OPaddass + OPadd); }
 
 /* Convert op to op=    */
-OPER optoopeq(OPER opx)   { return opx - OPadd + OPaddass; }
+OPER optoopeq(OPER opx)   { return cast(OPER)(opx - OPadd + OPaddass); }
 
 public import dmd.backend.cgelem : swaprel;
 
@@ -479,7 +479,7 @@ immutable ubyte[RELMAX] _rel_not =
 immutable ubyte[RELMAX] _rel_swap =
 () {
     ubyte[RELMAX] tab;
-    foreach (op; RELOPMIN .. RELOPMAX + 1)
+    foreach (OPER op; RELOPMIN .. RELOPMAX + 1)
     {
         OPER opswap;
         switch (op)
@@ -531,7 +531,7 @@ immutable ubyte[RELMAX] _rel_swap =
 immutable ubyte[RELMAX] _rel_integral =
 () {
     ubyte[RELMAX] tab;
-    foreach (op; RELOPMIN .. RELOPMAX + 1)
+    foreach (OPER op; RELOPMIN .. RELOPMAX + 1)
     {
         OPER opintegral;
         switch (op)

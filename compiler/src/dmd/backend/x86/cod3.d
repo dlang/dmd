@@ -2429,7 +2429,8 @@ int jmpopcode(elem* e)
 {
     //printf("jmpopcode()\n"); elem_print(e);
     tym_t tym;
-    int zero,i,jp,op;
+    int zero,i,jp;
+    OPER op;
     static immutable ubyte[6][2][2] jops =
     [   /* <=  >   <   >=  ==  !=    <=0 >0  <0  >=0 ==0 !=0    */
        [ [JLE,JG ,JL ,JGE,JE ,JNE],[JLE,JG ,JS ,JNS,JE ,JNE] ], /* signed   */

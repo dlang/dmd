@@ -5139,7 +5139,7 @@ void loaddata(ref CGstate cg, ref CodeBuilder cdb, elem* e, ref regm_t outretreg
         {
             if (outretregs & mST0)
             {
-                load87(cg,cdb, e, 0, outretregs, null, -1);
+                load87(cg,cdb, e, 0, outretregs, null, OPunde);
                 return;
             }
             else if (tycomplex(tym))

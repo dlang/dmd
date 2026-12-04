@@ -568,7 +568,7 @@ void brcombine(ref BlockOpt bo, ref uint changes)
                     b.bc = BC.goto_;
                     if (b2.Belem)
                     {
-                        int op = OPandand;
+                        OPER op = OPandand;
                         b.Belem = el_bin(op,TYint,b.Belem,b2.Belem);
                         b2.Belem = null;
                     }
@@ -617,7 +617,7 @@ void brcombine(ref BlockOpt bo, ref uint changes)
                         }
                         else
                         {
-                            int op = OPandand;
+                            OPER op = OPandand;
                             e = el_bin(op,TYint,b.Belem,b2.Belem);
                         }
                         b2.Belem = null;
@@ -625,7 +625,7 @@ void brcombine(ref BlockOpt bo, ref uint changes)
                     }
                     else if (b3.Belem)
                     {
-                        int op = OPoror;
+                        OPER op = OPoror;
                         b.Belem = el_bin(op,TYint,b.Belem,b3.Belem);
                     }
                     b.bc = BC.goto_;
@@ -1919,7 +1919,7 @@ private elem* assignparams(elem** pe,int* psi,elem** pe2)
         Symbol* sp = globsym[si];
         Symbol* s = symbol_genauto(sp.Stype);
         s.Sfl = FL.auto_;
-        int op = OPeq;
+        OPER op = OPeq;
         if (e.Eoper == OPstrpar)
         {
             op = OPstreq;
@@ -2042,7 +2042,7 @@ private int funcsideeffect_walk(elem* e)
     elem_debug(e);
     if (typemask(e) & (mTYvolatile | mTYshared))
         return 1;
-    int op = e.Eoper;
+    OPER op = e.Eoper;
     switch (op)
     {
         case OPcall:

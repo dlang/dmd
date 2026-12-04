@@ -1108,7 +1108,7 @@ private elem* elmul(elem* e, Goal goal)
         if (OPTIMIZER)
         {
             elem* e1 = e.E1;
-            uint op1 = e1.Eoper;
+            OPER op1 = e1.Eoper;
 
             if (tyintegral(tym) &&              // skip floating types
                 OTbinary(op1) &&
@@ -2432,7 +2432,7 @@ L2:
     elem* e2 = e.E2;
     elem** pe1 = &(e.E1);
     elem* e1 = *pe1;
-    int e1op = e1.Eoper;
+    OPER e1op = e1.Eoper;
 
   // c,e => e
     if (OTleaf(e1op) && !OTsideff(e1op) && !(e1.Ety & (mTYvolatile | mTYshared)))
@@ -3849,7 +3849,7 @@ static if (0)  // Doesn't work too well, removed
     if (OPTIMIZER)
     {
         elem* e2 = e.E2;
-        int op2 = e2.Eoper;
+        OPER op2 = e2.Eoper;
 
         // Replace (e1 = *p++) with (e1 = *p, p++, e1)
         elem* ei = e2;
@@ -3916,7 +3916,7 @@ static if (0)  // Doesn't work too well, removed
             // infinite loop. This optimization is preferable if e1 winds up a register
             // variable, the inverse in elcomma() is preferable if e1 winds up in memory.
             // Replace (e1 = (e1 op3 ea) op2 eb) with (e1 op3= ea),(e1 op2= eb)
-            int op3 = e2.E1.Eoper;
+            OPER op3 = e2.E1.Eoper;
             if (0 && OTop(op3) && el_match(e1,e2.E1.E1) && !el_depends(e1,e2.E2))
             {
                 e.Eoper = OPcomma;
