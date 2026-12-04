@@ -133,10 +133,11 @@ else version (ARM_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/hppa/bits/mman.h
 else version (HPPA_Any)
 {
-    enum
-    {
-        MAP_VARIABLE = 0
-    }
+    // glibc removed it in 2023-06-05
+    // https://sourceware.org/git/?p=glibc.git;a=commit;h=be9b883ddd12acd2baa517fd1b5b8c8be22f733a
+    // https://github.com/torvalds/linux/commit/41f563ab3c33698bdfc3403c7c2e6c94e73681e4
+    deprecated("MAP_VARIABLE has no effect and has been removed from linux.")
+    enum MAP_VARIABLE = 0;
 
     enum
     {
