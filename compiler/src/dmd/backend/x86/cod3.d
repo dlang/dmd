@@ -720,7 +720,6 @@ regm_t regmask(tym_t tym, tym_t tyf)
             return 0;
 
         case TYbool:
-        case TYwchar_t:
         case TYchar:
         case TYschar:
         case TYuchar:
