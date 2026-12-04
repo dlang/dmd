@@ -56,6 +56,19 @@ else version (PPC_Any)
     enum PROT_SAO = 0x10;
 }
 
+//
+// Linux specific memory mapping flags.
+//
+
+/*
+Defined in core.sys.posix.sys.mman
+MAP_SHARED
+MAP_PRIVATE
+MAP_FIXED
+MAP_FAILED
+MAP_ANON
+*/
+
 // <bits/mman.h>
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/powerpc/bits/mman.h
 version (PPC_Any)
@@ -198,11 +211,9 @@ else version (AArch64)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/alpha/bits/mman.h
 else version (Alpha)
 {
-    enum MAP_SHARED = 0x01;
-    enum MAP_PRIVATE = 0x02;
     enum MAP_TYPE = 0x0f;
 
-    enum MAP_FIXED = 0x10;
+    enum MAP_FIXED = 0x10; // This should fixed in posix/sys/mman.d
     enum
     {
         MAP_FILE = 0,
@@ -295,11 +306,9 @@ else version (ARM)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/hppa/bits/mman.h
 else version (HPPA_Any)
 {
-    enum MAP_SHARED = 0x01;
-    enum MAP_PRIVATE = 0x02;
     enum MAP_TYPE = 0x0f;
 
-    enum MAP_FIXED = 0x04;
+    enum MAP_FIXED = 0x04; // This should fixed in posix/sys/mman.d
     enum
     {
         MAP_FILE = 0,
@@ -475,11 +484,8 @@ else version (HPPA_Any)
 }
 else
 {
-    enum MAP_SHARED = 0x01;
-    enum MAP_PRIVATE = 0x02;
     enum MAP_TYPE = 0x0f;
 
-    enum MAP_FIXED = 0x10;
     enum
     {
         MAP_FILE = 0,
