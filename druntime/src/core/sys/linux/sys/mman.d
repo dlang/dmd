@@ -69,6 +69,10 @@ MAP_FAILED
 MAP_ANON
 */
 
+// Flags shared between architectures.
+enum MAP_ANONYMOUS       = MAP_ANON;
+enum MAP_FILE            = 0;
+
 // <bits/mman.h>
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/powerpc/bits/mman.h
 version (PPC_Any)
@@ -155,6 +159,7 @@ else version (SPARC_Any)
 {
     enum
     {
+        MAP_RENAME = MAP_ANONYMOUS,
         MAP_GROWSDOWN = 0x0200,
         MAP_DENYWRITE = 0x0800,
         MAP_EXECUTABLE = 0x1000,
@@ -216,10 +221,6 @@ else version (Alpha)
     enum MAP_FIXED = 0x10; // This should fixed in posix/sys/mman.d
     enum
     {
-        MAP_FILE = 0,
-        MAP_ANONYMOUS = MAP_ANON,
-        // in core.sys.posix.sys.mman
-        // MAP_ANON = MAP_ANONYMOUS,
         MAP_HUGE_SHIFT = 26,
         MAP_HUGE_MASK = 0x3f,
     }
@@ -311,10 +312,6 @@ else version (HPPA_Any)
     enum MAP_FIXED = 0x04; // This should fixed in posix/sys/mman.d
     enum
     {
-        MAP_FILE = 0,
-        MAP_ANONYMOUS = MAP_ANON,
-        // in core.sys.posix.sys.mman
-        // MAP_ANON = MAP_ANONYMOUS,
         MAP_VARIABLE = 0,
         MAP_HUGE_SHIFT = 26,
         MAP_HUGE_MASK = 0x3f,
@@ -432,6 +429,7 @@ else version (MIPS_Any)
 {
     enum
     {
+        MAP_RENAME = MAP_ANONYMOUS,
         MAP_NORESERVE = 0x0400,
         MAP_GROWSDOWN = 0x1000,
         MAP_DENYWRITE = 0x2000,
@@ -488,10 +486,6 @@ else
 
     enum
     {
-        MAP_FILE = 0,
-        MAP_ANONYMOUS = MAP_ANON,
-        // in core.sys.posix.sys.mman
-        // MAP_ANON = 0xXX,
         MAP_HUGE_SHIFT = 26,
         MAP_HUGE_MASK = 0x3f,
     }
@@ -558,18 +552,6 @@ else
     //     MCL_CURRENT = 1,
     //     MCL_FUTURE = 2,
     // }
-}
-
-// Workaround https://issues.dlang.org/show_bug.cgi?id=17883
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/sparc/bits/mman.h
-version (SPARC_Any)
-{
-    enum MAP_RENAME = MAP_ANONYMOUS;
-}
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/mips/bits/mman.h
-else version (MIPS_Any)
-{
-    enum MAP_RENAME = MAP_ANONYMOUS;
 }
 
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=misc/sys/mman.h
