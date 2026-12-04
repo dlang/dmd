@@ -72,7 +72,8 @@ MAP_ANON
 // Flags shared between architectures.
 enum MAP_ANONYMOUS       = MAP_ANON;
 enum MAP_FILE            = 0;
-
+enum MAP_SHARED_VALIDATE = 0x03;
+enum MAP_DROPPABLE       = 0x08;
 // <bits/mman.h>
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/alpha/bits/mman.h
 version (Alpha)
