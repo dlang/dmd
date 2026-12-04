@@ -1852,6 +1852,15 @@ final class CParser(AST) : Parser!AST
                 !tt.id && (tt.tok == TOK.struct_ || tt.tok == TOK.union_))
                 return; // legal but meaningless empty declaration, ignore it
 
+            if (tt.tok == TOK.enum_ && tt.members && tt.members.length == 0)
+            {
+                // C11 6.7.2.2-1: no declarator here to justify the MSVC extension (#24519)
+                if (tt.id)
+                    error(tt.loc, "no members for `enum %s`", tt.id.toErrMsg());
+                else
+                    error(tt.loc, "no members for anonymous enum");
+            }
+
             if (tt.members || tt.tok != TOK.enum_)
                 declareTag(tt, specifier);
 
@@ -4018,13 +4027,8 @@ final class CParser(AST) : Parser!AST
             nextToken();
             members = new AST.Dsymbols();
 
-            if (token.value == TOK.rightCurly)  // C11 6.7.2.2-1
-            {
-                if (tag)
-                    error("no members for `enum %s`", tag.toErrMsg());
-                else
-                    error("no members for anonymous enum");
-            }
+            // C11 6.7.2.2-1: allow empty enums as an MSVC extension (#24519);
+            // cparseDeclaration still rejects the declarator-less case (#21962)
 
             while (token.value == TOK.identifier)
             {
