@@ -171,18 +171,6 @@ else version (HPPA_Any)
         MADV_NOHUGEPAGE = 68,
         MADV_DONTDUMP = 69,
     }
-
-    deprecated("MADV_*_PAGES are gone and never had any effect") enum
-    {
-        MADV_4K_PAGES = 12,
-        MADV_16K_PAGES = 14,
-        MADV_64K_PAGES = 16,
-        MADV_256K_PAGES = 18,
-        MADV_1M_PAGES = 20,
-        MADV_4M_PAGES = 22,
-        MADV_16M_PAGES = 24,
-        MADV_64M_PAGES = 26,
-    }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/ia64/bits/mman.h
 else version (IA64)
