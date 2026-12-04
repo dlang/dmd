@@ -305,7 +305,7 @@ else version (X86_Any)
     enum
     {
         MAP_32BIT      = 0x40,
-        MAP_ABOVE4G    = 0x80, // DEV NOTE: glibc and linux only.
+        MAP_ABOVE4G    = 0x80,
         MAP_GROWSDOWN  = 0x00100,
         MAP_DENYWRITE  = 0x00800,
         MAP_EXECUTABLE = 0x01000,
@@ -353,7 +353,7 @@ enum
     MAP_HUGE_512MB = (29 << MAP_HUGE_SHIFT),
     MAP_HUGE_1GB   = (30 << MAP_HUGE_SHIFT),
     MAP_HUGE_2GB   = (31 << MAP_HUGE_SHIFT),
-    MAP_HUGE_16GB  = (34 << MAP_HUGE_SHIFT) // DEV NOTE: Gotta remove the U to get the right value.
+    MAP_HUGE_16GB  = (34 << MAP_HUGE_SHIFT)
 }
 
 //
@@ -424,8 +424,8 @@ enum
     MADV_DONTNEED_LOCKED = 24,
     MADV_COLLAPSE        = 25,
     MADV_HWPOISON        = 100,
-    MADV_GUARD_INSTALL   = 102, // DEV NOTE: glibc and linux only.
-    MADV_GUARD_REMOVE    = 103  // DEV NOTE: glibc and linux only.
+    MADV_GUARD_INSTALL   = 102,
+    MADV_GUARD_REMOVE    = 103
 }
 
 version (Alpha)
@@ -434,7 +434,7 @@ version (Alpha)
 }
 else
 {
-    enum MADV_DONTNEED = 4; // DEV NOTE: musl and linux only.
+    enum MADV_DONTNEED = 4;
 }
 
 version (Alpha)
@@ -445,7 +445,7 @@ else version (MIPS_Any)
 }
 else
 {
-    enum MADV_SOFT_OFFLINE = 101; // DEV NOTE: musl and linux only.
+    enum MADV_SOFT_OFFLINE = 101;
 }
 
 version (HPPA_Any)
