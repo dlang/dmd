@@ -9540,9 +9540,14 @@ Expression getMaxMinValue(EnumDeclaration ed, Loc loc, Identifier id)
         dsymbolSemantic(ed, ed._scope);
     if (ed.errors)
         return errorReturn();
-    if (!ed.members || ed.members.length == 0)
+    if (!ed.members)
     {
         eSink.error(loc, "%s `%s` is opaque and has no `.%s`", ed.kind, ed.toPrettyChars, id.toErrMsg(), id.toErrMsg());
+        return errorReturn();
+    }
+    if (ed.members.length == 0)
+    {
+        eSink.error(loc, "%s `%s` has no `.%s` because it has no members", ed.kind, ed.toPrettyChars, id.toErrMsg());
         return errorReturn();
     }
     if (!(ed.memtype && ed.memtype.isIntegral()))

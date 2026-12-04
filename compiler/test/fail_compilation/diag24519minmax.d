@@ -4,7 +4,7 @@
 /*
 TEST_OUTPUT:
 ---
-fail_compilation/diag24519minmax.d(13): Error: enum `imp24519minmax.E24519` is opaque and has no `.min`
+fail_compilation/diag24519minmax.d(13): Error: enum `imp24519minmax.E24519` has no `.min` because it has no members
 ---
 */
 
