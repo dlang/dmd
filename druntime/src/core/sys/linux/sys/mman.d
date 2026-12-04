@@ -93,24 +93,6 @@ version (Alpha)
         MAP_STACK      = 0x80000,
         MAP_HUGETLB    = 0x100000
     }
-
-    enum
-    {
-        MADV_NORMAL = 0,
-        MADV_RANDOM = 1,
-        MADV_SEQUENTIAL = 2,
-        MADV_WILLNEED = 3,
-        MADV_REMOVE = 9,
-        MADV_DONTFORK = 10,
-        MADV_DOFORK = 11,
-        MADV_MERGEABLE = 12,
-        MADV_UNMERGEABLE = 13,
-        MADV_HUGEPAGE = 14,
-        MADV_NOHUGEPAGE = 15,
-        MADV_DONTDUMP = 16,
-        MADV_DODUMP = 17,
-        MADV_HWPOISON = 100,
-    }
 }
 // aarch https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/aarch64/bits/mman.h
 // arm generic https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman.h
@@ -149,23 +131,6 @@ else version (HPPA_Any)
         MAP_GROWSDOWN  = 0x8000,
         MAP_POPULATE   = 0x10000,
         MAP_NONBLOCK   = 0x20000
-    }
-
-    enum
-    {
-        MADV_NORMAL = 0,
-        MADV_RANDOM = 1,
-        MADV_SEQUENTIAL = 2,
-        MADV_WILLNEED = 3,
-        MADV_DONTNEED = 4,
-        MADV_REMOVE = 9,
-        MADV_DONTFORK = 10,
-        MADV_DOFORK = 11,
-        MADV_MERGEABLE = 65,
-        MADV_UNMERGEABLE = 66,
-        MADV_HUGEPAGE = 67,
-        MADV_NOHUGEPAGE = 68,
-        MADV_DONTDUMP = 69,
     }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/ia64/bits/mman.h
@@ -354,35 +319,6 @@ else version (HPPA_Any)
 else
 {
     enum MAP_TYPE = 0x0f;
-
-    enum
-    {
-        MADV_NORMAL = 0,
-        MADV_RANDOM = 1,
-        MADV_SEQUENTIAL = 2,
-        MADV_WILLNEED = 3,
-        MADV_FREE = 8,
-        MADV_REMOVE = 9,
-        MADV_DONTFORK = 10,
-        MADV_DOFORK = 11,
-        MADV_MERGEABLE = 12,
-        MADV_UNMERGEABLE = 13,
-        MADV_HUGEPAGE = 14,
-        MADV_NOHUGEPAGE = 15,
-        MADV_DONTDUMP = 16,
-        MADV_DODUMP = 17,
-        MADV_WIPEONFORK = 18,
-        MADV_KEEPONFORK = 19,
-        MADV_COLD = 20,
-        MADV_PAGEOUT = 21,
-        MADV_POPULATE_READ = 22,
-        MADV_POPULATE_WRITE = 23,
-        MADV_DONTNEED_LOCKED = 24,
-        MADV_COLLAPSE = 25,
-        MADV_HWPOISON = 100,
-        MADV_GUARD_INSTALL = 102,
-        MADV_GUARD_REMOVE = 103,
-    }
 }
 
 //
@@ -449,6 +385,36 @@ enum
 //
 // Linux memory advice flags.
 //
+
+// Flags shared between architectures.
+enum
+{
+    MADV_NORMAL          = 0,
+    MADV_RANDOM          = 1,
+    MADV_SEQUENTIAL      = 2,
+    MADV_WILLNEED        = 3,
+    MADV_FREE            = 8,
+    MADV_REMOVE          = 9,
+    MADV_DONTFORK        = 10,
+    MADV_DOFORK          = 11,
+    MADV_MERGEABLE       = 12,
+    MADV_UNMERGEABLE     = 13,
+    MADV_HUGEPAGE        = 14,
+    MADV_NOHUGEPAGE      = 15,
+    MADV_DONTDUMP        = 16,
+    MADV_DODUMP          = 17,
+    MADV_WIPEONFORK      = 18,
+    MADV_KEEPONFORK      = 19,
+    MADV_COLD            = 20,
+    MADV_PAGEOUT         = 21,
+    MADV_POPULATE_READ   = 22,
+    MADV_POPULATE_WRITE  = 23,
+    MADV_DONTNEED_LOCKED = 24,
+    MADV_COLLAPSE        = 25,
+    MADV_HWPOISON        = 100,
+    MADV_GUARD_INSTALL   = 102, // DEV NOTE: glibc and linux only.
+    MADV_GUARD_REMOVE    = 103  // DEV NOTE: glibc and linux only.
+}
 
 version (Alpha)
 {

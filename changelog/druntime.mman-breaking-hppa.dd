@@ -1,3 +1,21 @@
 Breaking changes to core.sys.linux.sys.mman for the HPPA and HPPA64 architectures.
 
 The `MADV_*_PAGES` flags were deprecated in 2.075.0 and have now been removed.
+
+The `MADV_MERGEABLE`, `MADV_UNMERGEABLE`, `MADV_HUGEPAGE`, `MADV_NOHUGEPAGE`
+and `MADV_DONTDUMP` flags have been updated to match the new Linux kernel values.
+Programs compiled with this d version and which use these flags require at
+least Linux kernel version 6.2, alternatively stable kernels from versions
+6.1.6, 5.15.87, 5.10.163, 5.4.228, 4.19.270 or 4.14.303.
+Programmers who are unable to use a supported kernel can use the old vaules.
+---
+enum
+{
+    MADV_MERGEABLE   = 65,
+    MADV_UNMERGEABLE = 66,
+    MADV_HUGEPAGE    = 67,
+    MADV_NOHUGEPAGE  = 68,
+    MADV_DONTDUMP    = 69
+}
+---
+Support for these old vaules is guaranteed up to Linux kernel version 7.3.
