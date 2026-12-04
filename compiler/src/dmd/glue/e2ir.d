@@ -284,7 +284,7 @@ Symbol* toStringSymbol(const(char)* str, size_t len, size_t sz)
     Symbol* si;
     si = symbol_calloc(buf[]);
     si.Sclass = SC.comdat;
-    si.Stype = type_static_array(cast(uint)(len * sz), tstypes[TYchar]);
+    si.Stype = type_static_array(cast(uint)(len * sz), tstypes[TYuchar]);
     si.Stype.Tcount++;
     type_setmangle(&si.Stype, Mangle.c);
     si.Sflags |= SFLnodebug | SFLartifical;
@@ -2765,7 +2765,7 @@ elem* toElem(Expression e, ref IRState irs)
 
                 elem* el = e1;
                 elem* enbytes = el_long(TYsize_t, sz);
-                elem* evalue = el_long(TYchar, 0);
+                elem* evalue = el_long(TYuchar, 0);
 
                 el = el_una(OPaddr, TYnptr, el);
                 elem* e = el_param(enbytes, evalue);
@@ -2801,7 +2801,7 @@ elem* toElem(Expression e, ref IRState irs)
                     ae.e2.type.isZeroInit(ae.e2.loc))
                 {
                     elem* enbytes = el_long(TYsize_t, ae.e1.type.size());
-                    elem* evalue = el_long(TYchar, 0);
+                    elem* evalue = el_long(TYuchar, 0);
                     elem* el = el_una(OPaddr, TYnptr, e1);
                     elem* e = el_bin(OPmemset,TYnptr, el, el_param(enbytes, evalue));
                     return setResult2(e);
@@ -2845,7 +2845,7 @@ elem* toElem(Expression e, ref IRState irs)
 
                 elem* el = e1;
                 elem* enbytes = el_long(TYsize_t, sz);
-                elem* evalue = el_long(TYchar, 0);
+                elem* evalue = el_long(TYuchar, 0);
 
                 el = el_una(OPaddr, TYnptr, el);
                 elem* e = el_param(enbytes, evalue);
@@ -5847,7 +5847,6 @@ elem* callfunc(Loc loc,
                     switch (tybasic(ea.Ety))
                     {
                         case TYbool:
-                        case TYchar:
                         case TYuchar:
                             opc = OPu8_16;
                             goto L1;
@@ -6680,12 +6679,12 @@ Lagain:
         tym_t tym;
         switch (r)
         {
-            case RTLSYM.MEMSET8:      tym = TYchar;     break;
+            case RTLSYM.MEMSET8:      tym = TYuchar;    break;
             case RTLSYM.MEMSET16:     tym = TYshort;    break;
             case RTLSYM.MEMSET32:     tym = TYlong;     break;
             case RTLSYM.MEMSET64:     tym = TYllong;    break;
-            case RTLSYM.MEMSET80:     tym = TYreal;  break;
-            case RTLSYM.MEMSET160:    tym = TYcreal; break;
+            case RTLSYM.MEMSET80:     tym = TYreal;     break;
+            case RTLSYM.MEMSET160:    tym = TYcreal;    break;
             case RTLSYM.MEMSET128:    tym = TYcdouble;  break;
             case RTLSYM.MEMSET128ii:  tym = TYucent;    break;
             case RTLSYM.MEMSETFLOAT:  tym = TYfloat;    break;
@@ -6752,7 +6751,7 @@ elem* fillHole(Symbol* stmp, size_t poffset, size_t offset2, size_t maxoff)
         tym_t ty;
         switch (sz)
         {
-            case 1: ty = TYchar;        break;
+            case 1: ty = TYuchar;       break;
             case 2: ty = TYshort;       break;
             case 3:
                 ty = TYshort;

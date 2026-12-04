@@ -580,7 +580,7 @@ static:
         auto seg = Segments[segment];
 
         // create symbol
-        auto s = getStatic(symbolName, type_allocn(TYarray, tstypes[TYchar]));
+        auto s = getStatic(symbolName, type_allocn(TYarray, tstypes[TYuchar]));
         s.Sdt = dtb.finish();
         s.Sseg = seg;
         return s;
@@ -634,7 +634,7 @@ static:
         dtb.dword(0); // version
         dtb.dword(64); // flags
 
-        imageInfo = symbol_name("L_OBJC_IMAGE_INFO", SC.static_, type_allocn(TYarray, tstypes[TYchar]));
+        imageInfo = symbol_name("L_OBJC_IMAGE_INFO", SC.static_, type_allocn(TYarray, tstypes[TYuchar]));
         imageInfo.Sdt = dtb.finish();
         imageInfo.Sseg = Segments[Segments.Id.imageinfo];
         outdata(imageInfo);
@@ -657,7 +657,7 @@ static:
 
         if (classes.length || categories.length)
         {
-            Symbol* symbol = symbol_name("L_OBJC_LABEL_CLASS_$", SC.static_, type_allocn(TYarray, tstypes[TYchar]));
+            Symbol* symbol = symbol_name("L_OBJC_LABEL_CLASS_$", SC.static_, type_allocn(TYarray, tstypes[TYuchar]));
             symbol.Sdt = dtb.finish();
             symbol.Sseg = Segments[Segments.Id.classlist];
             outdata(symbol);
