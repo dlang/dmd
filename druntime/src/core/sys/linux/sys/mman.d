@@ -78,8 +78,6 @@ enum MAP_DROPPABLE       = 0x08;
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/alpha/bits/mman.h
 version (Alpha)
 {
-    enum MAP_TYPE = 0x0f;
-
     enum
     {
         MAP_FIXED      = 0x100, // This should be fixed in posix/sys/mman.d
@@ -122,7 +120,6 @@ else version (HPPA_Any)
 
     enum
     {
-        MAP_TYPE       = 0x2b,
         MAP_FIXED      = 0x04, // This should be fixed in posix/sys/mman.d
         MAP_DENYWRITE  = 0x0800,
         MAP_EXECUTABLE = 0x1000,
@@ -307,14 +304,9 @@ else
     static assert(0, "unimplemented");
 }
 
-
-// <bits/mman-linux.h>
-// https://sourceware.org/git/?p=glibc.git;a=blob;f=bits/mman-linux.h
-version (Alpha)
+version (HPPA_Any)
 {
-}
-else version (HPPA_Any)
-{
+    enum MAP_TYPE = 0x2b;
 }
 else
 {
