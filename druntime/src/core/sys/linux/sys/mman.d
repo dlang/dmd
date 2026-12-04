@@ -100,7 +100,6 @@ version (Alpha)
         MADV_RANDOM = 1,
         MADV_SEQUENTIAL = 2,
         MADV_WILLNEED = 3,
-        MADV_DONTNEED = 6,
         MADV_REMOVE = 9,
         MADV_DONTFORK = 10,
         MADV_DOFORK = 11,
@@ -362,7 +361,6 @@ else
         MADV_RANDOM = 1,
         MADV_SEQUENTIAL = 2,
         MADV_WILLNEED = 3,
-        MADV_DONTNEED = 4,
         MADV_FREE = 8,
         MADV_REMOVE = 9,
         MADV_DONTFORK = 10,
@@ -382,7 +380,6 @@ else
         MADV_DONTNEED_LOCKED = 24,
         MADV_COLLAPSE = 25,
         MADV_HWPOISON = 100,
-        MADV_SOFT_OFFLINE = 101,
         MADV_GUARD_INSTALL = 102,
         MADV_GUARD_REMOVE = 103,
     }
@@ -452,6 +449,26 @@ enum
 //
 // Linux memory advice flags.
 //
+
+version (Alpha)
+{
+    enum MADV_DONTNEED = 6;
+}
+else
+{
+    enum MADV_DONTNEED = 4; // DEV NOTE: musl and linux only.
+}
+
+version (Alpha)
+{
+}
+else version (MIPS_Any)
+{
+}
+else
+{
+    enum MADV_SOFT_OFFLINE = 101; // DEV NOTE: musl and linux only.
+}
 
 version (HPPA_Any)
 {
