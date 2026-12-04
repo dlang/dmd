@@ -30,6 +30,22 @@ version (X86_64)  version = X86_Any;
 public import core.sys.posix.sys.mman;
 import core.sys.linux.config;
 
+//
+// Linux specific protection flags.
+//
+
+/*
+Defined in core.sys.posix.sys.mman
+PROT_NONE
+PROT_READ
+PROT_WRITE
+PROT_EXEC
+*/
+
+// Flags shared between architectures.
+enum PROT_GROWSDOWN = 0x01000000;
+enum PROT_GROWSUP   = 0x02000000;
+
 // <bits/mman.h>
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/powerpc/bits/mman.h
 version (PPC_Any)
@@ -174,16 +190,6 @@ else version (AArch64)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/alpha/bits/mman.h
 else version (Alpha)
 {
-    enum
-    {
-        PROT_READ = 0x1,
-        PROT_WRITE = 0x2,
-        PROT_EXEC = 0x4,
-        PROT_NONE = 0x0,
-        PROT_GROWSDOWN = 0x01000000,
-        PROT_GROWSUP = 0x02000000,
-    }
-
     enum MAP_SHARED = 0x01;
     enum MAP_PRIVATE = 0x02;
     enum MAP_TYPE = 0x0f;
@@ -281,16 +287,6 @@ else version (ARM)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/hppa/bits/mman.h
 else version (HPPA_Any)
 {
-    enum
-    {
-        PROT_READ = 0x1,
-        PROT_WRITE = 0x2,
-        PROT_EXEC = 0x4,
-        PROT_NONE = 0x0,
-        PROT_GROWSDOWN = 0x01000000,
-        PROT_GROWSUP = 0x02000000,
-    }
-
     enum MAP_SHARED = 0x01;
     enum MAP_PRIVATE = 0x02;
     enum MAP_TYPE = 0x0f;
@@ -471,15 +467,6 @@ else version (HPPA_Any)
 }
 else
 {
-    // in core.sys.posix.sys.mman
-    // enum PROT_READ = 0x1;
-    // enum PROT_WRITE = 0x2;
-    // enum PROT_EXEC = 0x4;
-    // enum PROT_NONE = 0x0;
-
-    enum PROT_GROWSDOWN = 0x01000000;
-    enum PROT_GROWSUP = 0x02000000;
-
     enum MAP_SHARED = 0x01;
     enum MAP_PRIVATE = 0x02;
     enum MAP_TYPE = 0x0f;
