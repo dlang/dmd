@@ -219,11 +219,6 @@ else version (Alpha)
     enum MAP_TYPE = 0x0f;
 
     enum MAP_FIXED = 0x100; // This should fixed in posix/sys/mman.d
-    enum
-    {
-        MAP_HUGE_SHIFT = 26,
-        MAP_HUGE_MASK = 0x3f,
-    }
 
     enum
     {
@@ -312,9 +307,7 @@ else version (HPPA_Any)
     enum MAP_FIXED = 0x04; // This should fixed in posix/sys/mman.d
     enum
     {
-        MAP_VARIABLE = 0,
-        MAP_HUGE_SHIFT = 26,
-        MAP_HUGE_MASK = 0x3f,
+        MAP_VARIABLE = 0
     }
 
     enum
@@ -484,12 +477,6 @@ else
 {
     enum MAP_TYPE = 0x0f;
 
-    enum
-    {
-        MAP_HUGE_SHIFT = 26,
-        MAP_HUGE_MASK = 0x3f,
-    }
-
     // in core.sys.posix.sys.mman
     // enum
     // {
@@ -552,6 +539,29 @@ else
     //     MCL_CURRENT = 1,
     //     MCL_FUTURE = 2,
     // }
+}
+
+//
+// Predefined page sizes for use with MAP_HUGETLB.
+//
+
+enum MAP_HUGE_SHIFT = 26;
+enum MAP_HUGE_MASK  = 0x3f;
+enum
+{
+    MAP_HUGE_16KB  = (14 << MAP_HUGE_SHIFT),
+    MAP_HUGE_64KB  = (16 << MAP_HUGE_SHIFT),
+    MAP_HUGE_512KB = (19 << MAP_HUGE_SHIFT),
+    MAP_HUGE_1MB   = (20 << MAP_HUGE_SHIFT),
+    MAP_HUGE_2MB   = (21 << MAP_HUGE_SHIFT),
+    MAP_HUGE_8MB   = (23 << MAP_HUGE_SHIFT),
+    MAP_HUGE_16MB  = (24 << MAP_HUGE_SHIFT),
+    MAP_HUGE_32MB  = (25 << MAP_HUGE_SHIFT),
+    MAP_HUGE_256MB = (28 << MAP_HUGE_SHIFT),
+    MAP_HUGE_512MB = (29 << MAP_HUGE_SHIFT),
+    MAP_HUGE_1GB   = (30 << MAP_HUGE_SHIFT),
+    MAP_HUGE_2GB   = (31 << MAP_HUGE_SHIFT),
+    MAP_HUGE_16GB  = (34 << MAP_HUGE_SHIFT) // DEV NOTE: Gotta remove the U to get the right value.
 }
 
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=misc/sys/mman.h
