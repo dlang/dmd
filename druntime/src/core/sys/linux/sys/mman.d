@@ -36,7 +36,7 @@ version (PPC_Any)
 {
     enum PROT_SAO = 0x10;
 
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -59,7 +59,7 @@ version (PPC_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/riscv/bits/mman.h
 else version (RISCV_Any)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -84,7 +84,7 @@ else version (RISCV_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/s390/bits/mman.h
 else version (IBMZ_Any)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -100,7 +100,7 @@ else version (IBMZ_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/sh/bits/mman.h
 else version (SH)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x0100,
         MAP_DENYWRITE = 0x0800,
@@ -116,7 +116,7 @@ else version (SH)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/sparc/bits/mman.h
 else version (SPARC_Any)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x0200,
         MAP_DENYWRITE = 0x0800,
@@ -140,9 +140,9 @@ else version (SPARC_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/x86/bits/mman.h
 else version (X86_Any)
 {
-    static if (_DEFAULT_SOURCE) enum MAP_32BIT = 0x40;
+    enum MAP_32BIT = 0x40;
 
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -158,7 +158,7 @@ else version (X86_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/aarch64/bits/mman.h
 else version (AArch64)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -186,11 +186,10 @@ else version (Alpha)
 
     enum MAP_SHARED = 0x01;
     enum MAP_PRIVATE = 0x02;
-    static if (_DEFAULT_SOURCE)
-        enum MAP_TYPE = 0x0f;
+    enum MAP_TYPE = 0x0f;
 
     enum MAP_FIXED = 0x10;
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_FILE = 0,
         MAP_ANONYMOUS = MAP_ANON,
@@ -200,7 +199,7 @@ else version (Alpha)
         MAP_HUGE_MASK = 0x3f,
     }
 
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x01000,
         MAP_DENYWRITE = 0x02000,
@@ -228,13 +227,13 @@ else version (Alpha)
     //     MCL_FUTURE = 16384,
     // }
 
-    static if (_GNU_SOURCE) enum
+    enum
     {
         MREMAP_MAYMOVE = 1,
         MREMAP_FIXED = 2,
     }
 
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MADV_NORMAL = 0,
         MADV_RANDOM = 1,
@@ -266,7 +265,7 @@ else version (Alpha)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/arm/bits/mman.h
 else version (ARM)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -294,11 +293,10 @@ else version (HPPA_Any)
 
     enum MAP_SHARED = 0x01;
     enum MAP_PRIVATE = 0x02;
-    static if (_DEFAULT_SOURCE)
-        enum MAP_TYPE = 0x0f;
+    enum MAP_TYPE = 0x0f;
 
     enum MAP_FIXED = 0x04;
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_FILE = 0,
         MAP_ANONYMOUS = MAP_ANON,
@@ -309,7 +307,7 @@ else version (HPPA_Any)
         MAP_HUGE_MASK = 0x3f,
     }
 
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_DENYWRITE = 0x0800,
         MAP_EXECUTABLE = 0x1000,
@@ -335,13 +333,13 @@ else version (HPPA_Any)
     //     MCL_FUTURE = 2,
     // }
 
-    static if (_GNU_SOURCE) enum
+    enum
     {
         MREMAP_MAYMOVE = 1,
         MREMAP_FIXED = 2,
     }
 
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MADV_NORMAL = 0,
         MADV_RANDOM = 1,
@@ -386,7 +384,7 @@ else version (HPPA_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/ia64/bits/mman.h
 else version (IA64)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_GROWSUP = 0x00200,
@@ -403,7 +401,7 @@ else version (IA64)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/m68k/bits/mman.h
 else version (M68K)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -419,7 +417,7 @@ else version (M68K)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/mips/bits/mman.h
 else version (MIPS_Any)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_NORESERVE = 0x0400,
         MAP_GROWSDOWN = 0x1000,
@@ -435,7 +433,7 @@ else version (MIPS_Any)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman-map-flags-generic.h
 else version (LoongArch64)
 {
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_GROWSDOWN = 0x00100,
         MAP_DENYWRITE = 0x00800,
@@ -484,11 +482,10 @@ else
 
     enum MAP_SHARED = 0x01;
     enum MAP_PRIVATE = 0x02;
-    static if (_DEFAULT_SOURCE)
-        enum MAP_TYPE = 0x0f;
+    enum MAP_TYPE = 0x0f;
 
     enum MAP_FIXED = 0x10;
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MAP_FILE = 0,
         MAP_ANONYMOUS = MAP_ANON,
@@ -506,13 +503,13 @@ else
     //     MS_INVALIDATE = 2,
     // }
 
-    static if (_GNU_SOURCE) enum
+    enum
     {
         MREMAP_MAYMOVE = 1,
         MREMAP_FIXED = 2,
     }
 
-    static if (_DEFAULT_SOURCE) enum
+    enum
     {
         MADV_NORMAL = 0,
         MADV_RANDOM = 1,
@@ -566,12 +563,12 @@ else
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/sparc/bits/mman.h
 version (SPARC_Any)
 {
-    static if (_DEFAULT_SOURCE) enum MAP_RENAME = MAP_ANONYMOUS;
+    enum MAP_RENAME = MAP_ANONYMOUS;
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/mips/bits/mman.h
 else version (MIPS_Any)
 {
-    static if (_DEFAULT_SOURCE) enum MAP_RENAME = MAP_ANONYMOUS;
+    enum MAP_RENAME = MAP_ANONYMOUS;
 }
 
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=misc/sys/mman.h
@@ -584,14 +581,14 @@ else version (MIPS_Any)
 // int munmap(void*, size_t);
 // int mprotect(void *__addr, size_t __len, int __prot);
 // int msync(void *__addr, size_t __len, int __flags);
-static if (_DEFAULT_SOURCE) int madvise(void *__addr, size_t __len, int __advice);
+int madvise(void *__addr, size_t __len, int __advice);
 // static if (_XOPEN_SOURCE >= 600) int posix_madvise(void *__addr, size_t __len, int __advice);
 // int mlock(const(void) *__addr, size_t __len);
 // int munlock(const(void) *__addr, size_t __len);
 // int mlockall(int __flags);
 // int munlockall();
-static if (_DEFAULT_SOURCE) int mincore(void *__start, size_t __len, ubyte *__vec);
-static if (_GNU_SOURCE) void *mremap(void *__addr, size_t __old_len, size_t __new_len, int __flags, ...);
-static if (_GNU_SOURCE) int remap_file_pages(void *__start, size_t __size, int __prot, size_t __pgoff, int __flags);
+int mincore(void *__start, size_t __len, ubyte *__vec);
+void *mremap(void *__addr, size_t __old_len, size_t __new_len, int __flags, ...);
+int remap_file_pages(void *__start, size_t __size, int __prot, size_t __pgoff, int __flags);
 // int shm_open(in char *__name, int __oflag, mode_t __mode);
 // int shm_unlink(in char *__name);
