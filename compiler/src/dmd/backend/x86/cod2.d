@@ -1101,6 +1101,9 @@ void cdmul(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                             const reg = allocreg(cdb,resreg,TYint);
 
                             regm_t sregm = (ALLREGS & ~mR13) & ~resreg;
+                            if (I32 && isbyte)
+                                sregm &= BYTEREGS;
+                            assert(sregm);
                             codelem(cg,cdb,e.E1,sregm,false);
                             uint sreg = findreg(sregm);
                             getregs(cdb,resreg | sregm);
