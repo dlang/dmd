@@ -9545,6 +9545,11 @@ Expression getMaxMinValue(EnumDeclaration ed, Loc loc, Identifier id)
         eSink.error(loc, "%s `%s` is opaque and has no `.%s`", ed.kind, ed.toPrettyChars, id.toErrMsg(), id.toErrMsg());
         return errorReturn();
     }
+    if (ed.members.length == 0)
+    {
+        eSink.error(loc, "%s `%s` has no `.%s` because it has no members", ed.kind, ed.toPrettyChars, id.toErrMsg());
+        return errorReturn();
+    }
     if (!(ed.memtype && ed.memtype.isIntegral()))
     {
         eSink.error(loc, "%s `%s` has no `.%s` property because base type `%s` is not an integral type", ed.kind, ed.toPrettyChars, id.toErrMsg(),
