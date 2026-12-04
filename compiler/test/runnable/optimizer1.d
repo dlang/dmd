@@ -657,8 +657,6 @@ void test24339()
 /****************************************************/
 // https://github.com/dlang/dmd/issues/24340
 
-static if (0)
-{
 ulong f_24340(byte p0, int p1, int p2)
 {
     short v = 0;
@@ -681,7 +679,6 @@ void test24340()
 {
     ulong r = f_24340(cast(byte)inputs_24340[0 % 1], cast(int)inputs_24340[0 % 1], cast(int)inputs_24340[0 % 1]);
     assert(r == 0);
-}
 }
 
 /****************************************************/
@@ -1065,7 +1062,7 @@ void main()
     //test24351d();
     //test24351e();
     test24339();
-    //test24340();
+    test24340();
     test24341();
     test24331b();
     test24331c();
