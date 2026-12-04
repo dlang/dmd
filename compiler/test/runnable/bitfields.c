@@ -281,6 +281,23 @@ void test24257()
 }
 
 /******************************************/
+// https://github.com/dlang/dmd/issues/24352
+
+struct S24352 { int a : 3; } s24352;
+
+int inc24352() { return s24352.a++; }
+
+void test24352()
+{
+    s24352.a = 3;
+    if (inc24352() != 3 || s24352.a != -4)
+    {
+        printf("error %d\n", __LINE__);
+        exit(1);
+    }
+}
+
+/******************************************/
 
 int main()
 {
@@ -292,6 +309,7 @@ int main()
     test6();
     test7();
     test24257();
+    test24352();
 
     return 0;
 }

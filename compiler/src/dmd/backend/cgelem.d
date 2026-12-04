@@ -4385,6 +4385,11 @@ private elem* elpost(elem* e, Goal goal)
     e = el_bin(OPmin,ty,e,el_long(ty,r));
     if (tyuns(e1.E1.Ety))             /* if uint bit field        */
         e = el_bin(OPand,ty,e,el_long(ty,m));
+    else if (w < tysize(ty) * 8)      // sign extend the w bits of the result
+    {
+        const s = tysize(ty) * 8 - w;
+        e = el_bin(OPashr,ty,el_bin(OPshl,ty,e,el_long(TYint,s)),el_long(TYint,s));
+    }
     return optelem(e, Goal.value);
 }
 
