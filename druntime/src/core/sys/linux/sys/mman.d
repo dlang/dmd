@@ -176,8 +176,9 @@ else version (X86_Any)
         MAP_HUGETLB = 0x40000,
     }
 }
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/aarch64/bits/mman.h
-else version (AArch64)
+// aarch https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/aarch64/bits/mman.h
+// arm generic https://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/bits/mman.h
+else version (ARM_Any)
 {
     enum
     {
@@ -229,22 +230,6 @@ else version (Alpha)
         MADV_DONTDUMP = 16,
         MADV_DODUMP = 17,
         MADV_HWPOISON = 100,
-    }
-}
-// http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/arm/bits/mman.h
-else version (ARM)
-{
-    enum
-    {
-        MAP_GROWSDOWN = 0x00100,
-        MAP_DENYWRITE = 0x00800,
-        MAP_EXECUTABLE = 0x01000,
-        MAP_LOCKED = 0x02000,
-        MAP_NORESERVE = 0x04000,
-        MAP_POPULATE = 0x08000,
-        MAP_NONBLOCK = 0x10000,
-        MAP_STACK = 0x20000,
-        MAP_HUGETLB = 0x40000,
     }
 }
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/hppa/bits/mman.h
