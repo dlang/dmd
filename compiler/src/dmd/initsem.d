@@ -1546,6 +1546,8 @@ Expression initializerToExpression(Initializer init, Scope* sc, Type itype, Erro
 
             case Tpointer:
             case Tarray:
+                if (!init.semanticDone)
+                    return null;    // `dim` isn't known yet
                 edim = init.dim;
                 break;
 
