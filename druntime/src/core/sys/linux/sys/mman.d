@@ -197,7 +197,7 @@ else version (Alpha)
 {
     enum MAP_TYPE = 0x0f;
 
-    enum MAP_FIXED = 0x100; // This should fixed in posix/sys/mman.d
+    enum MAP_FIXED = 0x100; // This should be fixed in posix/sys/mman.d
 
     enum
     {
@@ -270,7 +270,7 @@ else version (HPPA_Any)
 {
     enum MAP_TYPE = 0x2b;
 
-    enum MAP_FIXED = 0x04; // This should fixed in posix/sys/mman.d
+    enum MAP_FIXED = 0x04; // This should be fixed in posix/sys/mman.d
     enum
     {
         MAP_VARIABLE = 0
