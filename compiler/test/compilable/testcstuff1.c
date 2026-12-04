@@ -226,6 +226,10 @@ _Static_assert(u'ab' == 0x62, "ok");
 _Static_assert(U'a' == 0x61, "ok");
 _Static_assert(U'a' - 500 > 0, "ok");
 _Static_assert(u'\u1234' == 0x1234, "ok");
+// https://github.com/dlang/dmd/issues/24514
+_Static_assert(u'\x0384' == 0x384, "ok");
+_Static_assert(u"\x0384\xFF"[0] == 0x384 && u"\x0384\xFF"[1] == 0xFF, "ok");
+_Static_assert(U"\x80"[0] == 0x80, "ok");
 _Static_assert(L'\u1234' == 0x1234, "ok");
 
 /********************************/
