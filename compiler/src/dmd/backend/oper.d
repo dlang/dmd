@@ -290,6 +290,7 @@ int convidx(OPER op) { return op - CNVOPMIN; }
  */
 
 /* optab1[]     */      /* Use byte arrays to avoid index scaling       */
+private
 enum
 {
     _OTbinary       = 1,
@@ -303,6 +304,7 @@ enum
 }
 
 /* optab2[]     */
+private
 enum
 {
     _OTlogical      = 1,
@@ -315,6 +317,7 @@ enum
 }
 
 // optab3[]
+private
 enum
 {
     _OTboolnop      = 1,
@@ -352,6 +355,8 @@ OPER opeqtoop(OPER opx)   { return cast(OPER)(opx - OPaddass + OPadd); }
 OPER optoopeq(OPER opx)   { return cast(OPER)(opx - OPadd + OPaddass); }
 
 public import dmd.backend.cgelem : swaprel;
+
+private:
 
 /***************************
  * Determine properties of an elem.
@@ -406,7 +411,7 @@ immutable ubyte[OPMAX] optab3 =
     return tab;
 } ();
 
-private enum RELMAX = RELOPMAX - RELOPMIN + 1;
+enum RELMAX = RELOPMAX - RELOPMIN + 1;
 
 immutable ubyte[RELMAX] _rel_exception =
 () {
@@ -578,6 +583,7 @@ immutable ubyte[RELMAX] _rel_integral =
  *
  * Used for reordering elem trees to minimize register usage.
  */
+public
 immutable ubyte[OPMAX] opcost = () {
     ubyte[OPMAX] tab = 0;
     foreach (o; Eunary)
@@ -605,6 +611,7 @@ immutable ubyte[OPMAX] opcost = () {
     return tab;
 } ();
 
+public
 static immutable string[OPMAX] debtab =
 [
     OPunde:    "unde",
@@ -789,8 +796,6 @@ static immutable string[OPMAX] debtab =
     OPva_start: "va_start",
     OPprefetch: "prefetch",
 ];
-
-private:
 
 /****
  * Different categories of operators.
