@@ -931,7 +931,8 @@ if (0 && sz > DOUBLESIZE)
  */
 
 // Reverse the order that the op is done in
-__gshared const ubyte[9] oprev = [ cast(ubyte)-1,0,1,2,3,5,4,7,6 ];
+private
+immutable ubyte[8] oprev = [ cast(ubyte)0,1,2,3,5,4,7,6 ];
 
 @trusted
 void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
@@ -1066,7 +1067,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                 else if (NOSAHF)
                 {
                     note87(e1,0,0);
-                    load87(cg,cdb,e2,0,retregs,e1,-1);
+                    load87(cg,cdb,e2,0,retregs,e1,OPunde);
                     makesure87(cdb,e1,0,1,0);
                     resregm = 0;
                     //cdb.genf2(0xD9,0xC8 + 1);          // FXCH ST1
@@ -1093,7 +1094,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                 else
                 {
                     note87(e1,0,0);
-                    load87(cg,cdb,e2,0,retregs,e1,-1);
+                    load87(cg,cdb,e2,0,retregs,e1,OPunde);
                     makesure87(cdb,e1,0,1,0);
                     resregm = 0;
                     if (NOSAHF)
@@ -1492,7 +1493,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     {   // Reverse order of evaluation
         e1 = e.E2;
         e2 = e.E1;
-        op = oprev[op + 1];
+        op = oprev[op];
         reverse ^= 1;
     }
 
@@ -1503,7 +1504,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     if (config.flags4 & CFG4fdivcall && e.Eoper == OPdiv)
     {
         regm_t retregs = mST0;
-        load87(cg,cdb,e2,0,retregs,e1,-1);
+        load87(cg,cdb,e2,0,retregs,e1,OPunde);
         makesure87(cdb, e1,0,1,0);
         if (op == 7)                    // if reverse divide
             cdb.genf2(0xD9,0xC8 + 1);       // FXCH ST(1)
@@ -1529,7 +1530,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
          *              fstp    ST(1)                   // leave remainder on stack
          */
         regm_t retregs = mST0;
-        load87(cg,cdb,e2,0,retregs,e1,-1);
+        load87(cg,cdb,e2,0,retregs,e1,OPunde);
         makesure87(cdb,e1,0,1,0);       // now have x,y on stack; need y,x
         if (!reverse)                           // if not reverse modulo
             cdb.genf2(0xD9,0xC8 + 1);           // FXCH ST(1)
@@ -1601,7 +1602,7 @@ private void loadComplex(ref CGstate cg, ref CodeBuilder cdb,elem* e)
 }
 
 /*************************
- * If op == -1, load expression e into ST0.
+ * If op == OPunde, load expression e into ST0.
  * else compute (eleft op e), eleft is in ST0.
  * Must follow same logic as cmporder87();
  */
@@ -1627,7 +1628,7 @@ void load87(ref CGstate cg, ref CodeBuilder cdb,elem* e,uint eoffset,ref regm_t 
     else
         cs.Iflags = CF.zero;
     cs.Irex = 0;
-    OPER opr = oprev[op + 1];
+    OPER opr = oprev[op];
     tym_t ty = tybasic(e.Ety);
     uint mf = (ty == TYfloat || ty == TYifloat || ty == TYcfloat) ? MFfloat : MFdouble;
     bool noted = false;

@@ -3451,7 +3451,7 @@ void cdcnvt(ref CGstate cg, ref CodeBuilder cdb, elem* e, ref regm_t pretregs)
             case OPs16_d:
             case OPu16_d:
             Lload87:
-                load87(cg,cdb,e,0,pretregs,null,-1);
+                load87(cg,cdb,e,0,pretregs,null,OPunde);
                 return;
 
             case OPu32_d:
