@@ -33,6 +33,7 @@ import dmd.backend.cg : datafl;
 import dmd.backend.code;
 import dmd.backend.x86.code_x86;
 import dmd.backend.codebuilder;
+import dmd.backend.debugprint : fl_str, oper_str, tym_str;
 import dmd.backend.divcoeff : choose_multiplier, udiv_coefficients;
 import dmd.backend.mem;
 import dmd.backend.el;
@@ -3604,6 +3605,8 @@ void cdshtlng(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     if (I32 && pretregs == mPSW)
     {
         retregs = ALLREGS;
+        if (tysize(e.E1.Ety) == 1)
+            retregs = BYTEREGS;
         codelem(cg,cdb,e.E1,retregs,false);
         fixresult(cg,cdb,e.E1,retregs,pretregs); // e.E1 is ok because fixresult() won't
                                                  // try to cssave it again because it is for

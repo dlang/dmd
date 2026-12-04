@@ -29,6 +29,8 @@ int test24322(void)
     return 0;
 }
 
+#endif
+
 /***************************************************/
 
 struct S_24324 { unsigned f : 1; } s_24324;
@@ -40,8 +42,6 @@ int test24324(void)
     assert(f_24324(0) == 0);
     return 0;
 }
-
-#endif
 
 /***************************************************/
 // https://github.com/dlang/dmd/issues/24326
@@ -116,7 +116,7 @@ int main(void)
 {
     test24303();
   //test24322();
-  //test24324();
+    test24324();
     test24326();
     test24336();
     test24337();
