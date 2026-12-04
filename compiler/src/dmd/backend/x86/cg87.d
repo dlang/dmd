@@ -1468,7 +1468,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     }
 
     int reverse = 0;
-    int e2oper = e2.Eoper;
+    OPER e2oper = e2.Eoper;
 
     /* Move double-sized operand into the second position if there's a chance
      * it will allow combining a load with an operation (DMD Bugzilla 2905)

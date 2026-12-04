@@ -1808,7 +1808,7 @@ elem* toElem(Expression e, ref IRState irs)
 
     /********************************************
      */
-    elem* toElemBin(BinExp be, int op)
+    elem* toElemBin(BinExp be, OPER op)
     {
         //printf("toElemBin() '%s'\n", be.toChars());
 
@@ -1830,7 +1830,7 @@ elem* toElem(Expression e, ref IRState irs)
         return e;
     }
 
-    elem* toElemBinAssign(BinAssignExp be, int op)
+    elem* toElemBinAssign(BinAssignExp be, OPER op)
     {
         //printf("toElemBinAssign() '%s'\n", be.toChars());
         //printAST(be);
@@ -1929,7 +1929,7 @@ elem* toElem(Expression e, ref IRState irs)
 
     elem* visitAdd(AddExp e)
     {
-        int op = OPadd;
+        OPER op = OPadd;
         if (e.type.isComplex())
         {
             const ty  = e.type.ty;

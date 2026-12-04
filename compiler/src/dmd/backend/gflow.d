@@ -1907,7 +1907,7 @@ private void accumvbe(ref GlobalOptimizer go, vec_t GEN,vec_t KILL,elem* n)
             foreach (uint i; 1 .. go.exptop)        // for each vbe elem
             {
                 elem* e = go.expnod[i];
-                uint eop = e.Eoper;
+                OPER eop = e.Eoper;
 
                 /* If it could be changed by the definition,     */
                 /* set bit in KILL.                              */

@@ -758,7 +758,7 @@ private void intranges(ref Elemdatas rellist, ref Elemdatas inclist, ref uint ch
     Symbol* v;
     elem* rdeq;
     elem* rdinc;
-    uint incop,relatop;
+    OPER incop,relatop;
     targ_llong initial,increment,final_;
 
     if (debugc) printf("intranges()\n");
@@ -967,7 +967,7 @@ public bool findloopparameters(ref Barray!DefNode defnod, elem* erel, ref elem* 
         printf("inc: "); WReqn(rdinc); printf("\n");
     }
 
-    uint incop = rdinc.Eoper;
+    OPER incop = rdinc.Eoper;
     if (!OTpost(incop) && incop != OPaddass && incop != OPminass)
     {
         if (log) printf("\tnot += or -=\n");
