@@ -1026,6 +1026,11 @@ final class CParser(AST) : Parser!AST
                     e = new AST.ArrayExp(loc, e, arguments);
                     continue;
                 }
+
+            case TOK.__pragma: // MSVC ignores it after an operand
+                uupragmaDirective(loc);
+                continue;
+
             default:
                 return e;
             }
