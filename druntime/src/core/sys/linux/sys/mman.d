@@ -460,6 +460,10 @@ version (X86_64)
     enum SHADOW_STACK_SET_TOKEN = 0x1;
 }
 
+//
+// Linux specific functions.
+//
+
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=misc/sys/mman.h
 // in core.sys.posix.sys.mman
 // static if (__USE_LARGEFILE64) void* mmap64(void*, size_t, int, int, int, off_t);
