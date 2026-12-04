@@ -930,8 +930,8 @@ if (0 && sz > DOUBLESIZE)
  *      cmp
  */
 
-// Reverse the order that the op is done in
-__gshared const ubyte[9] oprev = [ cast(ubyte)-1,0,1,2,3,5,4,7,6 ];
+// Reverse the order that the op87 is done in
+private immutable int[9] op87rev = [ -1,0,1,2,3,5,4,7,6 ];
 
 @trusted
 void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
@@ -958,7 +958,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         return;
     }
 
-    uint op;
+    uint op87;
     if (OTrel(eoper))
         eoper = OPeqeq;
     bool imaginary;
@@ -973,7 +973,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         case X(OPadd, TYifloat, TYifloat):
         case X(OPadd, TYidouble, TYidouble):
         case X(OPadd, TYireal, TYireal):
-            op = 0;                             // FADDP
+            op87 = 0;                           // FADDP
             break;
 
         case X(OPmin, TYfloat, TYfloat):
@@ -984,7 +984,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         case X(OPmin, TYifloat, TYifloat):
         case X(OPmin, TYidouble, TYidouble):
         case X(OPmin, TYireal, TYireal):
-            op = 4;                             // FSUBP
+            op87 = 4;                           // FSUBP
             break;
 
         case X(OPmul, TYfloat, TYfloat):
@@ -1001,7 +1001,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         case X(OPmul, TYifloat, TYfloat):
         case X(OPmul, TYidouble, TYdouble):
         case X(OPmul, TYireal, TYreal):
-            op = 1;                             // FMULP
+            op87 = 1;                           // FMULP
             break;
 
         case X(OPdiv, TYfloat, TYfloat):
@@ -1012,7 +1012,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         case X(OPdiv, TYifloat, TYifloat):
         case X(OPdiv, TYidouble, TYidouble):
         case X(OPdiv, TYireal, TYireal):
-            op = 6;                             // FDIVP
+            op87 = 6;                           // FDIVP
             break;
 
         case X(OPmod, TYfloat, TYfloat):
@@ -1027,7 +1027,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         case X(OPmod, TYifloat, TYfloat):
         case X(OPmod, TYidouble, TYdouble):
         case X(OPmod, TYireal, TYreal):
-            op = cast(uint) -1;
+            op87 = cast(uint) -1;
             break;
 
         case X(OPeqeq, TYfloat, TYfloat):
@@ -1172,7 +1172,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         case X(OPdiv, TYifloat,   TYfloat):
         case X(OPdiv, TYidouble,  TYdouble):
         case X(OPdiv, TYireal, TYreal):
-            op = 6;                             // FDIVP
+            op87 = 6;                           // FDIVP
             break;
 
         Lcomplex:
@@ -1292,20 +1292,20 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         case X(OPadd, TYcfloat, TYifloat):
         case X(OPadd, TYcdouble, TYidouble):
         case X(OPadd, TYcreal, TYireal):
-            op = 0;
+            op87 = 0;
             goto Lci;
 
         case X(OPmin, TYcfloat, TYifloat):
         case X(OPmin, TYcdouble, TYidouble):
         case X(OPmin, TYcreal, TYireal):
-            op = 4;
+            op87 = 4;
             goto Lci;
 
         Lci:
         {
             loadComplex(cg,cdb,e1);
             regm_t retregs = mST0;
-            load87(cg,cdb,e2,sz2,retregs,e1,op);
+            load87(cg,cdb,e2,sz2,retregs,e1,op87);
             freenode(e2);
             retregs = mST01;
             makesure87(cdb, e1,0,1,0);
@@ -1492,7 +1492,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     {   // Reverse order of evaluation
         e1 = e.E2;
         e2 = e.E1;
-        op = oprev[op + 1];
+        op87 = op87rev[op87 + 1];
         reverse ^= 1;
     }
 
@@ -1505,7 +1505,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
         regm_t retregs = mST0;
         load87(cg,cdb,e2,0,retregs,e1,-1);
         makesure87(cdb, e1,0,1,0);
-        if (op == 7)                    // if reverse divide
+        if (op87 == 7)                    // if reverse divide
             cdb.genf2(0xD9,0xC8 + 1);       // FXCH ST(1)
         callclib(cg,cdb,e,CLIB.fdiv87,retregs,0);
         pop87();
@@ -1545,7 +1545,7 @@ void orth87(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     }
     else
     {
-        load87(cg,cdb,e2,0,pretregs,e1,op);
+        load87(cg,cdb,e2,0,pretregs,e1,op87);
         freenode(e2);
     }
     if (pretregs & mST0)
@@ -1601,13 +1601,13 @@ private void loadComplex(ref CGstate cg, ref CodeBuilder cdb,elem* e)
 }
 
 /*************************
- * If op == -1, load expression e into ST0.
- * else compute (eleft op e), eleft is in ST0.
+ * If op87 == -1, load expression e into ST0.
+ * else compute (eleft op87 e), eleft is in ST0.
  * Must follow same logic as cmporder87();
  */
 
 @trusted
-void load87(ref CGstate cg, ref CodeBuilder cdb,elem* e,uint eoffset,ref regm_t outretregs,elem* eleft,OPER op)
+void load87(ref CGstate cg, ref CodeBuilder cdb,elem* e,uint eoffset,ref regm_t outretregs,elem* eleft,int op87)
 {
     code cs;
     regm_t retregs;
@@ -1617,28 +1617,28 @@ void load87(ref CGstate cg, ref CodeBuilder cdb,elem* e,uint eoffset,ref regm_t 
     int i;
 
     if (NDPP)
-        printf("+load87(e=%p, eoffset=%d, outretregs=%s, eleft=%p, op=%d, stackused = %d)\n",e,eoffset,regm_str(outretregs),eleft,op,global87.stackused);
+        printf("+load87(e=%p, eoffset=%d, outretregs=%s, eleft=%p, op87=%d, stackused = %d)\n",e,eoffset,regm_str(outretregs),eleft,op87,global87.stackused);
 //elem_print(e);
 //elem_print(eleft);
-    assert(!(NOSAHF && op == 3));
+    assert(!(NOSAHF && op87 == 3));
     elem_debug(e);
     if (ADDFWAIT())
         cs.Iflags = CF.wait;
     else
         cs.Iflags = CF.zero;
     cs.Irex = 0;
-    OPER opr = oprev[op + 1];
+    uint opr87 = op87rev[op87 + 1];
     tym_t ty = tybasic(e.Ety);
     uint mf = (ty == TYfloat || ty == TYifloat || ty == TYcfloat) ? MFfloat : MFdouble;
     bool noted = false;
     if ((ty == TYreal || ty == TYireal) &&
-        op != -1 && e.Eoper != OPd_ld)
+        op87 != -1 && e.Eoper != OPd_ld)
         goto Ldefault;
 L5:
     switch (e.Eoper)
     {
         case OPcomma:
-            if (op != -1)
+            if (op87 != -1)
             {
                 note87(eleft,eoffset,0);
                 noted = true;
@@ -1652,21 +1652,21 @@ L5:
 
         case OPind:
         L2:
-            if (op != -1)
+            if (op87 != -1)
             {
                 if (e.Ecount && e.Ecount != e.Ecomsub &&
                     (i = cse_get(e, 0)) >= 0)
                 {
                     immutable ubyte[8] b2 = [0xC0,0xC8,0xD0,0xD8,0xE0,0xE8,0xF0,0xF8];
 
-                    cdb.genf2(0xD8,b2[op] + i);        // Fop ST(i)
+                    cdb.genf2(0xD8,b2[op87] + i);        // Fop ST(i)
                 }
                 else
                 {
                     getlvalue87(cg,cdb,cs,e,0);
                     makesure87(cdb,eleft,eoffset,0,0);
                     cs.Iop = ESC(mf,0);
-                    cs.Irm |= modregrm(0,op,0);
+                    cs.Irm |= modregrm(0,op87,0);
                     cdb.gen(&cs);
                 }
             }
@@ -1703,7 +1703,7 @@ L5:
                 goto Ldefault;
             mf1 = (tybasic(e.E1.Ety) == TYfloat || tybasic(e.E1.Ety) == TYifloat)
                     ? MFfloat : MFdouble;
-            if (op != -1 && global87.stackused && !noted)
+            if (op87 != -1 && global87.stackused && !noted)
                 note87(eleft,eoffset,0);    // don't trash this value
             if (e.E1.Eoper == OPvar || e.E1.Eoper == OPind)
             {
@@ -1712,9 +1712,9 @@ L5:
                   L4:
                     getlvalue87(cg,cdb,cs,e.E1,0);
                     cs.Iop = ESC(mf1,0);
-                    if (op != -1)
+                    if (op87 != -1)
                     {
-                        cs.Irm |= modregrm(0,op,0);
+                        cs.Irm |= modregrm(0,op87,0);
                         makesure87(cdb,eleft,eoffset,0,0);
                     }
                     else
@@ -1738,10 +1738,10 @@ L5:
             {
                 retregs = mST0;
                 codelem(cg,cdb,e.E1,retregs,false);
-                if (op != -1)
+                if (op87 != -1)
                 {
                     makesure87(cdb,eleft,eoffset,1,0);
-                    cdb.genf2(0xDE,modregrm(3,opr,1)); // FopRP
+                    cdb.genf2(0xDE,modregrm(3,opr87,1)); // FopRP
                     pop87();
                 }
             }
@@ -1782,10 +1782,10 @@ L5:
                 push87(cdb);
                 cdb.genfltreg(0xDF,5,0);          // FILD long long ptr floatreg
             }
-            if (op != -1)
+            if (op87 != -1)
             {
                 makesure87(cdb,eleft,eoffset,1,0);
-                cdb.genf2(0xDE,modregrm(3,opr,1)); // FopRP
+                cdb.genf2(0xDE,modregrm(3,opr87,1)); // FopRP
                 pop87();
             }
             break;
@@ -1796,9 +1796,9 @@ L5:
             {
                 push87(cdb);
                 cdb.genf2(0xD9,ldop);          // FLDx
-                if (op != -1)
+                if (op87 != -1)
                 {
-                    cdb.genf2(0xDE,modregrm(3,opr,1));        // FopRP
+                    cdb.genf2(0xDE,modregrm(3,opr87,1));        // FopRP
                     pop87();
                 }
             }
@@ -1814,7 +1814,7 @@ L5:
             /* (probably shouldn't be for 16 bit code too)  */
             assert(!I32);
 
-            if (op != -1 && !noted)
+            if (op87 != -1 && !noted)
                 note87(eleft,eoffset,0);    // don't trash this value
             retregs = ALLREGS & mLSW;
             codelem(cg,cdb,e.E1,retregs,false);
@@ -1829,7 +1829,7 @@ L5:
         L6:
             if (e.Ecount)
                 goto Ldefault;
-            if (op != -1 && !noted)
+            if (op87 != -1 && !noted)
                 note87(eleft,eoffset,0);    // don't trash this value
             if (e.E1.Eoper == OPvar ||
                 (e.E1.Eoper == OPind && e.E1.Ecount == 0))
@@ -1843,10 +1843,10 @@ L5:
             L3:
                 reg = findreg(retregs);
                 cdb.genfltreg(STO,reg,0);         // MOV floatreg,reg
-                if (op != -1)
+                if (op87 != -1)
                 {
                     makesure87(cdb,eleft,eoffset,0,0);
-                    cdb.genfltreg(ESC(mf1,0),op,0);   // Fop floatreg
+                    cdb.genfltreg(ESC(mf1,0),op87,0);   // Fop floatreg
                 }
                 else
                 {
@@ -1861,29 +1861,29 @@ L5:
             retregs = mST0;
             codelem(cg,cdb,e,retregs,2);
 
-            if (op != -1)
+            if (op87 != -1)
             {
-                makesure87(cdb,eleft,eoffset,1,(op == 0 || op == 1));
+                makesure87(cdb,eleft,eoffset,1,(op87 == 0 || op87 == 1));
                 pop87();
-                if (op == 4 || op == 6)     // sub or div
+                if (op87 == 4 || op87 == 6)     // sub or div
                 {
                     code* cl = cdb.last();
                     if (cl && cl.Iop == 0xD9 && cl.Irm == 0xC9)   // FXCH ST(1)
                     {   cl.Iop = NOP;
-                        opr = op;           // reverse operands
+                        opr87 = op87;           // reverse operands
                     }
                 }
-                cdb.genf2(0xDE,modregrm(3,opr,1));        // FopRP
+                cdb.genf2(0xDE,modregrm(3,opr87,1));        // FopRP
             }
             break;
     }
-    if (op == 3)                    // FCOMP
+    if (op87 == 3)                    // FCOMP
     {   pop87();                    // extra pop was done
         cg87_87topsw(cdb);
     }
-    fixresult87(cg,cdb,e,((op == 3) ? mPSW : mST0),outretregs);
+    fixresult87(cg,cdb,e,((op87 == 3) ? mPSW : mST0),outretregs);
     if (NDPP)
-        printf("-load87(e=%p, eoffset=%d, outretregs=%s, eleft=%p, op=%d, stackused = %d)\n",e,eoffset,regm_str(outretregs),eleft,op,global87.stackused);
+        printf("-load87(e=%p, eoffset=%d, outretregs=%s, eleft=%p, op87=%d, stackused = %d)\n",e,eoffset,regm_str(outretregs),eleft,op87,global87.stackused);
 }
 
 /********************************
