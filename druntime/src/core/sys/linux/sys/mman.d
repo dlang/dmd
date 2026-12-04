@@ -46,12 +46,20 @@ PROT_EXEC
 enum PROT_GROWSDOWN = 0x01000000;
 enum PROT_GROWSUP   = 0x02000000;
 
+version (AArch64)
+{
+    enum PROT_BTI = 0x10;
+    enum PROT_MTE = 0x20;
+}
+else version (PPC_Any)
+{
+    enum PROT_SAO = 0x10;
+}
+
 // <bits/mman.h>
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/powerpc/bits/mman.h
 version (PPC_Any)
 {
-    enum PROT_SAO = 0x10;
-
     enum
     {
         MAP_GROWSDOWN = 0x00100,
