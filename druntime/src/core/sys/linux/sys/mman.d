@@ -218,7 +218,7 @@ else version (Alpha)
 {
     enum MAP_TYPE = 0x0f;
 
-    enum MAP_FIXED = 0x10; // This should fixed in posix/sys/mman.d
+    enum MAP_FIXED = 0x100; // This should fixed in posix/sys/mman.d
     enum
     {
         MAP_HUGE_SHIFT = 26,
@@ -307,7 +307,7 @@ else version (ARM)
 // http://sourceware.org/git/?p=glibc.git;a=blob;f=sysdeps/unix/sysv/linux/hppa/bits/mman.h
 else version (HPPA_Any)
 {
-    enum MAP_TYPE = 0x0f;
+    enum MAP_TYPE = 0x2b;
 
     enum MAP_FIXED = 0x04; // This should fixed in posix/sys/mman.d
     enum
