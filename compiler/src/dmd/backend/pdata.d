@@ -50,7 +50,7 @@ else
  *      localsize = offset to symbols on stack
  */
 @trusted
-public void win64_pdata(Symbol* sf, targ_size_t localsize)
+public void win64_pdata(ref Symbol sf, targ_size_t localsize)
 {
     //printf("win64_pdata()\n");
     assert(config.exe == EX_WIN64);
@@ -66,7 +66,7 @@ public void win64_pdata(Symbol* sf, targ_size_t localsize)
     symbol_keep(spdata);
     symbol_debug(spdata);
 
-    Symbol* sunwind = win64_unwind(sf, localsize);
+    Symbol* sunwind = &win64_unwind(sf, localsize);
 
     /* 3 pointers are emitted:
      *  1. pointer to start of function sf
@@ -75,12 +75,12 @@ public void win64_pdata(Symbol* sf, targ_size_t localsize)
      */
 
     auto dtb = DtBuilder(0);
-    dtb.xoff(sf,0,TYint);       // Note the TYint, these are 32 bit fixups
-    dtb.xoff(sf,cast(uint)(cgstate.retoffset + cgstate.retsize),TYint);
+    dtb.xoff(&sf,0,TYint);       // Note the TYint, these are 32 bit fixups
+    dtb.xoff(&sf,cast(uint)(cgstate.retoffset + cgstate.retsize),TYint);
     dtb.xoff(sunwind,0,TYint);
     spdata.Sdt = dtb.finish();
 
-    spdata.Sseg = symbol_iscomdat3(sf) ? MsCoffObj_seg_pdata_comdat(sf) : MsCoffObj_seg_pdata();
+    spdata.Sseg = symbol_iscomdat3(sf) ? MsCoffObj_seg_pdata_comdat(&sf) : MsCoffObj_seg_pdata();
     spdata.Salignment = 4;
     outdata(spdata);
 
@@ -91,7 +91,7 @@ private:
 
 // Determine if this Symbol is stored in a COMDAT
 @trusted
-private bool symbol_iscomdat3(Symbol* s)
+private bool symbol_iscomdat3(ref Symbol s)
 {
     return s.Sclass == SC.comdat ||
         config.flags2 & CFG2comdat && s.Sclass == SC.inline ||
@@ -108,7 +108,7 @@ private bool symbol_iscomdat3(Symbol* s)
  *      generated symbol referring to unwind data
  */
 @trusted
-private Symbol* win64_unwind(Symbol* sf, targ_size_t localsize)
+private ref Symbol win64_unwind(ref Symbol sf, targ_size_t localsize)
 {
     // Generate the unwind name, which is $unwind$funcname
     size_t sflen = strlen(sf.Sident.ptr);
@@ -122,12 +122,12 @@ private Symbol* win64_unwind(Symbol* sf, targ_size_t localsize)
     symbol_debug(sunwind);
 
     sunwind.Sdt = unwind_data(localsize);
-    sunwind.Sseg = symbol_iscomdat3(sf) ? MsCoffObj_seg_xdata_comdat(sf) : MsCoffObj_seg_xdata();
+    sunwind.Sseg = symbol_iscomdat3(sf) ? MsCoffObj_seg_xdata_comdat(&sf) : MsCoffObj_seg_xdata();
     sunwind.Salignment = 1;
     outdata(sunwind);
 
     if (sflen >= ALLOCA_LIMIT) free(unwind_name);
-    return sunwind;
+    return *sunwind;
 }
 
 /************************* Win64 Unwind Data ******************************************/
@@ -214,7 +214,7 @@ static if (0)
 private dt_t* unwind_data(targ_size_t localsize)
 {
     UNWIND_INFO ui;
-    const(ubyte)[] slice = unwind_info_slice(&ui, localsize);
+    const(ubyte)[] slice = unwind_info_slice(ui, localsize);
     auto dtb = DtBuilder(0);
     dtb.nbytes(slice);
     return dtb.finish();
@@ -230,7 +230,7 @@ private dt_t* unwind_data(targ_size_t localsize)
  */
 @trusted
 private
-const(ubyte)[] unwind_info_slice(UNWIND_INFO* ui, targ_size_t localsize)
+const(ubyte)[] unwind_info_slice(ref UNWIND_INFO ui, targ_size_t localsize)
 {
     /* 4 allocation size strategy:
      *  0:           no unwind instruction
@@ -295,5 +295,6 @@ static if (0)
     ui.UnwindCode[ui.CountOfCodes-2].FrameOffset = setUnwindCode(4, UWOP.SET_FPREG, 0);
     ui.UnwindCode[ui.CountOfCodes-1].FrameOffset = setUnwindCode(1, UWOP.PUSH_NONVOL, BP);
 
-    return (cast(const(ubyte*))ui)[0 .. 4 + ((ui.CountOfCodes + 1) & ~1) * 2];
+    auto pui = &ui;
+    return (cast(const(ubyte*))pui)[0 .. 4 + ((ui.CountOfCodes + 1) & ~1) * 2];
 }
