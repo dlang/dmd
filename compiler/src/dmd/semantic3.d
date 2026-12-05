@@ -1295,6 +1295,19 @@ private extern(C++) final class Semantic3Visitor : Visitor
                             sbody = new SynchronizedStatement(funcdecl.loc, vsync, sbody);
                             sbody = sbody.statementSemantic(sc2);
                         }
+                        else
+                        {
+                            // Backend jmonitor still calls _d_monitor_prolog -> _d_monitorenter at runtime.
+                            const betterC = !global.params.useGC;
+                            const checkOnly = betterC && (funcdecl.type.isTypeFunction().isNogc || funcdecl.nogcInprocess);
+                            if (checkNogcSynchronized(funcdecl, sc2, funcdecl.loc, checkOnly))
+                            {
+                                if (betterC)
+                                    funcdecl.skipCodegen = true;
+                                else
+                                    sbody = ErrorStatement.get();
+                            }
+                        }
                     }
                     else
                     {
@@ -1362,6 +1375,7 @@ private extern(C++) final class Semantic3Visitor : Visitor
         if (funcdecl.nogcInprocess)
         {
             funcdecl.nogcInprocess = false;
+            funcdecl.nogcInferred = true;
             if (funcdecl.type == f)
                 f = cast(TypeFunction)f.copy();
             f.isNogc = true;

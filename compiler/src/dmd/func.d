@@ -411,6 +411,10 @@ extern (C++) class FuncDeclaration : Declaration
     mixin(generateBitFields!(FUNCFLAG, uint));
 
     bool requiresClosure;               // this function needs a closure
+    bool hasDeprecatedNogcSync;         // explicitly @nogc function uses deprecated synchronized
+    bool hasPendingNogcSync;            // depends on unresolved @nogc callee(s) for synchronized check
+    bool nogcInferred;                  // @nogc was inferred rather than explicitly specified
+    NogcSyncCallers* nogcSyncCallers;   // deferred callers awaiting deprecated synchronized propagation
 
     /**
      * Data for a function declaration that is needed for the Objective-C
@@ -1333,4 +1337,16 @@ struct AttributeViolation
         this(loc, fmt, args);
         this.scopeVar = scopeVar;
     }
+}
+
+/// Records a deferred caller waiting on a callee's deprecated `synchronized` check.
+extern (D) struct NogcSyncCaller
+{
+    FuncDeclaration func;
+    Loc loc;
+}
+
+extern (D) struct NogcSyncCallers
+{
+    NogcSyncCaller[] items;
 }
