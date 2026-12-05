@@ -86,4 +86,14 @@ version (D_SIMD)
     immutable s6 = v6[1..2]; static assert(s6 == [0]);
     immutable s7 = v7[1..2]; static assert(s7 == [0]);
     immutable s8 = v8[1..2]; static assert(s8 == [0]);
+
+    // https://github.com/dlang/dmd/issues/21823
+    static immutable float4 x21823 = [1, 2, 3, 4];
+    static immutable float y21823 = x21823[0];
+    static immutable float4 z21823 = x21823 + x21823;
+    static assert(y21823 == 1.0f);
+    static assert(z21823[0] == 2.0f && z21823[1] == 4.0f && z21823[2] == 6.0f && z21823[3] == 8.0f);
+
+    static immutable float4 b21823 = 2.0f;
+    static assert((b21823 * x21823)[3] == 8.0f);
 }
