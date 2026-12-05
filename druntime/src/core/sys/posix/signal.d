@@ -1189,9 +1189,14 @@ else version (Darwin)
         int     si_status;
         void*   si_addr;
         sigval  si_value;
-        int     si_band;
-        uint[7] pad;
+        c_long  si_band;
+        c_ulong[7] pad;
     }
+
+    version (D_LP64)
+        static assert(siginfo_t.sizeof == 104);
+    else
+        static assert(siginfo_t.sizeof == 64);
 
     enum SI_USER    = 0x10001;
     enum SI_QUEUE   = 0x10002;
