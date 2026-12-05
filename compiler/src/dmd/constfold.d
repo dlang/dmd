@@ -294,6 +294,13 @@ UnionExp Add(Loc loc, Type type, Expression e1, Expression e2)
 
 UnionExp Min(Loc loc, Type type, Expression e1, Expression e2)
 {
+    // Not needed for correctness, just a short circuit for perf
+    if (e1.op == EXP.int64 && e2.op == EXP.int64 && type.isIntegral())
+    {
+        UnionExp ue = void;
+        emplaceExp!(IntegerExp)(&ue, loc, e1.toInteger() - e2.toInteger(), type);
+        return ue;
+    }
     // Compute e1-e2 as e1+(-e2)
     UnionExp neg = Neg(e2.type, e2);
     UnionExp ue = Add(loc, type, e1, neg.exp());
