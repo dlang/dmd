@@ -19,7 +19,6 @@ import dmd.backend.x86.code_x86;
 import dmd.backend.iasm;
 import dmd.backend.oper;
 import dmd.backend.code;
-import dmd.backend.util2 : binary;
 import dmd.backend.x86.xmm;
 
 import dmd.backend.cdef;
@@ -5807,20 +5806,13 @@ const(char)* asm_opstr(OP* pop)
 @trusted
 OP* asm_op_lookup(const(char)* s)
 {
-    int i;
-    char[20] szBuf = '\0';
-
     //printf("asm_op_lookup('%s')\n",s);
-    if (strlen(s) >= szBuf.length)
-        return null;
-    strcpy(szBuf.ptr,s);
-
-    i = binary(szBuf.ptr,optab);
+    int i = binary(s, optab);
     return (i == -1) ? null : cast(OP*)&optab[i];
 }
 
 @trusted
-private int binary(const(char)* p, const OP[] table)
+private int binary(const(char)* p, immutable OP[] table)
 {
     int low = 0;
     char cp = *p;
