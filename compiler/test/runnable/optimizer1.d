@@ -203,8 +203,6 @@ void test24312()
 /**************************************************/
 // https://github.com/dlang/dmd/issues/24313
 
-static if (0)
-{
 long f_24313(ulong a, ulong b)
 {
     short v = 0;
@@ -218,7 +216,6 @@ long f_24313(ulong a, ulong b)
 void test24313()
 {
     assert(f_24313(0, 0xFFFF_FFFF_FFFF_FFFC) == -4);
-}
 }
 
 /**************************************************/
@@ -1033,7 +1030,7 @@ void main()
     test24310();
     //test24311();
     test24312();
-    //test24313();
+    test24313();
     test24314();
     //test24315();
     test24316();

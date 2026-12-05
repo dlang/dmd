@@ -3892,6 +3892,8 @@ void cdbyteint(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     codelem(cg,cdb1,e1,retregs,false);
     code* c1 = cdb1.finish();
     cdb.append(cdb1);
+
+    getregs(cdb,retregs);
     reg_t reg = findreg(retregs);
     code* c;
     if (!c1)
@@ -3935,7 +3937,7 @@ void cdbyteint(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
             }
         }
     }
-    getregs(cdb,retregs);
+
     fixresult(cg,cdb,e,retregs,pretregs);
 }
 
