@@ -229,13 +229,15 @@ class ThreadBase
      *  and $(D pthread_self) on POSIX.
      *
      *  The value is unique for the current process.
+     *
+     *  This property uses an internal global lock rather than the thread
+     *  object's monitor, so $(D synchronized (thread)) does not serialize access.
      */
     final @property ThreadID id() @safe @nogc
     {
-        synchronized(this)
-        {
-            return m_tdescr.tid;
-        }
+        lockSlock();
+        scope(exit) unlockSlock();
+        return m_tdescr.tid;
     }
 
 
@@ -244,13 +246,15 @@ class ThreadBase
      *
      * Returns:
      *  The name of this thread.
+     *
+     *  This property uses an internal global lock rather than the thread
+     *  object's monitor, so $(D synchronized (thread)) does not serialize access.
      */
     final @property string name() @safe @nogc
     {
-        synchronized(this)
-        {
-            return m_name;
-        }
+        lockSlock();
+        scope(exit) unlockSlock();
+        return m_name;
     }
 
 
@@ -259,13 +263,15 @@ class ThreadBase
      *
      * Params:
      *  val = The new name of this thread.
+     *
+     *  This property uses an internal global lock rather than the thread
+     *  object's monitor, so $(D synchronized (thread)) does not serialize access.
      */
     final @property void name(string val) @safe @nogc
     {
-        synchronized(this)
-        {
-            m_name = val;
-        }
+        lockSlock();
+        scope(exit) unlockSlock();
+        m_name = val;
     }
 
 
@@ -278,13 +284,15 @@ class ThreadBase
      *
      * Returns:
      *  true if this is a daemon thread.
+     *
+     *  This property uses an internal global lock rather than the thread
+     *  object's monitor, so $(D synchronized (thread)) does not serialize access.
      */
     final @property bool isDaemon() @safe @nogc
     {
-        synchronized(this)
-        {
-            return m_isDaemon;
-        }
+        lockSlock();
+        scope(exit) unlockSlock();
+        return m_isDaemon;
     }
 
 
@@ -297,13 +305,15 @@ class ThreadBase
      *
      * Params:
      *  val = The new daemon status for this thread.
+     *
+     *  This property uses an internal global lock rather than the thread
+     *  object's monitor, so $(D synchronized (thread)) does not serialize access.
      */
     final @property void isDaemon(bool val) @safe @nogc
     {
-        synchronized(this)
-        {
-            m_isDaemon = val;
-        }
+        lockSlock();
+        scope(exit) unlockSlock();
+        m_isDaemon = val;
     }
 
     /**
@@ -611,6 +621,16 @@ package(core.thread):
     @property static Mutex slock() nothrow @nogc
     {
         return cast(Mutex)_slock.ptr;
+    }
+
+    private static void lockSlock() @trusted nothrow @nogc
+    {
+        slock.lock_nothrow();
+    }
+
+    private static void unlockSlock() @trusted nothrow @nogc
+    {
+        slock.unlock_nothrow();
     }
 
     __gshared align(mutexAlign) void[mutexClassInstanceSize] _slock;
