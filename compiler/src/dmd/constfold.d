@@ -294,6 +294,7 @@ UnionExp Add(Loc loc, Type type, Expression e1, Expression e2)
 
 UnionExp Min(Loc loc, Type type, Expression e1, Expression e2)
 {
+    // Not needed for correctness, just a short circuit for perf
     if (e1.op == EXP.int64 && e2.op == EXP.int64 && type.isIntegral())
     {
         UnionExp ue = void;
