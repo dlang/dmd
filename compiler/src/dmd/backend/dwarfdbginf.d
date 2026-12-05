@@ -2669,11 +2669,6 @@ static if (1)
             case TYbool:
                 ate = DW_ATE_boolean;
                 goto Lsignedstr;
-            case TYchar:
-                ate = (config.flags & CFGuchar)
-                    ? DW_ATE_unsigned_char
-                    : DW_ATE_signed_char;
-                goto Lsignedstr;
             case TYschar:
                 ate = DW_ATE_signed_char;
                 goto Lsignedstr;

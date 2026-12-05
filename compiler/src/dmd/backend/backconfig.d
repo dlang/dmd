@@ -111,9 +111,7 @@ void out_config_init(
     if (!arm)
         cfg.inline8087 = 1;
     cfg.memmodel = 0;
-    cfg.flags |= CFGuchar;   // make sure TYchar is unsigned
     cfg.exe = exefmt;
-    tytab[TYchar] |= TYFLuns;
     if (generatedMain)
         cfg.flags2 |= CFG2genmain;
     if (ibt)
