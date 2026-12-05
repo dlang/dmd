@@ -525,7 +525,7 @@ void out_readonly(Symbol* s)
 @trusted public
 Symbol* out_string_literal(const(char)* str, uint len, uint sz)
 {
-    tym_t ty = TYchar;
+    tym_t ty = TYuchar;
     if (sz == 2)
         ty = TYushort;
     else if (sz == 4)

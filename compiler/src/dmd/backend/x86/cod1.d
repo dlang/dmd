@@ -3181,7 +3181,7 @@ void argtypes(type* t, out type* arg1type, out type* arg2type)
             size_t argsz = sz < REGSIZE ? sz : REGSIZE;
             foreach (v; 0 .. (sz > REGSIZE) + 1)
             {
-                *argtype = argsz == 1 ? tstypes[TYchar]
+                *argtype = argsz == 1 ? tstypes[TYuchar]
                          : argsz == 2 ? tstypes[TYshort]
                          : argsz <= 4 ? tstypes[TYlong]
                          : tstypes[TYllong];

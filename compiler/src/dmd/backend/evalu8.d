@@ -59,7 +59,7 @@ int boolres(elem* e)
 
         case OPconst:
             switch (tybasic(typemask(e)))
-            {   case TYchar:
+            {
                 case TYuchar:
                 case TYschar:
                 case TYshort:

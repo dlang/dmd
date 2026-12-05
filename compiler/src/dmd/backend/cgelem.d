@@ -152,7 +152,6 @@ int elemisone(elem* e)
     {
         switch (tybasic(e.Ety))
         {
-            case TYchar:
             case TYuchar:
             case TYschar:
             case TYshort:
@@ -214,7 +213,6 @@ int elemisnegone(elem* e)
     {
         switch (tybasic(e.Ety))
         {
-            case TYchar:
             case TYuchar:
             case TYschar:
             case TYshort:
@@ -620,7 +618,7 @@ private elem* elstrcpy(elem* e, Goal goal)
             /* Replace strcpy(e1,"string") with memcpy(e1,"string",sizeof("string")) */
             // As streq
             e.Eoper = OPstreq;
-            type* t = type_allocn(TYarray, tstypes[TYchar]);
+            type* t = type_allocn(TYarray, tstypes[TYuchar]);
             t.Tdim = strlen(e.E2.Vstring) + 1;
             e.ET = t;
             t.Tcount++;
@@ -805,7 +803,7 @@ private elem* elmemset(elem* e, Goal goal)
         switch (left)
         {
             case 0: assert(0);
-            case 1: tyv = TYchar;  left = 1; break;
+            case 1: tyv = TYuchar; left = 1; break;
             case 2:
             case 3: tyv = TYshort; left = 2; break;
             case 4:
@@ -872,7 +870,7 @@ private elem* elmemcpy(elem* e, Goal goal)
             {
                 // Convert OPmemcpy to OPstreq
                 e.Eoper = OPstreq;
-                type* t = type_allocn(TYarray, tstypes[TYchar]);
+                type* t = type_allocn(TYarray, tstypes[TYuchar]);
                 t.Tdim = sz;
                 e.ET = t;
                 t.Tcount++;
@@ -3588,7 +3586,7 @@ elem* elstruct(elem* e, Goal goal)
     //if (targ2) { printf("targ2\n"); type_print(targ2); }
     switch (cast(int)sz)
     {
-        case 1:  tym = TYchar;   goto L1;
+        case 1:  tym = TYuchar;   goto L1;
         case 2:  tym = TYshort;  goto L1;
         case 4:  tym = TYlong;   goto L1;
         case 8:  if (_tysize[TYint] == 2)

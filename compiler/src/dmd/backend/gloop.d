@@ -1922,7 +1922,6 @@ private void newfamlist(famlist* fl, tym_t ty)
             break;
 
         case TYbool:
-        case TYchar:
         case TYschar:
         case TYuchar:
             c.Vchar = 1;
@@ -3239,7 +3238,6 @@ private bool flcmp(const ref famlist f1, const ref famlist f2)
     {
         switch (tybasic(ty))
         {   case TYbool:
-            case TYchar:
             case TYschar:
             case TYuchar:
                 if (t2.Vuchar == 1 ||
