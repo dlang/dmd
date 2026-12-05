@@ -1008,7 +1008,7 @@ idx_t cv8_darray(type* t, idx_t etypidx)
     const(char)* id;
     switch (t.Tnext.Tty)
     {
-        case mTYimmutable | TYchar:
+        case mTYimmutable | TYuchar:
             id = "string";
             break;
 

@@ -1938,7 +1938,6 @@ L1:
                         }
 
                     case TYbool:
-                    case TYchar:
                     case TYuchar:
                     case TYschar:
                         if (n1.Vschar != n2.Vschar)
@@ -2118,18 +2117,12 @@ targ_llong el_tolong(elem* e)
     targ_llong result;
     switch (ty)
     {
-        case TYchar:
-            if (config.flags & CFGuchar)
-                goto Uchar;
-            goto case TYschar;
-
         case TYschar:
             result = e.Vschar;
             break;
 
         case TYuchar:
         case TYbool:
-        Uchar:
             result = e.Vuchar;
             break;
 
@@ -2396,7 +2389,6 @@ void elem_print_const(const elem* e)
     tym_t tym = tybasic(typemask(e));
     switch (tym)
     {   case TYbool:
-        case TYchar:
         case TYschar:
         case TYuchar:
             printf("%d ",e.Vuchar);

@@ -641,7 +641,6 @@ void type_init()
     tstypes[TYnullptr] = type_allocbasic(TYnullptr);
     tstypes[TYuchar]   = type_allocbasic(TYuchar);
     tstypes[TYschar]   = type_allocbasic(TYschar);
-    tstypes[TYchar]    = type_allocbasic(TYchar);
     tstypes[TYshort]   = type_allocbasic(TYshort);
     tstypes[TYushort]  = type_allocbasic(TYushort);
     tstypes[TYint]     = type_allocbasic(TYint);
@@ -680,7 +679,7 @@ void type_init()
     tstrace.Tmangle = Mangle.c;
     tstrace.Tcount++;
 
-    chartype = (config.flags3 & CFG3ju) ? tstypes[TYuchar] : tstypes[TYchar];
+    chartype = tstypes[TYuchar];
 
     // Type of far library function
     tsclib = type_fake(LARGECODE ? TYfpfunc : TYnpfunc);

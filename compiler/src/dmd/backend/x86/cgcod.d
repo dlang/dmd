@@ -2905,7 +2905,6 @@ void codelem(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs,uin
                 switch (tybasic(e.Ety))
                 {
                     case TYbool:
-                    case TYchar:
                     case TYschar:
                     case TYuchar:
                         pretregs |= BYTEREGS;
