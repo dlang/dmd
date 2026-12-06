@@ -7,3 +7,10 @@ echo 'import std.stdio; void main() { writeln("Success"); }' | \
 grep -q 'Success' ${output_file}
 
 rm_retry "${output_file}"
+
+# https://github.com/dlang/dmd/issues/24146
+mkdir -p ${OUTPUT_BASE}
+echo 'void main() {}' | $DMD -m${MODEL} -c -od=${OUTPUT_BASE} -
+ls "${OUTPUT_BASE}" | grep -q "^__stdin_.*${OBJ}$"
+
+rm_retry -r "${OUTPUT_BASE}"
