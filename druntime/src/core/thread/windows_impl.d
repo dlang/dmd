@@ -478,10 +478,36 @@ package void afterStopTheWorld(bool suspendedSelf, size_t cnt) @nogc nothrow { /
 package void loadStackAndRegInfo(Thread t, const bool sameThread) nothrow @nogc
 {
     CONTEXT context = void;
-    context.ContextFlags = CONTEXT_INTEGER | CONTEXT_CONTROL;
 
-    if ( !GetThreadContext( t.m_tdescr.hndl, &context ) )
+    // GetThreadContext can fail transiently right after SuspendThread, e.g. with
+    // ERROR_GEN_FAILURE while the target thread is still inside thread creation
+    // (ZwCreateThreadEx, reached via _beginthreadex outside of slock). Retrying
+    // while the thread stays suspended succeeds, so try a few times first.
+    // (Only for other threads: the calling thread isn't suspended.)
+    bool gotContext = false;
+    const maxAttempts = sameThread ? 1 : 32;
+    foreach (attempt; 0 .. maxAttempts)
+    {
+        context.ContextFlags = CONTEXT_INTEGER | CONTEXT_CONTROL;
+        if ( GetThreadContext( t.m_tdescr.hndl, &context ) )
+        {
+            gotContext = true;
+            break;
+        }
+        if (attempt + 1 == maxAttempts)
+            break;
+        if (attempt < 16)
+            SwitchToThread();
+        else
+            Sleep(1);
+    }
+    if ( !gotContext )
+    {
+        // Don't leave the thread suspended forever when reporting the failure.
+        if ( !sameThread )
+            resumeThreadImpl(t);
         onThreadError( "Unable to load thread context" );
+    }
     version (X86)
     {
         if ( !t.m_lock )
