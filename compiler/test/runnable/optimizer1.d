@@ -745,8 +745,6 @@ void test24331c()
 /****************************************************/
 // https://github.com/dlang/dmd/issues/24342
 
-static if (0)
-{
 struct S_24342a { double d; long x; }
 
 void test24342a()
@@ -770,6 +768,11 @@ void test24342b()
     assert(f_24342b(0, 0, 0, 0, 0, 0, s) == 0xFFF5_0000_0000_0000);
 }
 
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24343
+
+static if (0)
+{
 version (D_AVX2)
 {
     int8 f_24343a() { return cast(int8)(-cast(ushort16)1) + 1; }
@@ -1063,8 +1066,8 @@ void main()
     test24341();
     test24331b();
     test24331c();
-    //test24342a();
-    //test24342b();
+    test24342a();
+    test24342b();
     //version (D_AVX2) test24343a();
     //version (D_SIMD) test24343b();
     //version (D_AVX) test24343c();
