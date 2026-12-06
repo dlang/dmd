@@ -6543,6 +6543,9 @@ bool stopPointersEscaping(Loc loc, Expression e)
     }
     if (auto ale = e.isArrayLiteralExp())
     {
+        Type tn = ale.type.toBasetype().nextOf();
+        if (tn && tn.ty != Tvoid && !tn.hasPointers())
+            return true;
         return stopPointersEscapingFromArray(loc, ale.elements);
     }
     if (auto aae = e.isAssocArrayLiteralExp())
