@@ -66,6 +66,9 @@ fail_compilation/failcstuff1.c(664): Error: multiple storage classes in declarat
 fail_compilation/failcstuff1.c(666): Error: `inline` and `_Noreturn` function specifiers not allowed for `_Thread_local`
 fail_compilation/failcstuff1.c(667): Error: `inline` and `_Noreturn` function specifiers not allowed for `_Thread_local`
 fail_compilation/failcstuff1.c(700): Error: `auto` and `register` storage class not allowed for global
+fail_compilation/failcstuff1.c(750): Error: invalid UTF character \U7fffffff
+fail_compilation/failcstuff1.c(751): Error: invalid UTF character \U0000d800
+fail_compilation/failcstuff1.c(752): Error: escape value 0x10000 does not fit in 16 bits
 ---
 */
 
@@ -219,3 +222,10 @@ void testDeclSpec()
 /****************************************************/
 #line 700
 register char *stack_pointer;
+
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24514
+#line 750
+unsigned b24514[] = U"\x7FFFFFFF";
+int c24514 = u'\xD800';
+unsigned short d24514[] = u"\x10000";
