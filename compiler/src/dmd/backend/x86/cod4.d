@@ -365,8 +365,16 @@ void cdeq(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     targ_int postinc;
 
     //printf("cdeq(e = %p, pretregs = %s)\n", e, regm_str(pretregs));
+    //elem_print(e);
     elem* e1 = e.E1;
     elem* e2 = e.E2;
+
+    if (0 && e.Ety & (mTYxmmgpr | mTYgprxmm))
+    {
+        assert(!pretregs);
+        e.Ety = e.E1.Ety = e.E2.Ety = TYucent;
+    }
+
     int e2oper = e2.Eoper;
     tym_t tyml = tybasic(e1.Ety);              // type of lvalue
     regm_t retregs = pretregs;

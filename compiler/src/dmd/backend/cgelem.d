@@ -29,7 +29,7 @@ import dmd.backend.cdef;
 import dmd.backend.x86.code_x86;
 import dmd.backend.oper;
 import dmd.backend.global : REGSIZE, error;
-import dmd.backend.debugprint : oper_str;
+import dmd.backend.debugprint : oper_str, tym_str;
 import dmd.backend.el : exp2_copytotemp;
 import dmd.backend.evalu8 : boolres, iffalse, iftrue;
 import dmd.backend.symbol : symbol_calloc, sytab, globsym;
@@ -3667,7 +3667,12 @@ elem* elstruct(elem* e, Goal goal)
                 {
                     if (tyfloating(tybasic(targ1.Tty)) &&
                         !cgstate.AArch64) // TODO AArch64
+                    {
+//                        if (sz == 16 && !config.fpxmmregs && config.inline8087)
+//if (sz == 16 && e.Eoper == OPstreq)
+//                            goto Ldefault; // https://github.com/dlang/dmd/issues/24342
                         tym = TYcdouble;
+                    }
                     else if (0 && cgstate.AArch64)
                         goto Ldefault;
                     else

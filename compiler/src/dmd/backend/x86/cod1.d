@@ -4197,7 +4197,7 @@ private void movParams(ref CGstate cg, ref CodeBuilder cdb, elem* e, uint stacka
     assert(e && e.Eoper != OPparam);
 
     tym_t tym = tybasic(e.Ety);
-    if (tyfloating(tym))
+    if (tyfloating(tym) && !(e.Ety & (mTYxmmgpr | mTYgprxmm)))
         objmod.fltused();
 
     int grex = I64 ? REX_W << 16 : 0;
@@ -4322,6 +4322,19 @@ private void movParams(ref CGstate cg, ref CodeBuilder cdb, elem* e, uint stacka
         const r = findreg(retregs);
         cdb.genc1(op, modregxrm(2, r - XMM0, BPRM), FL.funcarg, funcargtos - sz);   // MOV funcarg[EBP],r
         checkSetVex(cdb.last(),tym);
+        return;
+    }
+    else if (e.Ety & (mTYxmmgpr | mTYgprxmm))
+    {
+        retregs = cg.allregs;
+        const tysave = e.Ety;
+        e.Ety = TYucent;
+        scodelem(cg,cdb, e, retregs, 0, true);
+        e.Ety = tysave;
+        uint r = findregmsw(retregs);
+        cdb.genc1(0x89, grex | modregxrm(2, r, BPRM), FL.funcarg, funcargtos - REGSIZE);    // MOV -REGSIZE[EBP],r
+        r = findreglsw(retregs);
+        cdb.genc1(0x89, grex | modregxrm(2, r, BPRM), FL.funcarg, funcargtos - REGSIZE * 2); // MOV -2*REGSIZE[EBP],r
         return;
     }
     else if (tyfloating(tym))

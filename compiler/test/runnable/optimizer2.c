@@ -16,8 +16,6 @@ int test24303(void)
 
 /***************************************************/
 
-#if 0
-
 struct S_24322 { unsigned f : 6; unsigned g : 10; } arr_24322[4];
 
 void t_24322(struct S_24322 *p, int i) { p[i].f |= -1; }
@@ -28,8 +26,6 @@ int test24322(void)
     assert(arr_24322[2].f == 63);
     return 0;
 }
-
-#endif
 
 /***************************************************/
 
@@ -115,7 +111,7 @@ int test24352(void)
 int main(void)
 {
     test24303();
-  //test24322();
+    test24322();
     test24324();
     test24326();
     test24336();
