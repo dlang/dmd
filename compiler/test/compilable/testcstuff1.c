@@ -537,6 +537,46 @@ int testregisterptr()
 
 /********************************/
 
+// https://github.com/dlang/dmd/issues/23231
+// C23 6.8.2: a label may prefix a declaration, not only a statement
+int testlabeldecl(void)
+{
+    label: int x = 42;
+    return x;
+}
+
+// C23 6.8.3: a label may be the last block-item before `}`
+int testtrailinglabel(void)
+{
+    int r = 1;
+    goto end;
+    r = 99;
+    end:
+}
+
+// C23 6.8.2: label before a declaration, and a trailing label, in a switch
+int testswitchlabel(int x)
+{
+    switch (x)
+    {
+        case 1:
+            int y = 7;
+            return y;
+        default:
+    }
+    return -1;
+}
+
+// stacked labels before a declaration
+int teststackedlabel(void)
+{
+    goto a;
+    return -1;
+    a: b: return 55;
+}
+
+/********************************/
+
 int printf(const char*, ...);
 
 int main()
