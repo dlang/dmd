@@ -242,6 +242,7 @@ SRCS=\
 	src\core\sys\linux\link.d \
 	src\core\sys\linux\perf_event.d \
 	src\core\sys\linux\sched.d \
+	src\core\sys\linux\spawn.d \
 	src\core\sys\linux\stdio.d \
 	src\core\sys\linux\string.d \
 	src\core\sys\linux\syscall.d \

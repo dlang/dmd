@@ -219,6 +219,7 @@ DOCS=\
 	$(DOCDIR)\core_sys_linux_link.html \
 	$(DOCDIR)\core_sys_linux_perf_event.html \
 	$(DOCDIR)\core_sys_linux_sched.html \
+	$(DOCDIR)\core_sys_linux_spawn.html \
 	$(DOCDIR)\core_sys_linux_stdio.html \
 	$(DOCDIR)\core_sys_linux_string.html \
 	$(DOCDIR)\core_sys_linux_termios.html \
