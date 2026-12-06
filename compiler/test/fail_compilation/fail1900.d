@@ -69,3 +69,32 @@ void test1900c()
 {
     alias x = Baz!1;
 }
+
+/*
+TEST_OUTPUT:
+---
+fail_compilation/fail1900.d(98): Error: template `fail1900.T24525` matches more than one template declaration:
+fail_compilation/fail1900.d(88):        `T24525(int x)`
+and:
+fail_compilation/fail1900.d(89):        `T24525(int x)`
+fail_compilation/fail1900.d(99): Error: template `fail1900.U24525` matches more than one template declaration:
+fail_compilation/fail1900.d(92):        `U24525(int x)`
+and:
+fail_compilation/fail1900.d(93):        `U24525(int x)`
+---
+*/
+
+// https://github.com/dlang/dmd/issues/24525
+template T24525(int x) {}
+template T24525(int x) {}
+template T24525(long x) {}
+
+template U24525(int x) {}
+template U24525(int x) {}
+template U24525(alias x) {}
+
+void test24525()
+{
+    alias x = T24525!1;
+    alias y = U24525!1;
+}
