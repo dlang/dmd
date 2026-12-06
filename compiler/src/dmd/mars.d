@@ -2076,7 +2076,7 @@ bool createModules(ref Strings files, ref Strings libmodules, ref Param params, 
         OutBuffer namebuf;
         namebuf.printf("__stdin_%d", getpid());
 
-        auto filename = FileName.forceExt(namebuf.extractSlice(), target.obj_ext);
+        auto filename = FileName.forceExt(FileName.combine(params.objdir, namebuf[]), target.obj_ext);
         m.objfile = FileName(filename);
 
         if (firstmodule)
