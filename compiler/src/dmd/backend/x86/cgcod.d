@@ -544,7 +544,7 @@ static if (0)
         static if (MARS)
         {
             if (config.exe == EX_WIN64)
-                win64_pdata(sfunc, localsize);
+                win64_pdata(*sfunc, localsize);
         }
 
         static if (MARS)
