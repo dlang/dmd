@@ -575,10 +575,25 @@ nothrow:
                 // Make sure we mem.xmalloc thing - OutBuffer uses plain malloc
                 // Failure to do so would result in random memory corruption
                 // when using the bump allocator.
-                if (sink(xarraydup(buf[]).ptr))
+                const piece = xarraydup(buf[]).ptr;
+                buf.reset();
+                if (sink(piece))
                     break;
             }
         } while (c);
+    }
+
+    unittest
+    {
+        version (Windows)
+            enum path = "a;b";
+        else
+            enum path = "a:b";
+        Strings array;
+        appendSplitPath(path, array);
+        assert(array.length == 2);
+        assert(array[0].toDString == "a");
+        assert(array[1].toDString == "b");
     }
 
     /**
