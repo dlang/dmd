@@ -99,6 +99,7 @@ struct flock
 version (linux)
 {
     enum F_DUPFD        = 0;
+    enum F_DUPFD_CLOEXEC = 1030;
     enum F_GETFD        = 1;
     enum F_SETFD        = 2;
     enum F_GETFL        = 3;
@@ -459,6 +460,7 @@ version (linux)
 else version (Darwin)
 {
     enum F_DUPFD        = 0;
+    enum F_DUPFD_CLOEXEC = 67;
     enum F_GETFD        = 1;
     enum F_SETFD        = 2;
     enum F_GETFL        = 3;
@@ -510,6 +512,7 @@ else version (Darwin)
 else version (FreeBSD)
 {
     enum F_DUPFD        = 0;
+    enum F_DUPFD_CLOEXEC = 17;
     enum F_GETFD        = 1;
     enum F_SETFD        = 2;
     enum F_GETFL        = 3;
@@ -785,6 +788,7 @@ else version (DragonFlyBSD)
 else version (Solaris)
 {
     enum F_DUPFD = 0;
+    enum F_DUPFD_CLOEXEC = 37;
     enum F_GETFD = 1;
     enum F_SETFD = 2;
     enum F_GETFL = 3;
