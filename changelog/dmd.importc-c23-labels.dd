@@ -1,0 +1,18 @@
+ImportC accepts labels before declarations and before `}`
+
+C23 allows a label to prefix a declaration, not only a statement, and
+allows a label to be the last item in a block with nothing after it:
+
+-------
+void f(void)
+{
+    label: int x = 0;
+    (void)x;
+    goto end;
+    end:
+}
+-------
+
+Both forms were constraint violations in C11. ImportC already parsed
+them correctly; this adds test coverage and updates the grammar
+comments to cite C23.

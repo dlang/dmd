@@ -251,7 +251,7 @@ final class CParser(AST) : Parser!AST
             {
                 case TOK.colon:
                 {
-                    // It's a label
+                    // It's a label (C11 6.8.1 / C23 6.8.2); may prefix a declaration.
                     auto ident = token.ident;
                     nextToken();    // advance to `:`
                     nextToken();    // advance past `:`
@@ -430,7 +430,7 @@ final class CParser(AST) : Parser!AST
 
         case TOK.leftCurly:
         {
-            /* C11 6.8.2
+            /* C11 6.8.2 / C23 6.8.3
              * compound-statement:
              *    { block-item-list (opt) }
              *
@@ -441,6 +441,7 @@ final class CParser(AST) : Parser!AST
              * block-item:
              *    declaration
              *    statement
+             *    label                 // C23 addition
              */
             nextToken();
             if (flags & ParseStatementFlags.curlyScope)
