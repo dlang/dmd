@@ -2548,6 +2548,11 @@ class Lexer
                 ++p;
                 if (base != 16)
                 {
+                    if (base == 2 && (c == 'f' || c == 'F'))
+                    {
+                        --p;
+                        goto Ldone; // float suffix, handled below
+                    }
                     if (c == 'e' || c == 'E' || c == 'f' || c == 'F')
                         goto Lreal;
                 }
@@ -2633,6 +2638,13 @@ class Lexer
 
         if (Ccompile)
             return cnumber(base, n);
+
+        if (base == 2 && (*p == 'f' || *p == 'F'))
+        {
+            t.floatvalue = cast(real_t)n; // `inreal` can't parse binary
+            ++p;
+            return TOK.float32Literal;
+        }
 
         enum FLAGS : int
         {
