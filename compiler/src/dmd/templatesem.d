@@ -3776,7 +3776,6 @@ bool findBestMatch(TemplateInstance ti, Scope* sc, ArgumentList argumentList)
 
         Ltd_best:
             // td_best is the best match so far
-            td_ambig = null;
             return 0;
 
         Ltd:
