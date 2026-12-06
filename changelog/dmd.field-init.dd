@@ -1,0 +1,15 @@
+Field .init returns the declared field initializer
+
+$(D Aggregate.field.init) now returns the initializer declared for the field.
+Fields without an explicit initializer use their type's default. Use
+$(D typeof(Aggregate.field).init) to request the type default explicitly.
+
+---
+class Settings
+{
+    uint value = 4242;
+}
+
+static assert(Settings.value.init == 4242);
+static assert(typeof(Settings.value).init == 0);
+---
