@@ -387,20 +387,24 @@ private:
     /************************************
      * Scan single object module for dictionary symbols.
      * Send those symbols to LibMSCoff::addSymbol().
+     * Returns: whether `om` defines any symbols
      */
-    void scanObjModule(MSCoffObjModule* om)
+    bool scanObjModule(MSCoffObjModule* om)
     {
         static if (LOG)
         {
             printf("LibMSCoff::scanObjModule(%s)\n", om.name.ptr);
         }
 
+        bool any = false;
         extern (D) void addSymbol(const(char)[] name, int pickAny) nothrow
         {
+            any = true;
             this.addSymbol(om, name, pickAny);
         }
 
         scanMSCoffObjModule(&addSymbol, om.base[0 .. om.length], om.name.ptr, filename, eSink);
+        return any;
     }
 
     /*****************************************************************************/
@@ -425,6 +429,17 @@ private:
         }
         assert(MSCoffLibHeader.sizeof == 60);
 
+        /************* Scan Object Modules for Symbols ******************/
+        size_t nmodules = 0;
+        foreach (om; objmodules[])
+        {
+            // a linker can never pull in a module without symbols
+            if (om.scan && !scanObjModule(om))
+                continue;
+            objmodules[nmodules++] = om;
+        }
+        objmodules.setDim(nmodules);
+
         // Limited by COFF's Second Linker Member being a 16-bit index starting at 1
         enum maxModules = 65_535;
 
@@ -435,15 +450,6 @@ private:
             eSink.errorSupplemental(Loc.initial, "`-lib` puts each function and TypeInfo in its own object module");
             eSink.errorSupplemental(Loc.initial, "compile with `-c` first and pass the resulting object files to `-lib`, or split the library");
             return false;
-        }
-        /************* Scan Object Modules for Symbols ******************/
-        for (size_t i = 0; i < objmodules.length; i++)
-        {
-            MSCoffObjModule* om = objmodules[i];
-            if (om.scan)
-            {
-                scanObjModule(om);
-            }
         }
         /************* Determine longnames size ******************/
         /* The longnames section is where we store long file names.
