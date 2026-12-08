@@ -18308,6 +18308,31 @@ bool verifyHookExist(Loc loc, ref Scope sc, Identifier id, string description, I
     return false;
 }
 
+/*********************************************
+ * Checks if the given expresion is a call to the runtime hook `id`.
+ *
+ * Params:
+ *    e = the expression to check
+ *    id = the identifier of the runtime hook
+ * Returns:
+ *    `e` cast to `CallExp` if it's the hook, `null` otherwise
+ */
+private CallExp isRuntimeHook(Expression e, Identifier id)
+{
+    if (auto ce = e.isCallExp())
+    {
+        if (auto ve = ce.e1.isVarExp())
+        {
+            if (auto fd = ve.var.isFuncDeclaration())
+            {
+                return fd.ident == id ? ce : null;
+            }
+        }
+    }
+
+    return null;
+}
+
 /***************************************
  * Fit elements[] to the corresponding types of the `sd`'s fields.
  *
