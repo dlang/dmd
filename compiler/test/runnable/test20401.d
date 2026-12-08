@@ -4,6 +4,7 @@ void main()
 {
     int i;
     assert(&passthrough(i) == &i);
+    assert(&passthrough(i));
 }
 
 ref int passthrough(return ref int i)

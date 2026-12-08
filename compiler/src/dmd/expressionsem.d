@@ -28,7 +28,7 @@ import dmd.chkformat;
 import dmd.clone;
 import dmd.cond;
 import dmd.ctorflow;
-import dmd.ctfeexpr : isCtfeReferenceValid;
+import dmd.ctfeexpr : isCtfeValueValid;
 import dmd.dscope;
 import dmd.dsymbol;
 import dmd.dsymbolsem;
@@ -517,7 +517,7 @@ Optional!bool toBool(Expression _this)
 
     static Optional!bool addrToBool(AddrExp _this)
     {
-        if (isCtfeReferenceValid(_this.e1))
+        if (_this.e1.op == EXP.this_ || isCtfeValueValid(_this))
             return typeof(return)(true);
         return typeof(return)();
     }
