@@ -22,6 +22,7 @@ percent from run to run on shared CI runners, so it is shown as informational me
 | compile ctRegex tests (instr) | instructions for `dmd -c -unittest std/regex/internal/tests.d`, the `ctRegex` unittests of Phobos | 0.1% |
 | dmd binary size (stripped) | size of the stripped dmd binary | 0.1% |
 | hello binary size (stripped) | size of the stripped hello executable | 0.1% |
+| Phobos -lib archive members | members in the archive from `dmd -lib -i=std -preview=dip1000 std/package.d` | 0.1% |
 | peak RSS (compile ...) | maximum resident set size, from `/usr/bin/time -v` | 2% |
 | page faults (compile ...) | minor page faults from the same `/usr/bin/time -v` run; | 2% |
 | compile dmd itself (wall) | wall time to build dmd itself, `generated/build dmd BUILD=debug -j1 --force`, min of 3 runs | 2% |
