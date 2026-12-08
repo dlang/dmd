@@ -18,7 +18,7 @@ import dmd.astenums;
 import dmd.errorsink;
 import dmd.expression;
 import dmd.expressionsem : toInteger, toReal;
-import dmd.typesem : isFloating, toBasetype;
+import dmd.typesem : isFloating, nextOf, toBasetype;
 import dmd.func;
 import dmd.location;
 import dmd.mangle;
@@ -320,7 +320,7 @@ Expression eval_pow(Loc loc, FuncDeclaration fd, Expression[] arguments)
     assert(arg0.op == EXP.float64);
     Expression arg1 = arguments[1];
     assert(arg1.op == EXP.float64);
-    return new RealExp(loc, CTFloat.pow(arg0.toReal(), arg1.toReal()), arg0.type);
+    return new RealExp(loc, CTFloat.pow(arg0.toReal(), arg1.toReal()), fd.type.nextOf());
 }
 
 Expression eval_fmin(Loc loc, FuncDeclaration fd, Expression[] arguments)
