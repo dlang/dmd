@@ -6385,34 +6385,6 @@ void interpretThrow(ref Expression result, Expression exp, Loc loc, InterState* 
     }
 }
 
-/*********************************************
- * Checks if the given expresion is a call to the runtime hook `id`.
- *
- * Params:
- *    e = the expression to check
- *    id = the identifier of the runtime hook
- * Returns:
- *    `e` cast to `CallExp` if it's the hook, `null` otherwise
- */
-public CallExp isRuntimeHook(Expression e, Identifier id)
-{
-    if (auto ce = e.isCallExp())
-    {
-        if (auto ve = ce.e1.isVarExp())
-        {
-            if (auto fd = ve.var.isFuncDeclaration())
-            {
-                // If `_d_HookTraceImpl` is found, resolve the underlying hook
-                // and replace `e` and `fd` with it.
-                removeHookTraceImpl(ce, fd);
-                return fd.ident == id ? ce : null;
-            }
-        }
-    }
-
-    return null;
-}
-
 /********************************************
  * Interpret the expression.
  * Params:
