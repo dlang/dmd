@@ -41,6 +41,7 @@ pow()
 9.88212
 9.88212L
 9.88212
+9.88212
 fma()
 -12.84L
 ---
@@ -122,6 +123,7 @@ enum powf = pow(2.5f, 2.5f); pragma(msg, powf);
 enum powd = pow(2.5 , 2.5 ); pragma(msg, powd);
 enum powr = pow(2.5L, 2.5L); pragma(msg, powr);
 enum powctfe = 2.5 ^^ 2.5; pragma(msg, powctfe);
+pragma(msg, pow(2.5f, 2.5));
 
 
 pragma(msg, "fma()");
