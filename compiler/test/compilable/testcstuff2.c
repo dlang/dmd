@@ -776,3 +776,9 @@ typedef struct S24438 A24438;
 typedef A24438 B24438;
 extern B24438 x24438;
 extern struct S24438 x24438;
+
+/***************************************************/
+// https://github.com/dlang/dmd/issues/24603
+
+typedef void V24603;
+int f24603(V24603);
