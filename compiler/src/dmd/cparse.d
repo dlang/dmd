@@ -3282,13 +3282,6 @@ final class CParser(AST) : Parser!AST
         STC varargsStc;
 
         check(TOK.leftParenthesis);
-        if (token.value == TOK.void_ && peekNext() == TOK.rightParenthesis) // func(void)
-        {
-            nextToken();
-            nextToken();
-            return AST.ParameterList(parameters, varargs, varargsStc);
-        }
-
         if (token.value == TOK.rightParenthesis)        // func()
         {
             nextToken();
@@ -3349,6 +3342,9 @@ final class CParser(AST) : Parser!AST
                 cparseGnuAttributes(specifier);
             if (specifier.mod & MOD.xconst)
                 t = toConst(t);
+            if (parameters.length == 0 && !id.name && token.value == TOK.rightParenthesis &&
+                t.ty == AST.Tvoid && !t.mod && !specifier.mod)
+                break; // func(void) = empty parameter list in C
             auto param = new AST.Parameter(id.name ? id.loc : typeLoc,
                                            specifiersToSTC(LVL.parameter, specifier),
                                            t, id.name, null, null, null);
