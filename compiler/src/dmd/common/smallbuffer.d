@@ -184,7 +184,10 @@ version(Windows) auto extendedPathThen(alias F)(const(char)[] path)
     static immutable prefix = `\\?\`w;
 
     // prefix only needed for long names and non-UNC names
-    const needsPrefix = pathLength >= MAX_PATH && (wpath[0] != '\\' || wpath[1] != '\\');
+    // "the specified path cannot be so long that you cannot append an 8.3 file name
+    // (that is, the directory name cannot exceed MAX_PATH minus 12)."
+    // https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation
+    const needsPrefix = pathLength > MAX_PATH - 12 && (wpath[0] != '\\' || wpath[1] != '\\');
     const prefixLength = needsPrefix ? prefix.length : 0;
 
     // +1 for the null terminator
