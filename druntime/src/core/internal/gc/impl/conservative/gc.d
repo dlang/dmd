@@ -1689,7 +1689,8 @@ struct List
 
 // non power of two sizes optimized for small remainder within page (<= 64 bytes)
 immutable short[Bins.B_NUMSMALL + 1] binsize = [ 16, 32, 48, 64, 96, 128, 176, 256, 368, 512, 816, 1024, 1360, 2048, 4096 ];
-immutable short[PAGESIZE / 16][Bins.B_NUMSMALL + 1] binbase = calcBinBase();
+// const instead of immutable as workaround for https://github.com/dlang/dmd/issues/24605
+const short[PAGESIZE / 16][Bins.B_NUMSMALL + 1] binbase = calcBinBase();
 
 short[PAGESIZE / 16][Bins.B_NUMSMALL + 1] calcBinBase()
 {
