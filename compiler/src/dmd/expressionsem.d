@@ -28,7 +28,6 @@ import dmd.chkformat;
 import dmd.clone;
 import dmd.cond;
 import dmd.ctorflow;
-import dmd.ctfeexpr : isCtfeValueValid;
 import dmd.dscope;
 import dmd.dsymbol;
 import dmd.dsymbolsem;
@@ -517,9 +516,26 @@ Optional!bool toBool(Expression _this)
 
     static Optional!bool addrToBool(AddrExp _this)
     {
-        if (_this.e1.op == EXP.this_ || isCtfeValueValid(_this))
+        // The address of a variable, of a literal or of a part of a literal is not null
+        Expression e = _this.e1;
+        if (e.op == EXP.variable || e.op == EXP.this_)
             return typeof(return)(true);
-        return typeof(return)();
+
+        if (auto ie = e.isIndexExp())
+            e = ie.e1;
+        else if (auto dve = e.isDotVarExp())
+            e = dve.e1;
+        else if (auto se = e.isSliceExp())
+            e = se.e1;
+
+        switch (e.op)
+        {
+            case EXP.int64, EXP.float64, EXP.string_, EXP.arrayLiteral, EXP.assocArrayLiteral,
+                 EXP.structLiteral, EXP.classReference:
+                return typeof(return)(true);
+            default:
+                return typeof(return)();
+        }
     }
 
     switch(_this.op)
