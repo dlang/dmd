@@ -780,6 +780,7 @@ final class CParser(AST) : Parser!AST
      *    ( expression )
      *    generic-selection
      *    __builtin_va_arg(assign_expression, type)
+     *    __builtin_types_compatible_p(type, type)
      */
     AST.Expression cparsePrimaryExp()
     {
@@ -806,6 +807,11 @@ final class CParser(AST) : Parser!AST
                 else if (token.ident is Id.builtin_va_arg)
                 {
                     e = cparseBuiltin_va_arg();
+                    break;
+                }
+                else if (token.ident is Id.builtin_types_compatible_p)
+                {
+                    e = cparseBuiltinTypesCompatibleP();
                     break;
                 }
                 else
@@ -1697,6 +1703,39 @@ final class CParser(AST) : Parser!AST
         auto tie = new AST.ScopeExp(loc, ti);
 
         AST.Expression e = new AST.CallExp(loc, tie, arguments);
+
+        check(TOK.rightParenthesis);
+        return e;
+    }
+
+    /*****************************
+     * gcc extension:
+     *    int __builtin_types_compatible_p(type, type)
+     * Rewrite as a call to the `__builtin_types_compatible_p` template
+     * from `__builtins`, with the two types as template arguments:
+     *    __builtin_types_compatible_p!(type, type)();
+     * Lexer is on `__builtin_types_compatible_p`
+     */
+    private AST.Expression cparseBuiltinTypesCompatibleP()
+    {
+        importBuiltins = true;  // need __builtin_types_compatible_p
+
+        nextToken();
+        check(TOK.leftParenthesis);
+
+        auto t1 = cparseTypeName();
+        check(TOK.comma);
+        auto t2 = cparseTypeName();
+
+        auto tiargs = new AST.Objects();
+        tiargs.push(t1);
+        tiargs.push(t2);
+
+        const loc = loc;
+        auto ti = new AST.TemplateInstance(loc, Id.builtin_types_compatible_p, tiargs);
+        auto tie = new AST.ScopeExp(loc, ti);
+
+        AST.Expression e = new AST.CallExp(loc, tie, new AST.Expressions());
 
         check(TOK.rightParenthesis);
         return e;
