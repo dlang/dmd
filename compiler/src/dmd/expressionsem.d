@@ -17975,7 +17975,7 @@ Expression modifiableLvalue(Expression _this, Scope* sc, Expression eorig = null
                             break;
                         if (!ff.type.isMutable)
                         {
-                            eSink.error(exp.loc, "cannot modify `%s` in `%s` function", exp.toErrMsg(), MODtoChars(type.mod));
+                            eSink.error(exp.loc, "cannot modify `%s` in `%s` function", exp.toErrMsg(), MODtoChars(ff.type.mod));
                             return ErrorExp.get();
                         }
                     }
