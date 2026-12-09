@@ -13,7 +13,7 @@
 module __builtins;
 
 import core.stdc.config : c_long, c_ulong;
-import core.checkedint : adds, subs, muls;
+import core.checkedint : adds, subs, muls, addu, subu, mulu;
 
 /* gcc relies on internal __builtin_xxxx functions and templates to
  * accomplish <stdarg.h>. D does the same thing with templates in core.stdc.stdarg.
@@ -145,6 +145,25 @@ version (CRuntime_Glibc) version (AArch64)
 
 // https://gcc.gnu.org/onlinedocs/gcc/Integer-Overflow-Builtins.html
 
+// core.checkedint's adds/subs/muls are signed-only; unsigned operands need
+// addu/subu/mulu instead, or e.g. uint.max is silently reinterpreted as a
+// negative int and checked for the wrong kind of overflow.
+private T addAny(T)(T a, T b, ref bool overflow)
+{
+    static if (__traits(isUnsigned, T)) return addu(a, b, overflow);
+    else return adds(a, b, overflow);
+}
+private T subAny(T)(T a, T b, ref bool overflow)
+{
+    static if (__traits(isUnsigned, T)) return subu(a, b, overflow);
+    else return subs(a, b, overflow);
+}
+private T mulAny(T)(T a, T b, ref bool overflow)
+{
+    static if (__traits(isUnsigned, T)) return mulu(a, b, overflow);
+    else return muls(a, b, overflow);
+}
+
 private bool overflowOp(alias op, T1, T2, T3)(T1 a, T2 b, ref T3 res)
 {
     bool overflow = false;
@@ -160,30 +179,30 @@ private T builtin_opc(alias op, T)(T a, T b, T carry_in, ref T carry_out)
 
 pragma(inline, true)
 {
-    bool __builtin_add_overflow(T1, T2, T3)(T1 a, T2 b, T3* res) => overflowOp!(adds, T1, T2, T3)(a, b, *res);
-    bool __builtin_sub_overflow(T1, T2, T3)(T1 a, T2 b, T3* res) => overflowOp!(subs, T1, T2, T3)(a, b, *res);
-    bool __builtin_mul_overflow(T1, T2, T3)(T1 a, T2 b, T3* res) => overflowOp!(muls, T1, T2, T3)(a, b, *res);
-    bool __builtin_add_overflow_p(T1, T2, T3)(T1 a, T2 b, T3 c)  => overflowOp!(adds, T1, T2, T3)(a, b, res);
-    bool __builtin_sub_overflow_p(T1, T2, T3)(T1 a, T2 b, T3 c)  => overflowOp!(subs, T1, T2, T3)(a, b, res);
-    bool __builtin_mul_overflow_p(T1, T2, T3)(T1 a, T2 b, T3 c)  => overflowOp!(muls, T1, T2, T3)(a, b, res);
-    bool __builtin_sadd_overflow  ()(int     a, int     b, int*     res) => overflowOp!(adds, int    , int    , int    )(a, b, *res);
-    bool __builtin_saddl_overflow ()(c_long  a, c_long  b, c_long*  res) => overflowOp!(adds, c_long , c_long , c_long )(a, b, *res);
-    bool __builtin_saddll_overflow()(long    a, long    b, long*    res) => overflowOp!(adds, long   , long   , long   )(a, b, *res);
-    bool __builtin_uadd_overflow  ()(uint    a, uint    b, uint*    res) => overflowOp!(adds, uint   , uint   , uint   )(a, b, *res);
-    bool __builtin_uaddl_overflow ()(c_ulong a, c_ulong b, c_ulong* res) => overflowOp!(adds, c_ulong, c_ulong, c_ulong)(a, b, *res);
-    bool __builtin_uaddll_overflow()(ulong   a, ulong   b, ulong*   res) => overflowOp!(adds, ulong  , ulong  , ulong  )(a, b, *res);
-    bool __builtin_ssub_overflow  ()(int     a, int     b, int*     res) => overflowOp!(subs, int    , int    , int    )(a, b, *res);
-    bool __builtin_ssubl_overflow ()(c_long  a, c_long  b, c_long*  res) => overflowOp!(subs, c_long , c_long , c_long )(a, b, *res);
-    bool __builtin_ssubll_overflow()(long    a, long    b, long*    res) => overflowOp!(subs, long   , long   , long   )(a, b, *res);
-    bool __builtin_usub_overflow  ()(uint    a, uint    b, uint*    res) => overflowOp!(subs, uint   , uint   , uint   )(a, b, *res);
-    bool __builtin_usubl_overflow ()(c_ulong a, c_ulong b, c_ulong* res) => overflowOp!(subs, c_ulong, c_ulong, c_ulong)(a, b, *res);
-    bool __builtin_usubll_overflow()(ulong   a, ulong   b, ulong*   res) => overflowOp!(subs, ulong  , ulong  , ulong  )(a, b, *res);
-    bool __builtin_smul_overflow  ()(int     a, int     b, int*     res) => overflowOp!(muls, int    , int    , int    )(a, b, *res);
-    bool __builtin_smull_overflow ()(c_long  a, c_long  b, c_long*  res) => overflowOp!(muls, c_long , c_long , c_long )(a, b, *res);
-    bool __builtin_smulll_overflow()(long    a, long    b, long*    res) => overflowOp!(muls, long   , long   , long   )(a, b, *res);
-    bool __builtin_umul_overflow  ()(uint    a, uint    b, uint*    res) => overflowOp!(muls, uint   , uint   , uint   )(a, b, *res);
-    bool __builtin_umull_overflow ()(c_ulong a, c_ulong b, c_ulong* res) => overflowOp!(muls, c_ulong, c_ulong, c_ulong)(a, b, *res);
-    bool __builtin_umulll_overflow()(ulong   a, ulong   b, ulong*   res) => overflowOp!(muls, ulong  , ulong  , ulong  )(a, b, *res);
+    bool __builtin_add_overflow(T1, T2, T3)(T1 a, T2 b, T3* res) => overflowOp!(addAny, T1, T2, T3)(a, b, *res);
+    bool __builtin_sub_overflow(T1, T2, T3)(T1 a, T2 b, T3* res) => overflowOp!(subAny, T1, T2, T3)(a, b, *res);
+    bool __builtin_mul_overflow(T1, T2, T3)(T1 a, T2 b, T3* res) => overflowOp!(mulAny, T1, T2, T3)(a, b, *res);
+    bool __builtin_add_overflow_p(T1, T2, T3)(T1 a, T2 b, T3 c)  => overflowOp!(addAny, T1, T2, T3)(a, b, res);
+    bool __builtin_sub_overflow_p(T1, T2, T3)(T1 a, T2 b, T3 c)  => overflowOp!(subAny, T1, T2, T3)(a, b, res);
+    bool __builtin_mul_overflow_p(T1, T2, T3)(T1 a, T2 b, T3 c)  => overflowOp!(mulAny, T1, T2, T3)(a, b, res);
+    bool __builtin_sadd_overflow  ()(int     a, int     b, int*     res) => overflowOp!(addAny, int    , int    , int    )(a, b, *res);
+    bool __builtin_saddl_overflow ()(c_long  a, c_long  b, c_long*  res) => overflowOp!(addAny, c_long , c_long , c_long )(a, b, *res);
+    bool __builtin_saddll_overflow()(long    a, long    b, long*    res) => overflowOp!(addAny, long   , long   , long   )(a, b, *res);
+    bool __builtin_uadd_overflow  ()(uint    a, uint    b, uint*    res) => overflowOp!(addAny, uint   , uint   , uint   )(a, b, *res);
+    bool __builtin_uaddl_overflow ()(c_ulong a, c_ulong b, c_ulong* res) => overflowOp!(addAny, c_ulong, c_ulong, c_ulong)(a, b, *res);
+    bool __builtin_uaddll_overflow()(ulong   a, ulong   b, ulong*   res) => overflowOp!(addAny, ulong  , ulong  , ulong  )(a, b, *res);
+    bool __builtin_ssub_overflow  ()(int     a, int     b, int*     res) => overflowOp!(subAny, int    , int    , int    )(a, b, *res);
+    bool __builtin_ssubl_overflow ()(c_long  a, c_long  b, c_long*  res) => overflowOp!(subAny, c_long , c_long , c_long )(a, b, *res);
+    bool __builtin_ssubll_overflow()(long    a, long    b, long*    res) => overflowOp!(subAny, long   , long   , long   )(a, b, *res);
+    bool __builtin_usub_overflow  ()(uint    a, uint    b, uint*    res) => overflowOp!(subAny, uint   , uint   , uint   )(a, b, *res);
+    bool __builtin_usubl_overflow ()(c_ulong a, c_ulong b, c_ulong* res) => overflowOp!(subAny, c_ulong, c_ulong, c_ulong)(a, b, *res);
+    bool __builtin_usubll_overflow()(ulong   a, ulong   b, ulong*   res) => overflowOp!(subAny, ulong  , ulong  , ulong  )(a, b, *res);
+    bool __builtin_smul_overflow  ()(int     a, int     b, int*     res) => overflowOp!(mulAny, int    , int    , int    )(a, b, *res);
+    bool __builtin_smull_overflow ()(c_long  a, c_long  b, c_long*  res) => overflowOp!(mulAny, c_long , c_long , c_long )(a, b, *res);
+    bool __builtin_smulll_overflow()(long    a, long    b, long*    res) => overflowOp!(mulAny, long   , long   , long   )(a, b, *res);
+    bool __builtin_umul_overflow  ()(uint    a, uint    b, uint*    res) => overflowOp!(mulAny, uint   , uint   , uint   )(a, b, *res);
+    bool __builtin_umull_overflow ()(c_ulong a, c_ulong b, c_ulong* res) => overflowOp!(mulAny, c_ulong, c_ulong, c_ulong)(a, b, *res);
+    bool __builtin_umulll_overflow()(ulong   a, ulong   b, ulong*   res) => overflowOp!(mulAny, ulong  , ulong  , ulong  )(a, b, *res);
 
     uint  __builtin_addc  ()(uint  a, uint  b, uint  carry_in, uint*  carry_out) => builtin_opc!(adds, uint )(a, b, carry_in, *carry_out);
     ulong __builtin_addcl ()(ulong a, ulong b, uint  carry_in, ulong* carry_out) => builtin_opc!(adds, ulong)(a, b, carry_in, *carry_out);
