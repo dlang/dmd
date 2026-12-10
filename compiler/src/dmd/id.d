@@ -522,6 +522,7 @@ immutable Msgtable[] msgtable =
     { "importc_builtins", "__importc_builtins" },
     { "builtin_va_list", "__builtin_va_list" },
     { "builtin_va_arg", "__builtin_va_arg" },
+    { "builtin_types_compatible_p", "__builtin_types_compatible_p" },
     { "va_list_tag", "__va_list_tag" },
     { "va_arg" },
     { "pack" },

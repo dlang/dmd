@@ -111,6 +111,14 @@ version (DigitalMars)
 
     // Stub these out to no-ops
     int    __builtin_constant_p(T)(T exp) { return 0; } // should be something like __traits(compiles, enum X = expr)
+
+    // GCC ignores top-level qualifiers on both operands; is() does not, so strip them first.
+    private template StripConst(T)
+    {
+        static if (is(T U == const U)) alias StripConst = U;
+        else alias StripConst = T;
+    }
+    int __builtin_types_compatible_p(T1, T2)() => is(StripConst!T1 == StripConst!T2);
     c_long __builtin_expect()(c_long exp, c_long c) { return exp; }
     void*  __builtin_assume_aligned()(const void* p, size_t align_, ...) { return cast(void*)p; }
 
