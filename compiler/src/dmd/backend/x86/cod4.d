@@ -369,8 +369,12 @@ void cdeq(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     elem* e1 = e.E1;
     elem* e2 = e.E2;
 
-    if (0 && e.Ety & (mTYxmmgpr | mTYgprxmm))
+    if (tybasic(e.Ety) == TYcdouble &&
+        e.Ety & (mTYxmmgpr | mTYgprxmm) &&
+        ((e1.Eoper == OPvar || e1.Eoper == OPind) &&
+         (e2.Eoper == OPvar || e2.Eoper == OPind)))  // https://github.com/dlang/dmd/issues/24619
     {
+        // hack because xmmgpr and gprxmm types are not really supported
         assert(!pretregs);
         e.Ety = e.E1.Ety = e.E2.Ety = TYucent;
     }
