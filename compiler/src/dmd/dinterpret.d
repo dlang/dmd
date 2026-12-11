@@ -187,7 +187,7 @@ public Expression ctfeInterpretForPragmaMsg(Expression e)
  * It gets the function and its arguments, and returns the result of the call.
  * If it returns null, the interpreter runs the call as usual.
  */
-public __gshared Expression function(FuncDeclaration fd, Expressions* arguments) ctfeEngine;
+public __gshared Expression delegate(FuncDeclaration fd, Expressions* arguments) ctfeEngine;
 
 public Expression getValue(VarDeclaration vd)
 {
