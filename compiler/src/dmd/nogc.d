@@ -43,7 +43,7 @@ import dmd.root.string: fTuple;
 import dmd.semantic2;
 import dmd.semantic3;
 import dmd.tokens;
-import dmd.typesem : unqualify, toBasetype;
+import dmd.typesem : unqualify, toBasetype, typeSemantic;
 import dmd.visitor;
 import dmd.visitor.postorder;
 
@@ -147,6 +147,12 @@ public:
             if (setGC(e, "setting this array's `length`"))
                 return;
             f.printGCUsage(e.loc, "setting `length` may cause a GC allocation");
+        }
+        else if (fd.ident == Id.monitorenter)
+        {
+            const loc = (e.loc !is Loc.initial) ? e.loc : f.loc;
+            if (checkNogcSynchronized(f, sc, loc, checkOnly))
+                err = true;
         }
     }
 
@@ -429,4 +435,187 @@ bool isNogc(FuncDeclaration fd)
 extern (D) bool isNogcBypassingInference(FuncDeclaration fd)
 {
     return !fd.nogcInprocess && fd.isNogc();
+}
+
+/// Returns: `true` if `fd` is a destructor or lexically nested inside one.
+extern (D) bool isDtorOrNestedInDtor(FuncDeclaration fd)
+{
+    for (Dsymbol s = fd; s; s = s.toParent())
+    {
+        auto pfd = s.isFuncDeclaration();
+        if (!pfd)
+            break;
+        if (pfd.isDtorDeclaration() || pfd.isStaticDtorDeclaration())
+            return true;
+    }
+    return false;
+}
+
+/// Checks direct `synchronized` usage inside `f` for `@nogc` validity.
+/// Rejects all `synchronized` forms in destructors uniformly even when
+/// `ClassFlags.hasDtor` is set on the target class, because `@nogc`
+/// deprecates/forbids `synchronized` language-wide and runtime `_d_monitorenter`
+/// can invoke non-`@nogc` user `Object.Monitor` callbacks or leak on manual dtor calls.
+/// Returns: `true` if `@nogc` verification failed.
+extern (D) bool checkNogcSynchronized(FuncDeclaration f, Scope* sc, Loc loc, bool checkOnly = false)
+{
+    if (!sc.debug_ && !sc.ctfe && !sc.ctfeBlock)
+    {
+        if (checkOnly)
+            return true;
+        if (f.isNogcBypassingInference() && !f.isDtorOrNestedInDtor())
+        {
+            global.errorSink.deprecation(loc,
+                "using `synchronized` in `@nogc` %s `%s` is deprecated",
+                f.kind(), f.toErrMsg());
+            markDeprecatedNogcSync(f);
+            return false;
+        }
+        if (sc.setGC(f, loc, "using `synchronized`"))
+        {
+            global.errorSink.error(loc,
+                "using `synchronized` in `@nogc` %s `%s` may use the GC",
+                f.kind(), f.toErrMsg());
+            return true;
+        }
+    }
+    if (!sc.ctfe && !sc.ctfeBlock)
+        f.printGCUsage(loc, "`synchronized` may use the GC");
+    return false;
+}
+
+/// Checks a `@nogc` callee `f` from `sc.func` for deprecated `synchronized` propagation,
+/// deferring unresolved forward-referenced callees instead of forcing premature `semantic3`.
+/// Returns: `true` if an error occurred on `sc.func`.
+extern (D) bool checkNogcSyncCallee(FuncDeclaration f, ref Loc loc, Scope* sc)
+{
+    if (f.hasDeprecatedNogcSync)
+    {
+        if (sc.func.isDtorOrNestedInDtor())
+        {
+            if (isRootTraitsCompilesScope(sc) ? sc.func.isNogcBypassingInference() : sc.setGCCall(sc.func, f))
+            {
+                if (loc == Loc.initial)
+                    loc = sc.func.loc;
+                global.errorSink.error(loc,
+                    "`@nogc` %s `%s` cannot call %s `%s` which uses deprecated `synchronized`",
+                    sc.func.kind(), sc.func.toPrettyChars(), f.kind(), f.toPrettyChars());
+                return true;
+            }
+        }
+        else if (sc.func.isNogcBypassingInference() || sc.func.nogcInprocess)
+        {
+            markDeprecatedNogcSync(sc.func);
+        }
+        return false;
+    }
+
+    // Never register edges from a speculative/gagged caller onto a non-speculative
+    // callee whose semantic3 runs later after gagging ends.
+    const callerSpeculative = sc.traitsCompiles || sc.intypeof || global.gag > 0 ||
+        sc.func.skipCodegen || sc.func.isSpeculative() !is null;
+    const calleeSpeculative = f.skipCodegen || f.isSpeculative() !is null;
+    if ((sc.func.isNogcBypassingInference() || sc.func.nogcInprocess) &&
+        !isRootTraitsCompilesScope(sc) &&
+        (!callerSpeculative || calleeSpeculative) &&
+        ((f.semanticRun < PASS.semantic3done && f.fbody && !f.inNonRoot()) || f.hasPendingNogcSync))
+    {
+        sc.func.hasPendingNogcSync = true;
+        if (!f.nogcSyncCallers)
+            f.nogcSyncCallers = new NogcSyncCallers();
+        foreach (ref existing; f.nogcSyncCallers.items)
+        {
+            if (existing.func is sc.func && (!sc.func.isDtorOrNestedInDtor() || existing.loc == loc))
+                return false;
+        }
+        f.nogcSyncCallers.items ~= NogcSyncCaller(sc.func, loc);
+    }
+    return false;
+}
+
+private extern (D) bool invalidateInferredNogc(FuncDeclaration caller, Loc loc, FuncDeclaration callee)
+{
+    if (caller.nogcInprocess)
+    {
+        caller.nogcInprocess = false;
+        if (!caller.nogcViolation)
+            caller.nogcViolation = new AttributeViolation(loc, callee);
+        caller.type.toTypeFunction().isNogc = false;
+        return true;
+    }
+    if (!caller.nogcInferred && !caller.isGenerated)
+        return false;
+
+    auto tf = caller.type.isTypeFunction();
+    if (!tf || !tf.isNogc)
+        return false;
+
+    if (!caller.nogcViolation)
+        caller.nogcViolation = new AttributeViolation(loc, callee);
+
+    auto tf2 = cast(TypeFunction) tf.copy();
+    tf2.isNogc = false;
+    tf2.deco = null;
+    if (auto sc = caller._scope)
+    {
+        auto sc2 = sc.push();
+        sc2.stc = STC.none;
+        sc2.linkage = caller._linkage;
+        caller.type = tf2.typeSemantic(caller.loc, sc2);
+        sc2.pop();
+    }
+    else
+    {
+        caller.type = tf2;
+    }
+    return true;
+}
+
+private extern (D) void propagateDeprecatedNogcSync(FuncDeclaration f)
+{
+    auto callers = f.nogcSyncCallers;
+    if (!callers)
+        return;
+    f.nogcSyncCallers = null;
+
+    foreach (ref edge; callers.items)
+    {
+        auto caller = edge.func;
+        auto loc = (edge.loc == Loc.initial) ? caller.loc : edge.loc;
+        if (!f.isNogc())
+        {
+            if (invalidateInferredNogc(caller, loc, f))
+                propagateDeprecatedNogcSync(caller);
+            else if (caller.isNogc())
+            {
+                global.errorSink.error(loc,
+                    "`@nogc` %s `%s` cannot call non-@nogc %s `%s`",
+                    caller.kind(), caller.toPrettyChars(), f.kind(), f.toPrettyChars());
+            }
+        }
+        else if (caller.isDtorOrNestedInDtor())
+        {
+            if (invalidateInferredNogc(caller, loc, f))
+                propagateDeprecatedNogcSync(caller);
+            else if (caller.isNogc())
+            {
+                global.errorSink.error(loc,
+                    "`@nogc` %s `%s` cannot call %s `%s` which uses deprecated `synchronized`",
+                    caller.kind(), caller.toPrettyChars(), f.kind(), f.toPrettyChars());
+            }
+        }
+        else if (!caller.hasDeprecatedNogcSync)
+        {
+            caller.hasDeprecatedNogcSync = true;
+            propagateDeprecatedNogcSync(caller);
+        }
+    }
+}
+
+private extern (D) void markDeprecatedNogcSync(FuncDeclaration f)
+{
+    if (f.hasDeprecatedNogcSync)
+        return;
+    f.hasDeprecatedNogcSync = true;
+    propagateDeprecatedNogcSync(f);
 }

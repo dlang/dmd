@@ -3637,7 +3637,7 @@ private bool checkNogc(FuncDeclaration f, ref Loc loc, Scope* sc)
         return false;
 
     if (f.isNogc())
-        return false;
+        return checkNogcSyncCallee(f, loc, sc);
 
     if (isRootTraitsCompilesScope(sc) ? !sc.func.isNogcBypassingInference() : !sc.setGCCall(sc.func, f))
         return false;
