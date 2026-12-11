@@ -23,18 +23,18 @@ import support : afterEach, beforeEach, compiles;
     deinitializeDMD();
 }
 
-// Runs `tenTimes` itself and leaves every other call to the interpreter
-Expression testEngine(FuncDeclaration fd, Expressions* arguments)
-{
-    if (fd.ident.toString() != "tenTimes")
-        return null;
-
-    return new IntegerExp(fd.loc, (*arguments)[0].toInteger() * 10, fd.type.nextOf());
-}
-
 @("ctfe engine - top-level calls go to the engine")
 unittest
 {
+    // Runs `tenTimes` itself and leaves every other call to the interpreter
+    Expression testEngine(FuncDeclaration fd, Expressions* arguments)
+    {
+        if (fd.ident.toString() != "tenTimes")
+            return null;
+
+        return new IntegerExp(fd.loc, (*arguments)[0].toInteger() * 10, fd.type.nextOf());
+    }
+
     ctfeEngine = &testEngine;
 
     auto result = compiles(q{
