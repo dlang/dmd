@@ -4830,9 +4830,6 @@ public:
             fd = ve.var.isFuncDeclaration();
             assert(fd);
 
-            // If `_d_HookTraceImpl` is found, resolve the underlying hook and replace `e` and `fd` with it.
-            removeHookTraceImpl(e, fd);
-
             if (fd.ident == Id.__ArrayPostblit || fd.ident == Id.__ArrayDtor)
             {
                 assert(e.arguments.length == 1);
@@ -7737,41 +7734,4 @@ private void setValue(VarDeclaration vd, Expression newval)
     }
     assert((vd.storage_class & (STC.out_ | STC.ref_)) ? isCtfeReferenceValid(newval) : isCtfeValueValid(newval));
     ctfeGlobals.stack.setValue(vd, newval);
-}
-
-/**
- * Removes `_d_HookTraceImpl` if found from `ce` and `fd`.
- * This is needed for the CTFE interception code to be able to find hooks that are called though the hook's `*Trace`
- * wrapper.
- *
- * This is done by replacing `_d_HookTraceImpl!(T, Hook, errMsg)(..., parameters)` with `Hook(parameters)`.
- * Parameters:
- *  ce = The CallExp that possible will be be replaced
- *  fd = Fully resolve function declaration that `ce` would call
- */
-private void removeHookTraceImpl(ref CallExp ce, ref FuncDeclaration fd)
-{
-    if (fd.ident != Id._d_HookTraceImpl)
-        return;
-
-    auto oldCE = ce;
-
-    // Get the Hook from the second template parameter
-    TemplateInstance templateInstance = fd.parent.isTemplateInstance;
-    RootObject hook = (*templateInstance.tiargs)[1];
-    assert(hook.isDsymbol(), "Expected _d_HookTraceImpl's second template parameter to be an alias to the hook!");
-    fd = (cast(Dsymbol)hook).isFuncDeclaration;
-
-    // Remove the last three trace parameters
-    auto arguments = new Expressions();
-    arguments.reserve(ce.arguments.length - 3);
-    arguments.pushSlice((*ce.arguments)[0 .. $ - 3]);
-
-    ce = ctfeEmplaceExp!CallExp(ce.loc, ctfeEmplaceExp!VarExp(ce.loc, fd, false), arguments);
-
-    if (global.params.v.verbose)
-    {
-        auto eSink = global.errorSink;
-        eSink.message(Loc.initial, "strip     %s =>\n          %s", oldCE.toChars(), ce.toChars());
-    }
 }

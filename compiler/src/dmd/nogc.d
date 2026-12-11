@@ -141,8 +141,7 @@ public:
             return;
 
         // Treat lowered hook calls as their original expressions.
-        auto fd = stripHookTraceImpl(e.f);
-        if (fd.ident == Id._d_arraysetlengthT)
+        if (e.f.ident == Id._d_arraysetlengthT)
         {
             if (setGC(e, "setting this array's `length`"))
                 return;
@@ -317,28 +316,6 @@ extern (D) void printGCUsage(FuncDeclaration fd, Loc loc, const(char)* warn)
         auto eSink = global.errorSink;
         eSink.message(loc, "vgc: %s", warn);
     }
-}
-
-/**
- * Removes `_d_HookTraceImpl` if found from `fd`.
- * This is needed to be able to find hooks that are called though the hook's `*Trace` wrapper.
- * Parameters:
- *  fd = The function declaration to remove `_d_HookTraceImpl` from
- */
-private FuncDeclaration stripHookTraceImpl(FuncDeclaration fd)
-{
-    import dmd.id : Id;
-    import dmd.dsymbol : Dsymbol;
-
-    if (fd.ident != Id._d_HookTraceImpl)
-        return fd;
-
-    // Get the Hook from the second template parameter
-    auto templateInstance = fd.parent.isTemplateInstance;
-    RootObject hook = (*templateInstance.tiargs)[1];
-    Dsymbol s = hook.isDsymbol();
-    assert(s, "Expected _d_HookTraceImpl's second template parameter to be an alias to the hook!");
-    return s.isFuncDeclaration;
 }
 
 /**************************************

@@ -53,37 +53,6 @@ private ulong accumulatePure(string file, int line, string funcname, string name
 
 pragma(inline, false):
 
-/**
- * TraceGC wrapper around runtime hook `Hook`.
- *
- * Params:
- *   T = Type of hook to report to accumulate
- *   Hook = The hook to wrap
- *   errorMessage = The error message incase `version != D_TypeInfo`
- *   file = File that called `_d_HookTraceImpl`
- *   line = Line inside of `file` that called `_d_HookTraceImpl`
- *   funcname = Function that called `_d_HookTraceImpl`
- *   parameters = Parameters that will be used to call `Hook`
- *
- * Bugs:
- *   This function template needs be between the compiler and a much older runtime hook that bypassed safety,
- *   purity, and throwabilty checks. To prevent breaking existing code, this function template
- *   is temporarily declared `@trusted pure` until the implementation can be brought up to modern D expectations.
-*/
-auto _d_HookTraceImpl(T, alias Hook, string errorMessage)(Parameters!Hook parameters, string file = __FILE__, int line = __LINE__, string funcname = __FUNCTION__) @trusted pure
-{
-    version (D_TypeInfo)
-    {
-        const currentlyAllocated = gcAllocatedInCurrentThreadPure;
-        scope(exit)
-            accumulatePure(file, line, __traits(identifier, Hook), T.stringof, currentlyAllocated);
-
-        return Hook(parameters);
-    }
-    else
-        assert(0, errorMessage);
-}
-
 /// Profiling wrapper around $(REF _d_arrayappendcTX, core,internal,array,appending).
 ref Tarr _d_arrayappendcTX(Tarr : T[], T)(return ref scope Tarr px, size_t n,
     string file = __FILE__, int line = __LINE__, string funcname = __FUNCTION__) @trusted
