@@ -3310,9 +3310,13 @@ final class CParser(AST) : Parser!AST
     }
 
     /***********************************
-     * C11 6.7.6.3
+     * C11 6.7.6.3 / C23 6.7.7.4
      * ( parameter-type-list )
      * ( identifier-list (opt) )
+     *
+     * C23 adds a third parameter-type-list alternative, a bare `...`
+     * with no preceding parameter-list. Accepting it cannot change the
+     * meaning of any valid C11 program, so it is enabled unconditionally.
      */
     AST.ParameterList cparseParameterList()
     {
@@ -3346,8 +3350,7 @@ final class CParser(AST) : Parser!AST
                 break;
             if (token.value == TOK.dotDotDot)
             {
-                if (parameters.length == 0)     // func(...)
-                    error("named parameter required before `...`");
+                // func(...), C23 6.7.7.4
                 importBuiltins = true;          // will need __va_list_tag
                 varargs = AST.VarArg.variadic;  // C-style variadics
                 nextToken();
