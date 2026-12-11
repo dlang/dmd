@@ -4476,7 +4476,7 @@ private void typeToBufferx(Type t, ref OutBuffer buf, ref HdrGenState hgs)
     void visitDArray(TypeDArray t)
     {
         auto basetype = t.next;
-        if (hgs.declstring)
+        if (hgs.declstring || hgs.hdrgen)
             goto L1;
         if (basetype.ty == Tchar && basetype.isImmutable())
             buf.put("string");
