@@ -741,17 +741,20 @@ void test24331c()
 }
 
 /****************************************************/
-// https://github.com/dlang/dmd/issues/24342
+// https://github.com/dlang/dmd/issues/24619
 
-struct S_24342a { double d; long x; }
+struct S_24619a { double d; long x; }
 
-void test24342a()
+void test24619a()
 {
-    S_24342a a;
+    S_24619a a;
     a.x = 0xFFF5_0000_0000_0000;
-    S_24342a b = a;
+    S_24619a b = a;
     assert(b.x == 0xFFF5_0000_0000_0000);
 }
+
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24342
 
 struct S_24342b { double d; long x; }
 
@@ -1064,7 +1067,7 @@ void main()
     test24341();
     test24331b();
     test24331c();
-    //test24342a();
+    test24619a();
     test24342b();
     //version (D_AVX2) test24343a();
     //version (D_SIMD) test24343b();
