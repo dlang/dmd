@@ -105,14 +105,6 @@ version (linux)
             POSIX_SPAWN_SETSCHEDULER = 0x20,
             POSIX_SPAWN_SETSID = 0x80
         }
-        import core.sys.posix.config : _GNU_SOURCE;
-        static if (_GNU_SOURCE)
-        {
-            enum
-            {
-                POSIX_SPAWN_USEVFORK = 0x40,
-            }
-        }
         struct posix_spawnattr_t
         {
             short __flags;
@@ -144,14 +136,6 @@ version (linux)
             POSIX_SPAWN_SETSCHEDPARAM = 16,
             POSIX_SPAWN_SETSCHEDULER = 32,
             POSIX_SPAWN_SETSID = 128
-        }
-        import core.sys.posix.config : _GNU_SOURCE;
-        static if (_GNU_SOURCE)
-        {
-            enum
-            {
-                POSIX_SPAWN_USEVFORK = 64,
-            }
         }
         alias posix_spawnattr_t = __posix_spawnattr*;
         alias posix_spawn_file_actions_t = __posix_spawn_file_actions*;
@@ -199,14 +183,6 @@ version (linux)
             POSIX_SPAWN_SETSIGMASK = 0x08,
             POSIX_SPAWN_SETSCHEDPARAM = 0x10,
             POSIX_SPAWN_SETSCHEDULER = 0x20
-        }
-        import core.sys.posix.config : _GNU_SOURCE;
-        static if (_GNU_SOURCE)
-        {
-            enum
-            {
-                POSIX_SPAWN_USEVFORK = 0x40,
-            }
         }
         struct posix_spawnattr_t
         {
@@ -387,14 +363,6 @@ else version (Hurd)
         POSIX_SPAWN_SETSCHEDPARAM = 0x10,
         POSIX_SPAWN_SETSCHEDULER = 0x20,
         POSIX_SPAWN_SETSID = 0x80
-    }
-    import core.sys.posix.config : _GNU_SOURCE;
-    static if (_GNU_SOURCE)
-    {
-        enum
-        {
-            POSIX_SPAWN_USEVFORK = 0x40,
-        }
     }
     struct posix_spawnattr_t
     {
