@@ -657,7 +657,7 @@ void toObjFile(Dsymbol ds, bool multiobj)
                 dt2common(&s.Sdt);
             }
 
-            if (s.Sclass == SC.global && s.Stype.Tty & mTYconst)
+            if (s.Sclass == SC.global && s.Stype.Tty & (mTYconst | mTYimmutable))
                 out_readonly(s);
 
             outdata(s);
