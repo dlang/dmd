@@ -6238,6 +6238,27 @@ Expression dotExp(Type mt, Scope* sc, Expression e, Identifier ident, DotExpFlag
             }
             else if (ident == Id._init)
             {
+                if (v.isField() && v._init)
+                {
+                    if (v._init.isVoidInitializer())
+                    {
+                        eSink.error(e.loc, "field `%s` is initialized with `void`", v.toPrettyChars());
+                        return ErrorExp.get();
+                    }
+                    if (v.inuse)
+                    {
+                        eSink.error(e.loc, "recursive initialization of field `%s`", v.toPrettyChars());
+                        return ErrorExp.get();
+                    }
+                    auto value = v.getConstInitializer();
+                    if (!value)
+                    {
+                        eSink.error(e.loc, "cannot get initializer for field `%s`", v.toPrettyChars());
+                        return ErrorExp.get();
+                    }
+                    e = value.copy().implicitCastTo(sc, mt);
+                    goto Lreturn;
+                }
                 Type tb = mt.toBasetype();
                 e = mt.defaultInitLiteral(e.loc);
                 if (tb.ty == Tstruct && tb.needsNested())
@@ -7014,9 +7035,7 @@ Expression dotExp(Type mt, Scope* sc, Expression e, Identifier ident, DotExpFlag
         if (!s)
         {
             if (ident == Id._init)
-            {
-                return mt.getProperty(sc, e.loc, ident, flag & 1);
-            }
+                return visitType(mt);
 
             /* Allow special enums to not need a member list
              */
