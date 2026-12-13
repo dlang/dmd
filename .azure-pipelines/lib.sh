@@ -45,21 +45,6 @@ install_host_dmd() {
 }
 
 ################################################################################
-# Download Grep
-################################################################################
-
-install_grep() {
-    local tools_dir="${DMD_DIR}/tools"
-    mkdir -p "$tools_dir"
-    cd "$tools_dir"
-    if [ ! -f grep.exe ]; then
-        download "https://downloads.dlang.org/other/grep-3.1.zip" "grep-3.1.zip"
-        unzip "grep-3.1.zip" # contains grep.exe
-    fi
-    export PATH="${tools_dir}:$PATH"
-}
-
-################################################################################
 # Checkout other repositories
 ################################################################################
 
