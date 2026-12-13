@@ -23,8 +23,6 @@ set LDC_DIR=%DMD_DIR%\ldc2-%LDC_VERSION%-windows-multilib
 if "%D_COMPILER%" == "ldc" set HOST_DMD=%LDC_DIR%\bin\ldmd2.exe
 if "%D_COMPILER%" == "dmd" set HOST_DMD=%DMD_DIR%\dmd2\windows\bin\dmd.exe
 
-REM add grep to PATH
-set PATH=%DMD_DIR%\tools;%PATH%
 echo %PATH%
 grep --version
 
