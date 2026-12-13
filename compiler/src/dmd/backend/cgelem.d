@@ -1214,6 +1214,7 @@ private elem* elmin(elem* e, Goal goal)
 
         // Replace (0 - e2) with (-e2)
         if (cnst(e1) && !boolres(e1) &&
+            !tyfloating(e1.Ety) &&   // github.com/dlang/dmd/issues/24351 a
             !(tycomplex(tym) && !tycomplex(e1.Ety) && !tycomplex(e2.Ety)) &&
             !tyvector(e1.Ety)
            )
