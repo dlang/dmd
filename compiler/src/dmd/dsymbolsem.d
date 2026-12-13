@@ -9005,11 +9005,12 @@ private extern(C++) class SetFieldOffsetVisitor : Visitor
         enum log = false;
         static if (log)
         {
-            printf("BitFieldDeclaration::setFieldOffset(ad: %s, field: %s)\n", ad.toChars(), bfd.toChars());
+            printf("--------- BitFieldDeclaration::setFieldOffset(ad: %s, field: %s) ----------\n", ad.toChars(), bfd.toChars());
             void print(const FieldState* fieldState)
             {
                 fieldState.print();
-                printf("          fieldWidth   = %d bits\n",    bfd.fieldWidth);
+                printf("      bfd.fieldWidth   = %d bits\n",    bfd.fieldWidth);
+                printf("      bfd.bitOffset    = %d bits\n",    bfd.bitOffset);
             }
             print(fieldState);
         }

@@ -3417,18 +3417,19 @@ elem* toElem(Expression e, ref IRState irs)
         auto bf = v.isBitFieldDeclaration();
         if (bf)
         {
+            //printf("DotVarExp.toElem('%s')\n", v.toChars());
             // adjust bit offset for bitfield so the type tym encloses the bitfield
             const szbits = tysize(tym) * 8;
-            uint memalignsize = target.fieldalign(dve.type);
+            //uint memalignsize = target.fieldalign(dve.type);
             auto bitOffset = bf.bitOffset;
-            if (bitOffset + bf.fieldWidth > szbits)
+            //printf("voffset %u bitOffset %u fieldWidth %u szbits %u memalignsize %u\n", cast(uint)voffset, bitOffset, bf.fieldWidth, szbits, memalignsize);
+            while (bitOffset + bf.fieldWidth > szbits)
             {
-                const advance = bf.bitOffset / (memalignsize * 8);
-                voffset += advance * memalignsize;
-                bitOffset -= advance * memalignsize * 8;
-                assert(bitOffset + bf.fieldWidth <= szbits);
+                assert(bitOffset >= 8);
+                bitOffset -= 8;
+                voffset += 1;
             }
-            //printf("voffset %u bitOffset %u fieldWidth %u bits %u\n", cast(uint)voffset, bitOffset, bf.fieldWidth, szbits);
+            //printf("voffset %u bitOffset %u fieldWidth %u szbits %u\n", cast(uint)voffset, bitOffset, bf.fieldWidth, szbits);
             bitfieldarg = bf.fieldWidth * 256 + bitOffset;
         }
 

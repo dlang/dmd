@@ -80,7 +80,6 @@ int test24337(void)
 /***************************************************/
 // https://github.com/dlang/dmd/issues/24344
 
-#if 0
 struct S_24344 { short a : 1; unsigned char b : 8; short c : 14; } s_24344;
 
 int test24344(void)
@@ -93,6 +92,7 @@ int test24344(void)
 /***************************************************/
 // https://github.com/dlang/dmd/issues/24352
 
+#if 0
 struct S_24352 { int a : 3; } s_24352;
 
 int inc_24352(void) { return s_24352.a++; }
@@ -116,7 +116,7 @@ int main(void)
     test24326();
     test24336();
     test24337();
-  //test24344();
+    test24344();
   //test24352();
     return 0;
 }
