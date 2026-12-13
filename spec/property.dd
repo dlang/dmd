@@ -109,8 +109,12 @@ $(H2 $(LNAME2 init, .init Property))
 
         $(P $(D .init) produces a constant expression that is the default
         initializer. If applied to a type, it is the default initializer
-        for that type. If applied to a variable or field, it is the
-        default initializer for that variable or field's type.
+        for that type. If applied to an instance field, it returns the
+        field's declared initializer, or the type default if none was
+        specified. Applying $(D .init) to a field declared with $(D = void)
+        is an error. Use $(D typeof(field).init) to query the field type's
+        default explicitly. For other variables, $(D .init) returns the
+        default initializer of the variable's type.
         The default values for different kinds of types are described below:
         )
 
@@ -146,6 +150,15 @@ struct Foo
 
 static assert(Foo.init.a == 0);
 static assert(Foo.init.b == 7);
+static assert(Foo.b.init == 7);
+
+class Settings
+{
+    uint value = 4242;
+}
+
+static assert(Settings.value.init == 4242);
+static assert(typeof(Settings.value).init == 0);
 ----------------
 )
 
