@@ -54,7 +54,7 @@ install_grep() {
     cd "$tools_dir"
     if [ ! -f grep.exe ]; then
         download "https://downloads.dlang.org/other/grep-3.1.zip" "grep-3.1.zip"
-        unzip "grep-3.1.zip" # contains grep.exe
+        7z x "grep-3.1.zip" > /dev/null # contains grep.exe
     fi
     export PATH="${tools_dir}:$PATH"
 }
