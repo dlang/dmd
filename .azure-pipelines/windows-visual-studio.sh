@@ -51,8 +51,5 @@ fi
 echo "[STEP]: Downloading VisualD"
 visuald
 
-echo "[STEP]: Downloading grep"
-install_grep
-
 echo "[STEP]: Cloning repositories"
 clone_repos
