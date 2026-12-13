@@ -7177,6 +7177,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
                 if (!sd.fill(exp.loc, *exp.arguments, false))
                     return setError();
+                exp.names = null;
 
                 if (checkFrameAccess(exp.loc, sc, sd, exp.arguments ? exp.arguments.length : 0))
                     return setError();
