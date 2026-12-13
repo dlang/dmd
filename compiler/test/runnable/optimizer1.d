@@ -871,6 +871,7 @@ version (D_SIMD)
 {
     int4 f_24350(int4 v) { return 1 ^ (v <= v); }
 }
+}
 
 /****************************************************/
 // https://github.com/dlang/dmd/issues/24351
@@ -882,6 +883,8 @@ void test24351a()
     assert(1 / f_24351a(0.0) > 0);
 }
 
+static if (0)
+{
 __gshared real r_24351g = 1.0L + 0x1p-60L;
 
 real f_24351g() { return cast(real)cast(double)r_24351g; }
@@ -1071,7 +1074,7 @@ void main()
     //version (D_AVX) test24343c();
     test24345();
     test24346();
-    //test24351a();
+    test24351a();
     //test24351g();
     //test24351b();
     //test24351f();
