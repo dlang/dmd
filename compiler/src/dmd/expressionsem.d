@@ -3647,7 +3647,7 @@ private bool checkNogc(FuncDeclaration f, ref Loc loc, Scope* sc)
 
     // Lowered non-@nogc'd hooks will print their own error message inside of nogc.d (NOGCVisitor.visit(CallExp e)),
     // so don't print anything to avoid double error messages.
-    if (!(f.ident == Id._d_HookTraceImpl || f.ident == Id._d_arraysetlengthT
+    if (!(f.ident == Id._d_arraysetlengthT
         || f.ident == Id._d_arrayappendT || f.ident == Id._d_arrayappendcTX
         || f.ident == Id._d_arraycatnTX || f.ident == Id._d_newclassT
         || f.ident == Id._d_assocarrayliteralTX || f.ident == Id._d_arrayliteralTX

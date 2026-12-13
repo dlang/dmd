@@ -2251,8 +2251,7 @@ bool findMixinTempDecl(TemplateMixin tm, Scope* sc)
  */
 private bool isDRuntimeHook(Identifier id)
 {
-    return id == Id._d_HookTraceImpl ||
-        id == Id._d_newclassT ||
+    return id == Id._d_newclassT ||
         id == Id._d_arraycatnTX ||
         id == Id._d_newThrowable || id == Id._d_delThrowable ||
         id == Id._d_arrayassign_l || id == Id._d_arrayassign_r ||
