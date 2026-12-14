@@ -893,14 +893,20 @@ void test24351g()
 {
     assert(f_24351g() == 1.0L);
 }
-
-double f_24351b(double x) { return (x + 1) * -1.0; }
-
-void test24351b()
-{
-    assert(1 / f_24351b(-1.0) < 0);
 }
 
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24644
+
+double f_24644(double x) { return (x + 1) * -1.0; }
+
+void test24644()
+{
+    assert(1 / f_24644(-1.0) < 0);
+}
+
+static if (0)
+{
 double f_24351f(int n)
 {
     double x = 0, last = 0;
@@ -1076,7 +1082,7 @@ void main()
     test24346();
     test24351a();
     //test24351g();
-    //test24351b();
+    test24644();
     //test24351f();
     //version (D_SIMD) test24351c();
     //test24351h();
