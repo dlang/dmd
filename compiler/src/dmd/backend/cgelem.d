@@ -3459,7 +3459,8 @@ private elem* elneg(elem* e, Goal goal)
     }
     /* Convert -(e1 + c) to (-e1 - c)
      */
-    else if (e.E1.Eoper == OPadd && e.E1.E2.Eoper == OPconst)
+    else if (e.E1.Eoper == OPadd && e.E1.E2.Eoper == OPconst &&
+             !tyfloating(e.E1.Ety)) // http://github.com/dlang/dmd/issues/24644
     {
         e.Eoper = OPmin;
         e.E2 = e.E1.E2;
