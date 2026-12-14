@@ -613,17 +613,19 @@ void test24309e()
 }
 
 /***********************************************/
-// https://github.com/dlang/dmd/issues/24351
+// https://github.com/dlang/dmd/issues/24646
+
+double f_24646(double x, double y) { return (x + 1.0) + y; }
+
+void test24646()
+{
+    assert(f_24646(1e16, -1e16) == 0);
+}
+
+/***********************************************/
 
 static if (0)
 {
-double f_24351d(double x, double y) { return (x + 1.0) + y; }
-
-void test24351d()
-{
-    assert(f_24351d(1e16, -1e16) == 0);
-}
-
 float f_24351e(float p) { return 1 + (p + 1); }
 
 void test24351e()
@@ -1060,7 +1062,7 @@ void main()
     //version (D_AVX2) test24335a();
     //version (D_AVX2) test24335b();
     test24309e();
-    //test24351d();
+    test24646();
     //test24351e();
     test24339();
     test24340();
