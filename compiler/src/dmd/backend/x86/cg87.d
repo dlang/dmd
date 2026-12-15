@@ -1748,6 +1748,8 @@ L5:
             break;
 
         case OPs64_d:
+            if (e.Ecount)
+                goto Ldefault;
             if (e.E1.Eoper == OPvar ||
                 (e.E1.Eoper == OPind && e.E1.Ecount == 0))
             {
