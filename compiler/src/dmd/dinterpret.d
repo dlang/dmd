@@ -3662,7 +3662,10 @@ public:
                     }
                 }
                 oldval = resolveSlice(oldval);
-                if (e.e1.op == EXP.cast_)
+                const isShiftAssign = e.op == EXP.leftShiftAssign
+                    || e.op == EXP.rightShiftAssign
+                    || e.op == EXP.unsignedRightShiftAssign;
+                if (e.e1.op == EXP.cast_ && !isShiftAssign)
                 {
                     oldval = ctfeCast(pue, e.loc, e.e1.type, e.e1.type, oldval);
                     if (oldval == pue.exp())
@@ -3686,7 +3689,7 @@ public:
                     }
                 }
 
-                newval = (*fp)(e.loc, e.e1.type, oldval, newval).copy();
+                newval = (*fp)(e.loc, isShiftAssign ? e.type : e.e1.type, oldval, newval).copy();
             }
             else if (e.e2.type.isIntegral() &&
                      (e.op == EXP.addAssign ||
