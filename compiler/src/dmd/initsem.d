@@ -1513,8 +1513,12 @@ Expression initializerToExpression(Initializer init, Scope* sc, Type itype, Erro
                 if (init.isAssociativeArray())
                     return init.toAssocArrayLiteral(sc, itype, global.errorSink);
 
+        Type tvector = null;
         if (auto tv = itype ? itype.toBasetype().isTypeVector() : null)
+        {
+            tvector = itype;
             itype = tv.basetype;  // normalize to array type
+        }
 
         uint edim;      // the length of the resulting array literal
         const(uint) amax = 0x80000000;
@@ -1694,6 +1698,13 @@ Expression initializerToExpression(Initializer init, Scope* sc, Type itype, Erro
         }
 
         Expression e = new ArrayLiteralExp(init.loc, init.type, elements);
+        if (tvector && init.type)
+        {
+            auto ve = new VectorExp(init.loc, e, tvector.toBasetype());
+            ve.type = tvector;
+            ve.dim = edim;
+            return ve;
+        }
         return e;
     }
 
