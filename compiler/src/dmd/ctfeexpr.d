@@ -1606,34 +1606,6 @@ void assignInPlace(Expression dest, Expression src)
     }
 }
 
-// Given an AA literal aae,  set aae[index] = newval and return newval.
-Expression assignAssocArrayElement(Loc loc, AssocArrayLiteralExp aae, Expression index, Expression newval)
-{
-    /* Create new associative array literal reflecting updated key/value
-     */
-    Expressions* keysx = aae.keys;
-    Expressions* valuesx = aae.values;
-    int updated = 0;
-    for (size_t j = valuesx.length; j;)
-    {
-        j--;
-        Expression ekey = (*aae.keys)[j];
-        int eq = ctfeEqual(loc, EXP.equal, ekey, index);
-        if (eq)
-        {
-            (*valuesx)[j] = newval;
-            updated = 1;
-        }
-    }
-    if (!updated)
-    {
-        // Append index/newval to keysx[]/valuesx[]
-        valuesx.push(newval);
-        keysx.push(index);
-    }
-    return newval;
-}
-
 /// Given array literal oldval of type ArrayLiteralExp or StringExp, of length
 /// oldlen, change its length to newlen. If the newlen is longer than oldlen,
 /// all new elements will be set to the default initializer for the element type.
