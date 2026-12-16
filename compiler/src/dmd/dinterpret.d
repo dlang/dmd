@@ -1910,14 +1910,15 @@ public:
             result = e;
             return;
         }
-        if (e.type.ty != Tpointer)
+        auto tp = e.type.toBasetype().isTypePointer();
+        if (!tp)
         {
             // Probably impossible
             eSink.error(e.loc, "cannot interpret `%s` at compile time", e.toErrMsg());
             result = CTFEExp.cantexp;
             return;
         }
-        Type pointee = (cast(TypePointer)e.type).next;
+        Type pointee = tp.next;
         if (e.var.isThreadlocal())
         {
             eSink.error(e.loc, "cannot take address of thread-local variable %s at compile time", e.var.toErrMsg());
