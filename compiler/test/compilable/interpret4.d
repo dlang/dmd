@@ -20,17 +20,15 @@ static assert(D4 == [[18, 30], [15, 20]]);
 enum int[2][2] D5 = [[18, 30], [15, 20]] + [12, 18];
 static assert(D5 == [[30, 48], [27, 38]]);
 
-// Temporarily disabled until https://github.com/dlang/dmd/issues/24666 is fixed
-// This only passed previously because the vectors were incorrectly typed as int[4]
-// import core.simd;
+import core.simd;
 
-// static if (__traits(compiles, int4))
-// {
-//     enum int4 D = [1,2,3,4];
-//     enum int4 E = [1,2,3,4];
-//     enum int4 F = D * E;
-//     static assert(F.array == [1, 4, 9, 16]);
-// }
+static if (__traits(compiles, int4))
+{
+    enum int4 D = [1,2,3,4];
+    enum int4 E = [1,2,3,4];
+    enum int4 F = D + E;
+    static assert(F.array == [2, 4, 6, 8]);
+}
 
 // https://github.com/dlang/dmd/issues/20114
 

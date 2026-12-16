@@ -96,4 +96,8 @@ version (D_SIMD)
     static const float4 x21823 = [1, 2, 3, 4];
     static immutable float y21823 = x21823[0];
     static assert(y21823 == 1.0f);
+
+    // https://github.com/dlang/dmd/issues/24666
+    static immutable float4 z24666 = x21823 + x21823;
+    static assert((){ int4 v = V1 + 1; v.array[0] = 5; return v[0]; }() == 5);
 }
