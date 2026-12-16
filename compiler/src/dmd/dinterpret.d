@@ -3209,6 +3209,12 @@ public:
         if (!evalOperand(&ue2, e.e2, e2))
             return;
 
+        // Evaluate vectors as their underlying arrays
+        if (auto ve = e1.isVectorExp())
+            e1 = interpretVectorToArray(&ue1, ve);
+        if (auto ve = e2.isVectorExp())
+            e2 = interpretVectorToArray(&ue2, ve);
+
         if (e.op == EXP.rightShift || e.op == EXP.leftShift || e.op == EXP.unsignedRightShift)
         {
             const sinteger_t i2 = e2.toInteger();
@@ -3280,10 +3286,22 @@ public:
             return (*fp)(loc, type, e1, e2);
         }
 
-        *pue = evaluate(e.loc, e.type, e1, e2);
+        auto tvec = e.type.toBasetype().isTypeVector();
+        *pue = evaluate(e.loc, tvec ? tvec.basetype : e.type, e1, e2);
         result = (*pue).exp();
         if (CTFEExp.isCantExp(result))
             eSink.error(e.loc, "`%s` cannot be interpreted at compile time", e.toErrMsg());
+        else if (tvec)
+        {
+            auto array = pue.copy().isArrayLiteralExp();
+            array.ownedByCtfe = OwnedBy.ctfe;
+            emplaceExp!(VectorExp)(pue, e.loc, array, tvec);
+            auto ve = pue.exp().isVectorExp();
+            ve.type = e.type;
+            ve.dim = cast(uint) array.length;
+            ve.ownedByCtfe = OwnedBy.ctfe;
+            result = ve;
+        }
     }
 
     extern (D) private void interpretCompareCommon(BinExp e, fp2_t fp)
