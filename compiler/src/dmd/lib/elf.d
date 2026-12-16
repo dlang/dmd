@@ -346,20 +346,24 @@ private:
     /************************************
      * Scan single object module for dictionary symbols.
      * Send those symbols to LibElf::addSymbol().
+     * Returns: whether `om` defines any symbols
      */
-    void scanObjModule(ElfObjModule* om)
+    bool scanObjModule(ElfObjModule* om)
     {
         static if (LOG)
         {
             printf("LibElf::scanObjModule(%s)\n", om.name.ptr);
         }
 
+        bool any = false;
         extern (D) void addSymbol(const(char)[] name, int pickAny) nothrow
         {
+            any = true;
             this.addSymbol(om, name, pickAny);
         }
 
         scanElfObjModule(&addSymbol, om.base[0 .. om.length], om.name.ptr, filename, eSink);
+        return any;
     }
 
     /*****************************************************************************/
@@ -379,13 +383,15 @@ private:
             printf("LibElf::WriteLibToBuffer()\n");
         }
         /************* Scan Object Modules for Symbols ******************/
-        foreach (om; objmodules)
+        size_t nmodules = 0;
+        foreach (om; objmodules[])
         {
-            if (om.scan)
-            {
-                scanObjModule(om);
-            }
+            // a linker can never pull in a module without symbols
+            if (om.scan && !scanObjModule(om))
+                continue;
+            objmodules[nmodules++] = om;
         }
+        objmodules.setDim(nmodules);
         /************* Determine string section ******************/
         /* The string section is where we store long file names.
          */

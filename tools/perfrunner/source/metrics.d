@@ -1,6 +1,6 @@
 module metrics;
 
-import std.algorithm : min;
+import std.algorithm : count, min;
 import std.conv : to;
 import std.datetime.stopwatch : AutoStart, StopWatch;
 import std.file : copy, exists, getSize, remove;
@@ -30,6 +30,8 @@ immutable MetricDef[] initials = [
     MetricDef("compile_ctregex_instr",        "compile ctRegex tests (instr)",  "count", "cachegrind"),
     MetricDef("dmd_binary_size",              "dmd binary size (stripped)",     "bytes", "stat"),
     MetricDef("hello_binary_size",            "hello binary size (stripped)",   "bytes", "stat"),
+    MetricDef("phobos_lib_size",              "Phobos -lib archive size",       "bytes", "stat"),
+    MetricDef("phobos_lib_members",           "Phobos -lib archive members",    "members", "stat"),
     MetricDef("hello_max_rss",                "peak RSS (compile hello.d)",     "kb",    "time -v"),
     MetricDef("phobos_max_rss",               "peak RSS (compile Phobos)",      "kb",    "time -v"),
     MetricDef("vibed_max_rss",                "peak RSS (compile vibe.d)",      "kb",    "time -v"),
@@ -69,6 +71,7 @@ long[string] measure(string dmd, string workload, string phobos,
     auto vibedTime = timeV(dmd, vibeFlags, vibed, tmp, tag ~ "-vibed");
     auto ctregex = buildPath(phobos, ctregexTests);
     auto ctregexTime = timeV(dmd, ctregexFlags, ctregex, tmp, tag ~ "-ctregex");
+    auto phobosLib = buildLib(dmd, phobosFlags, stdPackage, tmp, tag ~ "-phobos");
     return [
         "compile_hello_debug_instr":    instructions(dmd, [], workload, tmp, tag ~ "-dbg"),
         "compile_hello_release_instr":  instructions(dmd, ["-O", "-release"], workload, tmp, tag ~ "-rel"),
@@ -78,6 +81,8 @@ long[string] measure(string dmd, string workload, string phobos,
         "compile_ctregex_instr":        instructions(dmd, ctregexFlags, ctregex, tmp, tag ~ "-ctregex"),
         "dmd_binary_size":              strippedSize(dmd, buildPath(tmp, tag ~ "-dmd")),
         "hello_binary_size":            helloSize(dmd, workload, tmp, tag),
+        "phobos_lib_size":              getSize(phobosLib),
+        "phobos_lib_members":           libMembers(phobosLib),
         "hello_max_rss":                parseMaxRss(helloTime),
         "phobos_max_rss":               parseMaxRss(phobosTime),
         "vibed_max_rss":                parseMaxRss(vibedTime),
@@ -135,6 +140,25 @@ private long helloSize(string dmd, string workload, string tmp, string tag)
         throw new Exception("compiling hello executable failed:\n" ~ r.output);
     strip(exe);
     return getSize(exe);
+}
+
+// Compile the workload with -lib and return the archive's path
+private string buildLib(string dmd, string[] dflags, string workload, string tmp, string tag)
+{
+    auto lib = buildPath(tmp, tag ~ ".a");
+    auto r = execute([dmd, "-lib"] ~ dflags ~ [workload, "-of=" ~ lib]);
+    if (r.status != 0)
+        throw new Exception("compiling with -lib failed:\n" ~ r.output);
+    return lib;
+}
+
+// Number of members in archive `lib`
+private long libMembers(string lib)
+{
+    auto t = execute(["ar", "t", lib]);
+    if (t.status != 0)
+        throw new Exception("ar t failed:\n" ~ t.output);
+    return t.output.count('\n');
 }
 
 private void strip(string path)
