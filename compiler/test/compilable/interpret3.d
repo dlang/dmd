@@ -8123,3 +8123,17 @@ bool testSArrayTupleB()
     return true;
 }
 static assert(testSArrayTupleB());
+
+/************************************************/
+// https://github.com/dlang/dmd/issues/23909
+
+enum E23909 : int* { none = null }
+
+bool test23909()
+{
+    int[4] a;
+    E23909 p = cast(E23909) a.ptr;
+    *p = 1;
+    return a[0] == 1;
+}
+static assert(test23909());
