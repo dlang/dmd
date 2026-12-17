@@ -1361,6 +1361,10 @@ private
         }
         do
         {
+            // sem_post and sigsuspend change errno, which the interrupted code may still need
+            const savedErrno = errno;
+            scope (exit) errno = savedErrno;
+
             void op(void* sp) nothrow
             {
                 int cancel_state = thread_cancelDisable();
