@@ -8,6 +8,24 @@ import core.math : fabs;
 import core.simd;
 
 /****************************************************/
+// -O -betterC http://github.com/dlang/dmd/issues/24643
+
+extern (C) float f24643(int v) { return cast(ulong)v - v; }
+
+void test24643()
+{
+    assert(f24643(5) == 0.0);
+
+    static double toD(ulong u) { return u; }
+    assert(toD(0x8000_0000_0000_0000) == 0x1p63);
+
+    static real toR(ulong u) { return u; }
+    assert(toR(0x1234_5678_9abc_def0) == 0x1.23456789abcdef0p60L);
+}
+
+
+
+/****************************************************/
 // https://github.com/dlang/dmd/issues/24111
 
 long f_24111(ulong a, long b) { return (a & 0xFFFF_FFFF) + (b <= 0); }
@@ -1021,6 +1039,7 @@ void test24351l()
 
 void main()
 {
+    test24643();
     test24111();
     test24112();
     test24113();
