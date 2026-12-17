@@ -92,7 +92,6 @@ int test24344(void)
 /***************************************************/
 // https://github.com/dlang/dmd/issues/24352
 
-#if 0
 struct S_24352 { int a : 3; } s_24352;
 
 int inc_24352(void) { return s_24352.a++; }
@@ -101,10 +100,9 @@ int test24352(void)
 {
     s_24352.a = 3;
     assert(inc_24352() == 3);
+    assert(s_24352.a == -4);
     return 0;
 }
-
-#endif
 
 /***************************************************/
 
@@ -117,6 +115,6 @@ int main(void)
     test24336();
     test24337();
     test24344();
-  //test24352();
+    test24352();
     return 0;
 }
