@@ -3341,6 +3341,7 @@ void longcmp(ref CGstate cg,ref CodeBuilder cdb, elem* e, bool jcond, FL fltarg,
     OPu16_d
     OPd_u32
     OPu32_d
+    OPu64_d
     OPd_f
     OPf_d
     OPd_ld
@@ -3536,8 +3537,19 @@ void cdcnvt(ref CGstate cg, ref CodeBuilder cdb, elem* e, ref regm_t pretregs)
                 goto L1;
 
             case OPu64_d:
+                if (I64 && config.fpxmmregs)
+                {
+                    xmmu64_dForI64(cg,cdb,e,pretregs);
+                    return;
+                }
+                if (I32 && config.fpxmmregs)
+                {
+                    xmmu64_dForI32(cg,cdb,e,pretregs);
+                    return;
+                }
                 if (pretregs & mST0)
                 {
+if (pretregs) assert(0);
                     regm_t retregsx = I64 ? mAX : mAX|mDX;
                     codelem(cg,cdb,e.E1,retregsx,false);
                     callclib(cg,cdb,e,CLIB.u64_ldbl,pretregs,0);
