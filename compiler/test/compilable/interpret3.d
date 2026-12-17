@@ -8258,3 +8258,30 @@ bool testAARead()
     return true;
 }
 static assert(testAARead());
+
+/************************************************/
+// AA literals where no code is generated
+
+enum int[string] aaLit = ["a": 1, "b": 2];
+
+static assert(aaLit["b"] == 2);
+static assert(!__traits(compiles, { enum z = aaLit["z"]; }));
+
+template AALit(int v) { enum AALit = v; }
+static assert(AALit!(aaLit["b"]) == 2);
+
+enum AAMembers : int[string] { first = ["x": 1], second = ["y": 2] }
+static assert(AAMembers.first["x"] == 1 && AAMembers.second["y"] == 2);
+
+// Lowered where code is generated
+int aaLitAtRuntime(string k) { return aaLit[k]; }
+static assert(!__traits(compiles, (string k) @nogc => aaLit[k]));
+
+struct SystemPostblit { int x; this(this) @system {} }
+@safe void aaLiteralTraitsCompiles()
+{
+    static assert(!__traits(compiles, [1: SystemPostblit(1), 2: SystemPostblit(2)]));
+}
+
+// Static data is built at compile time, without calling the postblit at run time
+@safe immutable aaStaticSystemPostblit = [1: SystemPostblit(1), 2: SystemPostblit(2)];
