@@ -1338,7 +1338,7 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
                         {
                             /* Limit the range of the key to the specified range
                              */
-                            v.range = new IntRange(fs.key.range.imin, fs.key.range.imax - SignExtendedNumber(1));
+                            v.range = new IntRange(fs.key.range.imin, fs.key.range.imax);
                         }
                     }
                 }
