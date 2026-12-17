@@ -4901,6 +4901,18 @@ public:
         {
             fd = soe.var.isFuncDeclaration();
             assert(fd && soe.offset == 0);
+            auto tf = fd.type.isTypeFunction();
+            // a C pointer may have unspecified parameters, only check the number of arguments
+            const mismatch = fd.isCsymbol()
+                ? tf.parameterList.varargs == VarArg.none && tf.parameterList.length != (e.arguments ? e.arguments.length : 0)
+                : tf.covariant(e.e1.type) == Covariant.distinct;
+            if (mismatch)
+            {
+                eSink.error(e.loc, "cannot call `%s` of type `%s` through a pointer to `%s` at compile time",
+                    fd.toErrMsg(), tf.toErrMsg(), e.e1.type.toErrMsg());
+                result = CTFEExp.cantexp;
+                return;
+            }
         }
         else if (auto de = ecall.isDelegateExp())
         {

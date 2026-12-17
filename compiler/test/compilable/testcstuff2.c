@@ -782,3 +782,10 @@ extern struct S24438 x24438;
 
 typedef void V24603;
 int f24603(V24603);
+
+/***************************************************/
+// https://github.com/dlang/dmd/issues/23947
+
+int add23947(int a, int b) { return a + b; }
+int test23947(void) { int (*fp)() = add23947; return fp(1, 2); }
+_Static_assert(test23947() == 3, "");
