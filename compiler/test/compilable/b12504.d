@@ -34,11 +34,28 @@ void main()
     {
         immutable int[0xFFFF + 1] sta;
         static foreach (ushort i; 0 .. sta.length) {}
-        static foreach (ushort i, x; sta) {}
     }
     {
         immutable int[0x7FFF + 1] sta;
         static foreach (short i; 0 .. sta.length) {}
-        static foreach (short i, x; sta) {}
     }
 }
+
+// https://github.com/dlang/dmd/issues/24102
+int count(I, size_t length)()
+{
+    int[length] sta;
+    int n;
+    foreach (I i, ref x; sta)
+        assert(&x == &sta[n++] && i == n - 1);
+    foreach_reverse (I i, ref x; sta)
+        assert(&x == &sta[--n] && i == n);
+    assert(n == 0);
+    foreach (I i, x; sta[0 .. length])
+        n++;
+    return n;
+}
+
+static assert(count!(ubyte, 256) == 256);
+static assert(count!(const byte, 128) == 128);
+static assert(count!(uint, 0) == 0);
