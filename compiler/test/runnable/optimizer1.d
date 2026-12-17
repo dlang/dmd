@@ -849,8 +849,6 @@ real f_24347()
 /****************************************************/
 // https://github.com/dlang/dmd/issues/24348
 
-static if (0)
-{
 version (D_SIMD)
 {
     float4 f_24348(float4 v) { return cast(float4)(cast(float4)(0 >= v) > v); }
@@ -870,7 +868,6 @@ version (D_SIMD)
 version (D_SIMD)
 {
     int4 f_24350(int4 v) { return 1 ^ (v <= v); }
-}
 }
 
 /****************************************************/
