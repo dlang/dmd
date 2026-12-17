@@ -581,6 +581,10 @@ bool isSafePointerCast(Type srcPointee, Type destPointee)
     if (srcPointee.constConv(destPointee))
         return true;
 
+    // It's OK to cast to immutable
+    if (srcPointee.immutableOf() == destPointee)
+        return true;
+
     // It's ok to cast from/to shared because CTFE is single threaded anyways
     if (srcPointee.unSharedOf() == destPointee.unSharedOf())
         return true;
