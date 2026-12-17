@@ -1130,7 +1130,7 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
                         if (tab.isTypeDArray())
                         {
                             // check if overflow is possible
-                            const maxLen = intRangeFromType(tindex).imax.value + 1;
+                            const maxLen = intRangeFromType(tindex).imax.value + !(*fs.parameters)[0].isReference();
                             if (auto ale = fs.aggr.isArrayLiteralExp())
                                 err = ale.length > maxLen;
                             else if (auto se = fs.aggr.isSliceExp())
@@ -1174,7 +1174,9 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
                 if (dim == 2)
                 {
                     Parameter p = (*fs.parameters)[0];
-                    fs.key = new VarDeclaration(loc, p.type.mutableOf(), Identifier.generateId("__key"), null);
+                    // The key must be able to hold the length, which may not fit in `p.type`
+                    auto tkey = p.isReference() ? p.type.mutableOf() : Type.tsize_t;
+                    fs.key = new VarDeclaration(loc, tkey, Identifier.generateId("__key"), null);
                     fs.key.storage_class |= STC.temp | STC.foreach_;
                     if (fs.key.isReference())
                         fs.key.storage_class |= STC.nodtor;
@@ -1192,8 +1194,9 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
                     {
                         IntRange dimrange = getIntRange(ta.dim);
                         // https://issues.dlang.org/show_bug.cgi?id=12504
-                        dimrange.imax = SignExtendedNumber(dimrange.imax.value-1);
-                        if (!intRangeFromType(fs.key.type).contains(dimrange))
+                        if (!p.isReference() && dimrange.imax.value)
+                            dimrange.imax = SignExtendedNumber(dimrange.imax.value-1);
+                        if (!intRangeFromType(p.type).contains(dimrange))
                         {
                             eSink.error(fs.loc, "index type `%s` cannot cover index range 0..%llu",
                                      p.type.toErrMsg(), ta.dim.toInteger());
@@ -1324,7 +1327,10 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
                     }
                     else
                     {
-                        auto ei = new ExpInitializer(loc, new IdentifierExp(loc, fs.key.ident));
+                        Expression ekey = new IdentifierExp(loc, fs.key.ident);
+                        if (p.type.ty != fs.key.type.ty)
+                            ekey = new CastExp(loc, ekey, p.type);
+                        auto ei = new ExpInitializer(loc, ekey);
                         auto v = new VarDeclaration(loc, p.type, p.ident, ei);
                         v.storage_class |= STC.foreach_ | (p.storageClass & STC.ref_);
                         fs._body = new CompoundStatement(loc, new ExpStatement(loc, v), fs._body);
