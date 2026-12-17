@@ -6026,18 +6026,28 @@ void resolve(Type mt, Loc loc, Scope* sc, out Expression pe, out Type pt, out Ds
     {
         RootObject o = mt.obj;
 
-        // if already resolved just set pe/pt/ps and return.
-        if (o)
+        if (o is mt)
+        {
+            eSink.error(loc, "circular `mixin` type definition");
+            return returnError();
+        }
+
+        // if already resolved just set pe/ps and return.
+        if (o && !o.isType())
         {
             pe = o.isExpression();
-            pt = o.isType();
             ps = o.isDsymbol();
             return;
         }
 
-        o = mt.compileTypeMixin(loc, sc);
+        if (!o)
+        {
+            mt.obj = mt; // detect circular references
+            o = mt.compileTypeMixin(loc, sc);
+        }
         if (auto t = o.isType())
         {
+            mt.obj = t; // parse only once, so circular references inside `t` are detected
             resolve(t, loc, sc, pe, pt, ps, intypeid);
             if (pt)
                 pt = pt.addMod(mt.mod);
