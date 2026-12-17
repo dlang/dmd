@@ -1302,7 +1302,8 @@ private elem* elmin(elem* e, Goal goal)
         /* Replace e1 - (v * c) with e1 + (v * -c)
          */
         if (e2.Eoper == OPmul &&
-            e2.E2.Eoper == OPconst)
+            e2.E2.Eoper == OPconst &&
+            !tyvector(e2.Ety))  // the negated vector constant won't be folded
         {
             e.Eoper = OPadd;
             e2.E2 = el_una(OPneg, e2.E2.Ety, e2.E2);
