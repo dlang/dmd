@@ -2664,6 +2664,95 @@ public:
         }
     }
 
+    /* Returns: for each key, whether a later key compares equal to it,
+     * or null if there are no duplicates.
+     */
+    extern (D) private static bool[] findOverriddenKeys(Loc loc, Expressions* keys)
+    {
+        import dmd.root.hash : calcHash;
+
+        const n = keys.length;
+        if (n < 2)
+            return null;
+
+        bool[] overridden;
+        void mark(size_t i)
+        {
+            if (!overridden)
+                overridden = new bool[n];
+            overridden[i] = true;
+        }
+
+        // String and integer keys can be hashed instead of compared pairwise.
+        auto se0 = (*keys)[0].isStringExp();
+        bool hashable = true;
+        foreach (ekey; *keys)
+        {
+            auto se = ekey.isStringExp();
+            if (se0 ? !se || se.sz != se0.sz : !ekey.isIntegerExp())
+            {
+                hashable = false;
+                break;
+            }
+        }
+
+        if (!hashable)
+        {
+            foreach (i; 0 .. n - 1)
+            {
+                foreach (j; i + 1 .. n)
+                {
+                    if (ctfeEqual(loc, EXP.equal, (*keys)[i], (*keys)[j]))
+                    {
+                        mark(i);
+                        break;
+                    }
+                }
+            }
+            return overridden;
+        }
+
+        size_t hashOf(Expression e)
+        {
+            if (se0)
+                return calcHash(e.isStringExp().peekData());
+            const v = e.toInteger();
+            return calcHash((cast(const(ubyte)*) &v)[0 .. v.sizeof]);
+        }
+
+        bool equals(Expression e1, Expression e2)
+        {
+            return se0 ? e1.isStringExp().peekData() == e2.isStringExp().peekData()
+                       : e1.toInteger() == e2.toInteger();
+        }
+
+        // Open addressing set of key indices + 1, at most half full.
+        size_t size = 4;
+        while (size < 2 * n)
+            size *= 2;
+        auto table = cast(size_t*) Mem.xcalloc_noscan(size, size_t.sizeof);
+        scope (exit) Mem.xfree(table);
+
+        foreach_reverse (i, ekey; *keys)
+        {
+            for (size_t h = hashOf(ekey) & (size - 1);; h = (h + 1) & (size - 1))
+            {
+                if (!table[h])
+                {
+                    table[h] = i + 1;
+                    break;
+                }
+                if (equals((*keys)[table[h] - 1], ekey))
+                {
+                    mark(i);
+                    break;
+                }
+            }
+        }
+
+        return overridden;
+    }
+
     override void visit(AssocArrayLiteralExp e)
     {
         debug (LOG)
@@ -2711,26 +2800,23 @@ public:
             return;
         }
 
-        /* Remove duplicate keys
+        /* Remove duplicate keys, the last one wins
          */
-        for (size_t i = 1; i < keysx.length; i++)
+        if (auto overridden = findOverriddenKeys(e.loc, keysx))
         {
-            auto ekey = (*keysx)[i - 1];
-            for (size_t j = i; j < keysx.length; j++)
+            auto newKeys = new Expressions();
+            auto newValues = new Expressions();
+            newKeys.reserve(keysx.length);
+            newValues.reserve(keysx.length);
+            foreach (i, ekey; *keysx)
             {
-                auto ekey2 = (*keysx)[j];
-                if (!ctfeEqual(e.loc, EXP.equal, ekey, ekey2))
+                if (overridden[i])
                     continue;
-
-                // Remove ekey
-                keysx = copyArrayOnWrite(keysx, e.keys);
-                valuesx = copyArrayOnWrite(valuesx, e.values);
-                keysx.remove(i - 1);
-                valuesx.remove(i - 1);
-
-                i -= 1; // redo the i'th iteration
-                break;
+                newKeys.push(ekey);
+                newValues.push((*valuesx)[i]);
             }
+            keysx = newKeys;
+            valuesx = newValues;
         }
 
         if (keysx !is e.keys ||

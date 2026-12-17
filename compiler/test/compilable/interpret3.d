@@ -8202,3 +8202,28 @@ bool testConstPointerEquality()
     return true;
 }
 static assert(testConstPointerEquality());
+
+/************************************************/
+// Duplicate keys in AA literals: the last one wins
+
+struct SDupKey { int x; }
+
+bool testAADupKeys()
+{
+    static K[] keysOf(K, V)(V[K] aa) { K[] r; foreach (k, v; aa) r ~= k; return r; }
+
+    auto s = ["a": 1, "b": 2, "a": 3, "c": 4, "b": 5];
+    assert(s.length == 3 && s["a"] == 3 && s["b"] == 5);
+    assert(keysOf(s) == ["a", "c", "b"]);
+
+    auto i = [1: 1, 2: 2, 1: 3, 3: 4, 2: 5];
+    assert(i.length == 3 && i[1] == 3 && i[2] == 5);
+    assert(keysOf(i) == [1, 3, 2]);
+
+    auto st = [SDupKey(1): 1, SDupKey(2): 2, SDupKey(1): 3];
+    assert(st.length == 2 && st[SDupKey(1)] == 3);
+    assert(keysOf(st) == [SDupKey(2), SDupKey(1)]);
+
+    return true;
+}
+static assert(testAADupKeys());
