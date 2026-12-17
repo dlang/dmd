@@ -326,3 +326,56 @@ static assert (__traits(getCppNamespaces, GNTT.foo) == Seq!(`inst`,/*`decl`,*/ `
 int[1] arr;
 // test that index assignment parses as an expression, not a type
 enum _ = __traits(compiles, arr[0] = 0);
+
+/******************************************/
+// https://github.com/dlang/dmd/issues/21005
+
+template Type21005()
+{
+    struct Type21005() {}
+}
+
+alias Partial21005 = Type21005!();
+static assert(__traits(isSame, __traits(parent, Partial21005!()), Partial21005));
+static assert(__traits(isSame, __traits(parent, Partial21005), traits));
+
+struct Single21005() {}
+static assert(__traits(isSame, __traits(parent, Single21005!()), traits));
+
+template Alias21005(T)
+{
+    struct Impl {}
+    alias Alias21005 = Impl;
+}
+static assert(__traits(isSame, __traits(parent, Alias21005!int), traits));
+
+template Fn21005()
+{
+    void Fn21005()() {}
+}
+alias FnPartial21005 = Fn21005!();
+static assert(__traits(isSame, __traits(parent, FnPartial21005), traits));
+
+struct Outer21005
+{
+    struct Inner() {}
+}
+static assert(__traits(isSame, __traits(parent, Outer21005.Inner!()), Outer21005));
+
+template NonEpon21005()
+{
+    struct Inner {}
+}
+static assert(__traits(isSame, __traits(parent, NonEpon21005!().Inner), NonEpon21005!()));
+static assert(__traits(isSame, __traits(parent, NonEpon21005!()), traits));
+
+class OuterClass21005
+{
+    template Type()
+    {
+        class Type() {}
+    }
+}
+alias NestedPartial21005 = OuterClass21005.Type!();
+static assert(__traits(isSame, __traits(parent, NestedPartial21005!()), NestedPartial21005));
+static assert(__traits(isSame, __traits(parent, NestedPartial21005), OuterClass21005));
