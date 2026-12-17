@@ -6173,13 +6173,13 @@ beg:
               if (
                 MARS ? (
                 cost(e2) > cost(e1) &&
-                !(tyvector(e1.Ety) && op == OPgt)
+                !(tyvector(e1.Ety) && swaprel(op) != op) // vector compares support only some directions
                 /* Swap only if order of evaluation can be proved
                  * to not matter, as we must evaluate Left-to-Right
                  */
                 && e1.canHappenAfter(e2)
                  )
-                 : cost(e2) > cost(e1) && !(tyvector(e1.Ety) && op == OPgt)
+                 : cost(e2) > cost(e1) && !(tyvector(e1.Ety) && swaprel(op) != op)
                  )
               {
                     e.E1 = e2;
