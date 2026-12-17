@@ -9540,7 +9540,7 @@ Expression getMaxMinValue(EnumDeclaration ed, Loc loc, Identifier id)
         return errorReturn();
     if (!ed.members)
     {
-        eSink.error(loc, "%s `%s` is opaque and has no `.%s`", ed.kind, ed.toPrettyChars, id.toErrMsg(), id.toErrMsg());
+        eSink.error(loc, "%s `%s` is opaque and has no `.%s`", ed.kind, ed.toPrettyChars, id.toErrMsg());
         return errorReturn();
     }
     if (ed.members.length == 0)

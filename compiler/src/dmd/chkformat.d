@@ -78,8 +78,7 @@ bool isFormatSafe(scope const char[] format)
  * 6. non-pointer arguments to `s` specifier
  * 7. non-standard formats
  * 8. undefined behavior per C99
- *
- * Per the C Standard, extra arguments are ignored.
+ * 9. arguments that no format specifier uses (C ignores them, so they are likely a mistake)
  *
  * No attempt is made to fix the arguments or the format string.
  *
@@ -368,6 +367,8 @@ bool checkPrintfFormat(Loc loc, scope const char[] format, scope Expression[] ar
                 assert(0);
         }
     }
+    if (!isVa_list && n < args.length)
+        eSink.deprecation(args[n].loc, "argument `%s` is not used by the format string", args[n].toErrMsg());
     return false;
 }
 
