@@ -1126,27 +1126,34 @@ void alignOffset(int seg,targ_size_t datasize)
  * Return symbol for it.
  */
 
-enum ROMAX = 32;
 struct Readonly
 {
     Symbol* sym;
     size_t length;
-    ubyte[ROMAX] p;
+    ubyte[32] p;
 }
 
-enum RMAX = 16;
+struct ReadonlyTable
+{
+    Readonly[16] readonly;
+    size_t length;
+    size_t i;
+
+    void reset() nothrow
+    {
+        length = i = 0;
+    }
+}
+
 private __gshared
 {
-    Readonly[RMAX] readonly;
-    size_t readonly_length;
-    size_t readonly_i;
+    ReadonlyTable readonlyTable;
 }
 
 @trusted public
 void out_reset()
 {
-    readonly_length = 0;
-    readonly_i = 0;
+    readonlyTable.reset();
 }
 
 @trusted public
@@ -1156,11 +1163,13 @@ Symbol* out_readonly_sym(tym_t ty, void[] data)
     {
         printf("out_readonly_sym(ty = x%x)\n", ty);
         foreach (i; 0 .. data.length)
-            printf(" [%d] = %02x\n", i, (cast(ubyte*)data.ptr)[i]);
+            printf(" [%d] = %02x\n", cast(uint)i, (cast(ubyte*)data.ptr)[i]);
     }
 
+    auto rot = &readonlyTable;
+
     // Look for previous symbol we can reuse
-    foreach (r; readonly[0 .. readonly_length])
+    foreach (r; rot.readonly[0 .. rot.length])
     {
         if (r.length == data.length && memcmp(data.ptr, r.p.ptr, data.length) == 0)
             return r.sym;
@@ -1188,20 +1197,21 @@ Symbol* out_readonly_sym(tym_t ty, void[] data)
         //printf("s.Sseg = %d:x%x\n", s.Sseg, s.Soffset);
     }
 
-    if (data.length <= ROMAX)
-    {   Readonly* r;
-
-        if (readonly_length < RMAX)
+    if (data.length <= Readonly.p.length)
+    {
+        // Point r at next entry in circular buffer
+        Readonly* r;
+        if (rot.length < rot.readonly.length)
         {
-            r = &readonly[readonly_length];
-            readonly_length++;
+            r = &rot.readonly[rot.length++];
         }
         else
-        {   r = &readonly[readonly_i];
-            readonly_i++;
-            if (readonly_i >= RMAX)
-                readonly_i = 0;
+        {
+            if (rot.i >= rot.readonly.length)
+                rot.i = 0;
+            r = &rot.readonly[rot.i++];
         }
+
         r.length = data.length;
         r.sym = s;
         memcpy(r.p.ptr, data.ptr, data.length);
