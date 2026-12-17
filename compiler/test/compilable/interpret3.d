@@ -8137,3 +8137,13 @@ bool test23909()
     return a[0] == 1;
 }
 static assert(test23909());
+
+/************************************************/
+// https://github.com/dlang/dmd/issues/18024
+
+int[1][1] test18024()
+{
+    int[1][1] c;
+    return c;
+}
+bool[][] a18024 = test18024();
