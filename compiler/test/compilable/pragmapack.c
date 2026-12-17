@@ -51,7 +51,7 @@ struct S2
 #pragma pack(pop)
 #pragma pack(show)
 
-_Static_assert(sizeof(struct S2) == 8, "2");
+_Static_assert(sizeof(struct S2) == 2, "2");
 
 #pragma pack(push, 8)
 #pragma pack(show)
@@ -63,7 +63,7 @@ struct S3
 #pragma pack(pop)
 #pragma pack(show)
 
-_Static_assert(sizeof(struct S3) == 8, "3");
+_Static_assert(sizeof(struct S3) == 4, "3");
 
 #pragma pack()
 #pragma pack(show)
@@ -92,3 +92,19 @@ _Static_assert(sizeof(struct S3) == 8, "3");
 #pragma pack(show)
 
 int x;
+
+// https://github.com/dlang/dmd/issues/23948
+#pragma pack(push, 8)
+struct A { unsigned char a, b, c; };
+struct B
+{
+    struct A version;
+    int subsystem;
+    union { void* window; unsigned char dummy[64]; } info;
+};
+#pragma pack(pop)
+
+_Static_assert(_Alignof(struct A) == 1, "4");
+_Static_assert(__builtin_offsetof(struct B, subsystem) == 4, "5");
+_Static_assert(__builtin_offsetof(struct B, info) == 8, "6");
+_Static_assert(sizeof(struct B) == 72, "7");

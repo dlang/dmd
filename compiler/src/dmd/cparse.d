@@ -4217,6 +4217,8 @@ final class CParser(AST) : Parser!AST
                     (*decls)[0] = d;
                     d = new AST.AlignDeclaration(d.loc, tagSpecifier.packalign, decls);
                 }
+                // `packed` only applies to the members, they determine the struct alignment
+                tagSpecifier.packalign.setUnknown();
             }
         }
         else if (!tag)
@@ -4224,7 +4226,7 @@ final class CParser(AST) : Parser!AST
 
         // many ways and places to declare alignment
         if (tagSpecifier.packalign.isUnknown() && !this.packalign.isUnknown())
-            tagSpecifier.packalign.set(this.packalign.get());
+            tagSpecifier.packalign = this.packalign;
 
         /* Need semantic information to determine if this is a declaration,
          * redeclaration, or reference to existing declaration.

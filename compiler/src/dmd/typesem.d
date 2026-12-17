@@ -5072,8 +5072,7 @@ Expression getProperty(Type t, Scope* scope_, Loc loc, Identifier ident, int fla
         {
             const explicitAlignment = mt.alignment();
             const naturalAlignment = mt.alignsize();
-            const actualAlignment = (explicitAlignment.isDefault() ? naturalAlignment : explicitAlignment.get());
-            return new IntegerExp(loc, actualAlignment, Type.tsize_t);
+            return new IntegerExp(loc, explicitAlignment.actualAlignment(naturalAlignment), Type.tsize_t);
         }
         else if (ident == Id._init)
         {

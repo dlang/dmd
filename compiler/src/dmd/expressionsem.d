@@ -16491,8 +16491,7 @@ Expression dotIdSemanticProp(DotIdExp exp, Scope* sc, bool gag)
         // For `x.alignof` get the alignment of the variable, not the alignment of its type
         const explicitAlignment = alignVar.alignment;
         const naturalAlignment = exp.e1.type.alignsize();
-        const actualAlignment = explicitAlignment.isDefault() ? naturalAlignment : explicitAlignment.get();
-        Expression e = new IntegerExp(exp.loc, actualAlignment, Type.tsize_t);
+        Expression e = new IntegerExp(exp.loc, explicitAlignment.actualAlignment(naturalAlignment), Type.tsize_t);
         return e;
     }
     else if ((exp.ident == Id.max || exp.ident == Id.min) && exp.e1.isBitField())

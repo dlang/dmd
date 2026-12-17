@@ -85,17 +85,19 @@ fail_compilation/imports/imp18127a.c(68):        `imp18127a.S_aligned` alignment
 fail_compilation/imports/imp18127b.c(68):        C structs with the same name from different imports are merged
 fail_compilation/imports/imp18127b.c(73): Error: struct `S_pack_1` already exists with an incompatible definition.
 fail_compilation/imports/imp18127a.c(73):        previously declared here
-fail_compilation/imports/imp18127b.c(73):        `imp18127b.S_pack_1` has different alignment or packing
-fail_compilation/imports/imp18127b.c(73):        `imp18127b.S_pack_1` alignment: default
-fail_compilation/imports/imp18127a.c(73):        `imp18127a.S_pack_1` alignment: 1
-fail_compilation/imports/imp18127b.c(73):        `imp18127b.S_pack_1` packed: false
-fail_compilation/imports/imp18127a.c(73):        `imp18127a.S_pack_1` packed: true
+fail_compilation/imports/imp18127b.c(74):        Field 0 differs in alignment or packing
+fail_compilation/imports/imp18127b.c(74):        `imp18127b.S_pack_1.x` alignment: default
+fail_compilation/imports/imp18127a.c(74):        `imp18127a.S_pack_1.x` alignment: 1
+fail_compilation/imports/imp18127b.c(74):        `imp18127b.S_pack_1.x` packed: false
+fail_compilation/imports/imp18127a.c(74):        `imp18127a.S_pack_1.x` packed: true
 fail_compilation/imports/imp18127b.c(73):        C structs with the same name from different imports are merged
 fail_compilation/imports/imp18127b.c(77): Error: struct `S_pack_2` already exists with an incompatible definition.
 fail_compilation/imports/imp18127a.c(79):        previously declared here
 fail_compilation/imports/imp18127b.c(77):        `imp18127b.S_pack_2` has different alignment or packing
 fail_compilation/imports/imp18127b.c(77):        `imp18127b.S_pack_2` alignment: default
 fail_compilation/imports/imp18127a.c(79):        `imp18127a.S_pack_2` alignment: 1
+fail_compilation/imports/imp18127b.c(77):        `imp18127b.S_pack_2` packed: false
+fail_compilation/imports/imp18127a.c(79):        `imp18127a.S_pack_2` packed: true
 fail_compilation/imports/imp18127b.c(77):        C structs with the same name from different imports are merged
 ---
 */
