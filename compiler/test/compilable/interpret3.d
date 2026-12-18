@@ -8162,3 +8162,27 @@ static assert(paint19574!uint(F19574.one) == 0x3F80_0000);
 static assert(paint19574!F19574(0x3F80_0000) == F19574.one);
 static assert(paint19574!float(cast(dchar) 0x3F80_0000) == 1.0f);
 static assert(paint19574!dchar(1.0f) == 0x3F80_0000);
+
+/************************************************/
+// Pointers built from integers compare by value in AAs, arrays and structs
+
+struct SConstPtr { int* p; }
+
+bool testConstPointerEquality()
+{
+    int[int*] aa;
+    aa[cast(int*) 8] = 1;
+    assert(cast(int*) 8 in aa);
+
+    assert([cast(int*) 8: 1, cast(int*) 8: 2].length == 1);
+    assert([cast(int*) 0: 1, null: 2].length == 1);
+
+    int*[] a = [cast(int*) 8], b = [cast(int*) 8];
+    assert(a == b);
+    assert(SConstPtr(cast(int*) 8) == SConstPtr(cast(int*) 8));
+
+    int x, y;
+    assert([&x: 1, &y: 2, &x: 3].length == 2);
+    return true;
+}
+static assert(testConstPointerEquality());
