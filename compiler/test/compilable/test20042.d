@@ -8,7 +8,7 @@ mixin template mix(alias fun)
     }
 }
 
-void main()
+void test1()
 {
     mixin mix!((int n) {
         alias self = __traits(parent, {});
@@ -23,7 +23,7 @@ void main()
 alias even = function bool(int n) { return n == 0 || odd(n - 1); };
 alias odd = function bool(int n) { return n != 0 && even(n - 1); };
 
-void test()
+void test2()
 {
     mixin mix!even;
     foo(1);
