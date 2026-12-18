@@ -41,6 +41,7 @@ import dmd.mtype;
 import dmd.nspace;
 import dmd.optimize;
 import dmd.parse;
+import dmd.root.array;
 import dmd.root.complex;
 import dmd.root.ctfloat;
 import dmd.common.outbuffer;
@@ -74,6 +75,7 @@ struct HdrGenState
 
     bool declstring; // set while declaring alias for string,wstring or dstring
     EnumDeclaration inEnumDecl;
+    Array!FuncLiteralDeclaration funcLiterals; /// function literals currently being printed
 }
 
 enum TEST_EMIT_ALL = 0;
@@ -1906,6 +1908,14 @@ private final class DsymbolPrettyPrintVisitor : Visitor
             buf.put("__error");
             return;
         }
+        if (hgs.funcLiterals.contains(f)) // recursive lambda
+        {
+            buf.put(f.ident.toString());
+            return;
+        }
+        hgs.funcLiterals.push(f);
+        scope (exit) hgs.funcLiterals.pop();
+
         if (f.tok != TOK.reserved && !hgs.errorMsg)
         {
             buf.put(f.kind());
