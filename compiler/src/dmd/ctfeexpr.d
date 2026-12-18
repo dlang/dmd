@@ -581,8 +581,8 @@ bool isSafePointerCast(Type srcPointee, Type destPointee)
     if (srcPointee.constConv(destPointee))
         return true;
 
-    // It's ok to cast from/to shared because CTFE is single threaded anyways
-    if (srcPointee.unSharedOf() == destPointee.unSharedOf())
+    // It's OK if only the qualifiers differ, writing to const data is still an error
+    if (srcPointee.immutableOf() == destPointee.immutableOf())
         return true;
 
     // It's OK if function pointers differ only in safe/pure/nothrow
