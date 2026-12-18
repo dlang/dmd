@@ -2453,7 +2453,7 @@ MATCH matchArg(TemplateParameter tp, Loc instLoc, Scope* sc, Objects* tiargs, si
         else
         {
             // Get default argument instead
-            oarg = tp.defaultArg(instLoc, sc);
+            oarg = tp.defaultArg(instLoc, sc, (*parameters)[0 .. i]);
             if (!oarg)
             {
                 assert(i < dedtypes.length);
@@ -3997,7 +3997,7 @@ L1:
     return MATCH.nomatch;
 }
 
-private RootObject defaultArg(TemplateParameter tp, Loc instLoc, Scope* sc)
+private RootObject defaultArg(TemplateParameter tp, Loc instLoc, Scope* sc, TemplateParameter[] previous)
 {
     if (tp.isTemplateTupleParameter())
         return null;
@@ -4030,7 +4030,11 @@ private RootObject defaultArg(TemplateParameter tp, Loc instLoc, Scope* sc)
             }
         }
         else if (auto ea = isExpression(tap.defaultAlias))
-            da = ea.syntaxCopy(); // may depend on previous parameters
+        {
+            // not a lambda, a copy would be a different symbol with the same mangling
+            if (!ea.isFuncExp() && ea.reliesOnTemplateParameters(previous))
+                da = ea.syntaxCopy();
+        }
 
         RootObject o = aliasParameterSemantic(tap.loc, sc, da, null); // use the parameter loc
         return o;
@@ -4608,7 +4612,7 @@ private MATCHpair deduceFunctionTemplateMatch(TemplateDeclaration td, TemplateIn
                         }
                         else
                         {
-                            oded = tparam.defaultArg(instLoc, paramscope);
+                            oded = tparam.defaultArg(instLoc, paramscope, (*td.parameters)[0 .. i]);
                             if (oded)
                                 (*dedargs)[i] = td.declareParameter(paramscope, tparam, oded);
                         }
@@ -5025,7 +5029,7 @@ Lmatch:
         }
         else
         {
-            oded = tparam.defaultArg(instLoc, paramscope);
+            oded = tparam.defaultArg(instLoc, paramscope, (*td.parameters)[0 .. i]);
             if (!oded)
             {
                 // if tuple parameter and

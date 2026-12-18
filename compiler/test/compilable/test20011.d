@@ -1,3 +1,9 @@
+/*
+TEST_OUTPUT:
+---
+Lambda instance
+---
+*/
 // https://github.com/dlang/dmd/issues/20011
 
 template Value(T = int, T* ptr = (T*).init)
@@ -35,3 +41,12 @@ template Typed(T, alias T var)
 static assert(is(Typed!(int, i).Type == int));
 static assert(is(Typed!(double, d).Type == double));
 static assert(!__traits(compiles, Typed!(int, d)));
+
+// a lambda default isn't copied, which would make a second instance with the same mangling
+template Lambda(alias pred = (a, b) => a == b)
+{
+    pragma(msg, "Lambda instance");
+    bool Lambda(T)(T a, T b) { return pred(a, b); }
+}
+
+bool lambda() { return Lambda(1, 2) || Lambda("a", "b"); }
