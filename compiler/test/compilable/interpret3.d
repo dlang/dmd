@@ -8162,3 +8162,19 @@ static assert(paint19574!uint(F19574.one) == 0x3F80_0000);
 static assert(paint19574!F19574(0x3F80_0000) == F19574.one);
 static assert(paint19574!float(cast(dchar) 0x3F80_0000) == 1.0f);
 static assert(paint19574!dchar(1.0f) == 0x3F80_0000);
+
+/************************************************/
+// https://github.com/dlang/dmd/issues/20338
+
+struct S20338 { int x; }
+enum E20338 { a = S20338(1), b = S20338(2) }
+
+bool test20338()
+{
+    E20338 e = void;
+    e = E20338.b;
+    E20338[2] arr = void;
+    arr[0] = E20338.a;
+    return e == E20338.b && arr[0].x == 1;
+}
+static assert(test20338());
