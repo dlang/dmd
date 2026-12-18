@@ -5553,7 +5553,7 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
                 {
                     incompatError();
                     eSink.errorSupplemental(a_field.loc, "Field %u differs in name", cast(uint)i);
-                    eSink.errorSupplemental(a_field.loc, "(anonymous)", a_field.ident.toChars());
+                    eSink.errorSupplemental(a_field.loc, "(anonymous)");
                     eSink.errorSupplemental(b_field.loc, "%s", b_field.ident.toChars());
                     return false;
                 }

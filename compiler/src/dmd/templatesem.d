@@ -4584,7 +4584,7 @@ private MATCHpair deduceFunctionTemplateMatch(TemplateDeclaration td, TemplateIn
                                     matchTiargs = m2; // pick worst match
                                 if (!rootObjectsEqual((*dedtypes)[i], oded))
                                     eSink.error(td.loc, "%s `%s` specialization not allowed for deduced parameter `%s`",
-                                        td.kind, td.toPrettyChars, td.kind, td.toPrettyChars, tparam.ident.toErrMsg());
+                                        td.kind, td.toPrettyChars, tparam.ident.toErrMsg());
                             }
                             else
                             {

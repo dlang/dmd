@@ -4968,7 +4968,7 @@ struct DFAConsequence
                 printf("@%p=`%s`", this.var.var, this.var.var.toChars);
         }
 
-        printf("\n", this.var);
+        printf("\n");
     }
 }
 
