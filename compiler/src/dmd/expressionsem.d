@@ -15610,6 +15610,12 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         if (f0 || f1 || f2)
             return setError();
 
+        // a lambda's type can still be inferred from the context
+        const valid1 = exp.e1.isFuncExp() || exp.e1.hasValidType();
+        const valid2 = exp.e2.isFuncExp() || exp.e2.hasValidType();
+        if (!valid1 || !valid2)
+            return setError();
+
         Type t1 = exp.e1.type;
         Type t2 = exp.e2.type;
 

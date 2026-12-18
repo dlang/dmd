@@ -1437,7 +1437,7 @@ private extern(C++) final class Semantic3Visitor : Visitor
             {
                 eSink.error(funcdecl.loc, "%s `%s` cannot return type `%s` because its linkage is `extern(C++)`", funcdecl.kind, funcdecl.toErrMsg(), f.next.toErrMsg());
                 if (f.next.isTypeDArray())
-                    eSink.errorSupplemental(funcdecl.loc, "slices are specific to D and do not have a counterpart representation in C++", f.next.toChars());
+                    eSink.errorSupplemental(funcdecl.loc, "slices are specific to D and do not have a counterpart representation in C++");
                 funcdecl.errors = true;
             }
             foreach (i, param; f.parameterList)

@@ -8149,6 +8149,21 @@ int[1][1] test18024()
 bool[][] a18024 = test18024();
 
 /************************************************/
+// https://github.com/dlang/dmd/issues/19574
+
+enum E19574 : uint { one = 0x3F80_0000 }
+enum F19574 : float { one = 1.0f }
+
+U paint19574(U, T)(T value) { return *cast(U*) &value; }
+
+static assert(paint19574!float(E19574.one) == 1.0f);
+static assert(paint19574!E19574(1.0f) == E19574.one);
+static assert(paint19574!uint(F19574.one) == 0x3F80_0000);
+static assert(paint19574!F19574(0x3F80_0000) == F19574.one);
+static assert(paint19574!float(cast(dchar) 0x3F80_0000) == 1.0f);
+static assert(paint19574!dchar(1.0f) == 0x3F80_0000);
+
+/************************************************/
 // https://github.com/dlang/dmd/issues/20338
 
 struct S20338 { int x; }

@@ -57,6 +57,7 @@ fail_compilation/chkformat.d(119):        `int*` may be formatted with `"%p"`
 fail_compilation/chkformat.d(122): Deprecation: argument `p` of type `const(int)*` does not match format specification
 fail_compilation/chkformat.d(122):        `"%n"` requires `int*`
 fail_compilation/chkformat.d(122):        `const(int)*` may be formatted with `"%p"`
+fail_compilation/chkformat.d(123): Deprecation: argument `2` is not used by the format string
 fail_compilation/chkformat.d(201): Deprecation: argument `0L` of type `long` does not match format specification
 fail_compilation/chkformat.d(201):        `"%d"` requires `int*`
 fail_compilation/chkformat.d(202): Deprecation: more format specifiers than 1 arguments
@@ -152,6 +153,7 @@ void test19() { int u; printf("%ls\n", &u); }
 //void test20() { int u; char[] s; sprintf(&s[0], "%d\n", &u); }
 //void test21() { int u; fprintf(null, "%d\n", &u); }
 void test22() { int i; const(int)* p = &i; printf("%n", p); }
+void test23() { printf("%d\n", 1, 2); } // https://github.com/dlang/dmd/issues/24623
 
 #line 200
 

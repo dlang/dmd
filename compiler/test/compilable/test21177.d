@@ -37,7 +37,7 @@ void main()
     {
         #line 100
         printf("%m this is a string in errno");
-        printf("%s %m", "str".ptr, 2);
+        printf("%s %m", "str".ptr);
         printf("%m %a", 2.);
         printf("%m %m %s");
         printf("%m");
