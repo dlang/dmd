@@ -24,9 +24,9 @@ fail_compilation/named_arguments_error.d(47):        argument `1` goes past end 
 fail_compilation/named_arguments_error.d(50):        Candidate is: `tempfun(T, U)(T t, U u)`
 fail_compilation/named_arguments_error.d(59): Error: no named argument `a` allowed for basic type
 fail_compilation/named_arguments_error.d(60): Error: no named argument `bar` allowed for basic type
+fail_compilation/named_arguments_error.d(67): Error: cannot implicitly convert expression `new S24630(0, 2)` of type `S24630*` to `int`
 ---
 */
-
 
 
 void f(int x, int y, int z);
@@ -58,4 +58,11 @@ void test22980()
     alias T = int;
     auto x = T(a: 3);
     auto y = int(bar: 2);
+}
+
+// https://github.com/dlang/dmd/issues/24630
+struct S24630 { int x, y; }
+void test24630()
+{
+    int i = new S24630(y: 2);
 }
