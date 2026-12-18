@@ -8162,3 +8162,34 @@ static assert(paint19574!uint(F19574.one) == 0x3F80_0000);
 static assert(paint19574!F19574(0x3F80_0000) == F19574.one);
 static assert(paint19574!float(cast(dchar) 0x3F80_0000) == 1.0f);
 static assert(paint19574!dchar(1.0f) == 0x3F80_0000);
+
+/************************************************/
+// Indexing an AA where no code is generated
+
+enum int[string] aaRead = ["a": 1, "b": 2];
+
+int incRef(ref int x) { return ++x; }
+
+static assert(aaRead["b"] == 2);
+static assert({ int* p = &aaRead["a"]; return *p; }() == 1);
+static assert(incRef(aaRead["b"]) == 3);
+static assert(__traits(compiles, aaRead["a"]));
+static assert(!__traits(compiles, { enum z = aaRead["z"]; }));
+
+template AARead(int v) { enum AARead = v; }
+static assert(AARead!(aaRead["b"]) == 2);
+
+enum AAMembers : int[string] { first = ["x": 1], second = ["y": 2] }
+static assert(AAMembers.first["x"] == 1 && AAMembers.second["y"] == 2);
+
+int aaReadAtRuntime(string k) { return aaRead[k] + *&aaRead["a"]; }
+
+struct SystemPostblit { int x; this(this) @system {} }
+@safe void aaLiteralTraitsCompiles()
+{
+    static assert(!__traits(compiles, [1: SystemPostblit(1), 2: SystemPostblit(2)]));
+}
+static assert(!__traits(compiles, () @nogc => aaRead["a"]));
+
+// Static data is built at compile time, without calling the postblit at run time
+@safe immutable aaStaticSystemPostblit = [1: SystemPostblit(1), 2: SystemPostblit(2)];

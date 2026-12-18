@@ -898,7 +898,7 @@ private extern(C++) final class StaticAAVisitor : SemanticTimeTransitiveVisitor
     override void visit(AssocArrayLiteralExp aaExp)
     {
         if (!aaExp.lowering)
-            expressionSemantic(aaExp, sc);
+            lowerAALiteral(aaExp, sc);
         assert(aaExp.lowering);
         if (!aaExp.loweringCtfe)
         {

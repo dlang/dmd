@@ -5428,7 +5428,12 @@ public:
 
         if (e.e1.type.toBasetype().ty == Taarray)
         {
-            assert(false, "indexing AA should have been lowered in semantic analysis");
+            // Only left unlowered where no code is generated.
+            auto p = interpret_aaGetRvalueX(pue, istate, e.e1, e.e2);
+            if (exceptionOrCant(p))
+                return;
+            result = interpret(pue, p.isAddrExp().e1, istate, goal);
+            return;
         }
 
         Expression agg;
