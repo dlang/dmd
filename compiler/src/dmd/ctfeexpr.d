@@ -1937,6 +1937,7 @@ void showCtfeExpr(Expression e, int level = 0)
 UnionExp voidInitLiteral(Type t, VarDeclaration var)
 {
     UnionExp ue;
+    t = t.toBasetype();
     if (auto tsa = t.isTypeSArray())
     {
         Expression elem = voidInitLiteral(tsa.next, var).copy();
