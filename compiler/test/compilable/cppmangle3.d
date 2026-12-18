@@ -43,6 +43,29 @@ alias Alias(T) = T;
 
 static assert(is(Alias!(__traits(parent, Foo.bar)) == Foo));
 
+// https://github.com/dlang/dmd/issues/20454
+extern(C++)
+{
+    struct S20454(T)
+    {
+        enum E { A }
+        struct Inner { struct Deep {} }
+    }
+
+    void enum20454(T)(S20454!int.E = S20454!int.E.A) {}
+    void deep20454(T)(S20454!int.Inner.Deep) {}
+}
+version (CppMangle_MSVC)
+{
+    static assert(enum20454!int.mangleof == "??$enum20454@H@@YAXW4E@?$S20454@H@@@Z");
+    static assert(deep20454!int.mangleof == "??$deep20454@H@@YAXUDeep@Inner@?$S20454@H@@@Z");
+}
+else
+{
+    static assert(enum20454!int.mangleof == "_Z9enum20454IiEvN6S20454IiE1EE");
+    static assert(deep20454!int.mangleof == "_Z9deep20454IiEvN6S20454IiE5Inner4DeepE");
+}
+
 extern(C++, "std"):
 debug = def;
 version = def;
