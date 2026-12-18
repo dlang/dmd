@@ -2634,7 +2634,11 @@ private MATCH matchArg(TemplateParameter tp, Scope* sc, RootObject oarg, size_t 
         }
 
         //printf("\tvalType: %s, ty = %d\n", tvp.valType.toChars(), tvp.valType.ty);
-        vt = tvp.valType.typeSemantic(tvp.loc, sc);
+        // copy, so a type depending on previous parameters isn't resolved in the declaration
+        vt = tvp.valType;
+        if (vt.reliesOnTemplateParameters((*parameters)[0 .. i]))
+            vt = vt.syntaxCopy();
+        vt = vt.typeSemantic(tvp.loc, sc);
         //printf("ei: %s, ei.type: %s\n", ei.toChars(), ei.type.toChars());
         //printf("vt = %s\n", vt.toChars());
 
@@ -2714,6 +2718,14 @@ private MATCH matchArg(TemplateParameter tp, Scope* sc, RootObject oarg, size_t 
             else if (auto se = ea.isScopeExp())
                 sa = se.sds;
         }
+        Type specType = tap.specType;
+        if (specType)
+        {
+            // copy, so a type depending on previous parameters isn't resolved in the declaration
+            if (specType.reliesOnTemplateParameters((*parameters)[0 .. i]))
+                specType = specType.syntaxCopy();
+            specType = specType.typeSemantic(tap.loc, sc);
+        }
         if (sa)
         {
             if ((cast(Dsymbol)sa).isAggregateDeclaration())
@@ -2722,13 +2734,12 @@ private MATCH matchArg(TemplateParameter tp, Scope* sc, RootObject oarg, size_t 
             /* specType means the alias must be a declaration with a type
              * that matches specType.
              */
-            if (tap.specType)
+            if (specType)
             {
-                tap.specType = typeSemantic(tap.specType, tap.loc, sc);
                 Declaration d = (cast(Dsymbol)sa).isDeclaration();
                 if (!d)
                     return matchArgNoMatch();
-                if (!d.type.equals(tap.specType))
+                if (!d.type.equals(specType))
                     return matchArgNoMatch();
             }
         }
@@ -2737,9 +2748,9 @@ private MATCH matchArg(TemplateParameter tp, Scope* sc, RootObject oarg, size_t 
             sa = oarg;
             if (ea)
             {
-                if (tap.specType)
+                if (specType)
                 {
-                    if (!ea.type.equals(tap.specType))
+                    if (!ea.type.equals(specType))
                         return matchArgNoMatch();
                 }
             }
@@ -4018,6 +4029,8 @@ private RootObject defaultArg(TemplateParameter tp, Loc instLoc, Scope* sc)
             default:
             }
         }
+        else if (auto ea = isExpression(tap.defaultAlias))
+            da = ea.syntaxCopy(); // may depend on previous parameters
 
         RootObject o = aliasParameterSemantic(tap.loc, sc, da, null); // use the parameter loc
         return o;
@@ -5276,6 +5289,8 @@ private RootObject declareParameter(TemplateDeclaration td, Scope* sc, TemplateP
         Initializer _init = new ExpInitializer(td.loc, ea);
         TemplateValueParameter tvp = tp.isTemplateValueParameter();
         Type t = tvp ? tvp.valType : null;
+        if (t && !t.deco) // may depend on previous parameters
+            t = t.syntaxCopy();
         v = new VarDeclaration(td.loc, t, tp.ident, _init);
         v.storage_class = STC.manifest | STC.templateparameter;
         d = v;
