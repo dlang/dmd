@@ -6727,6 +6727,8 @@ private Expression scrubReturnValue(Loc loc, Expression e)
     else if (auto ale = e.isArrayLiteralExp())
     {
         ale.ownedByCtfe = OwnedBy.code;
+        if (ale.basis)
+            ale.basis = scrubReturnValue(loc, ale.basis);
         if (auto ex = scrubArray(ale.elements))
             return ex;
     }
