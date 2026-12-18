@@ -1020,6 +1020,16 @@ void test24351l()
 }
 }
 
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24653
+
+void f24653(double x, double y) { return !(x + y); }
+
+void test24653()
+{
+    assert(!f24653(double.nan, 1));
+}
+
 /**************************************************/
 
 void main()
@@ -1088,4 +1098,5 @@ void main()
     //assert(test24354() == 0);
     //test24351j();
     //test24351l();
+    test24653();
 }

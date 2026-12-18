@@ -2426,7 +2426,7 @@ void outswitab(block* b)
 @trusted
 int jmpopcode(elem* e)
 {
-    //printf("jmpopcode()\n"); elem_print(e);
+    printf("jmpopcode()\n"); elem_print(e);
     tym_t tym;
     int zero,i,jp;
     OPER op;
@@ -2471,6 +2471,7 @@ int jmpopcode(elem* e)
          tymx == TYcdouble || tymx == TYcfloat ||
          (tyxmmreg(tymx) && config.fpxmmregs && e.Ecount != e.Ecomsub) ||
          op == OPind ||
+         OTop(op) || OTconv(op) || // http://github.com/dlang/dmd/issues/24653
          (OTcall(op) && (regmask(tymx, tybasic(e.E1.Eoper)) & (mST0 | XMMREGS))));
 
     if (!needsNanCheck)
