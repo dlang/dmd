@@ -3712,23 +3712,13 @@ Lagain:
 
         if (t1n.ty == Tclass && t2n.ty == Tclass)
         {
-            ClassDeclaration cd1 = t1n.isClassHandle();
-            ClassDeclaration cd2 = t2n.isClassHandle();
-            int offset;
-            if (cd1.isBaseOf(cd2, &offset))
-            {
-                if (offset)
-                    e2 = e2.castTo(sc, t);
-                return Lret(t);
-            }
-
-            if (cd2.isBaseOf(cd1, &offset))
-            {
-                if (offset)
-                    e1 = e1.castTo(sc, t2);
-                return Lret(t2);
-            }
-
+            // a mutable `Base*` would allow storing a `Base` in a `Derived`
+            t1 = t1n.addMod(MODFlags.const_).pointerTo();
+            t2 = t2n.addMod(MODFlags.const_).pointerTo();
+            if (t1.implicitConvTo(t2))
+                return convert(e1, t2);
+            if (t2.implicitConvTo(t1))
+                return convert(e2, t1);
             return null;
         }
 
