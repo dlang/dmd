@@ -5262,6 +5262,7 @@ private elem* el32_64(elem* e, Goal goal)
 @trusted
 private elem* elu64_d(elem* e, Goal goal)
 {
+    //printf("elu64_d()\n"); elem_print(e);
     tym_t ty;
     elem** pu;
     if (e.Eoper == OPu64_d)
@@ -5289,7 +5290,8 @@ private elem* elu64_d(elem* e, Goal goal)
         return e;
 
     elem* u = *pu;
-    if (config.fpxmmregs && I64 && (ty == TYfloat || ty == TYdouble))
+    // see xmmu64_d for custom code generated
+    if (!config.fpxmmregs && (ty == TYfloat || ty == TYdouble))
     {
         /* Rewrite for SIMD as:
          *    u >= 0 ? OPs64_d(u) : OPs64_d((u >> 1) | (u & 1)) * 2
@@ -5322,7 +5324,7 @@ private elem* elu64_d(elem* e, Goal goal)
         el_free(e);
         return optelem(r, Goal.value);
     }
-    if (config.inline8087)
+    if (config.inline8087 && ty == TYreal) //!config.fpxmmregs)
     {
         /* Rewrite for x87 as:
          *  u < 0 ? OPs64_d(u) : OPs64_d(u) + 0x1p+64
