@@ -5243,6 +5243,50 @@ private void lowerCastExp(CastExp cex, Scope* sc)
 }
 
 /**
+ * `castTo` distributes a class cast through the leaves of composite expressions
+ * (comma, conditional, array/associative-array literal, tuple) without running
+ * semantic on the resulting casts, so each leaf needs its `_d_cast` lowering
+ * applied here.
+ *
+ * Params:
+ *  e = the expression returned by `castTo`
+ *  sc = the current scope
+ */
+private void lowerCastExp(Expression e, Scope* sc)
+{
+    e = lastComma(e);
+    if (auto ce = e.isCondExp())
+    {
+        lowerCastExp(ce.e1, sc);
+        lowerCastExp(ce.e2, sc);
+    }
+    else if (auto ale = e.isArrayLiteralExp())
+    {
+        if (ale.basis)
+            lowerCastExp(ale.basis, sc);
+        if (ale.elements)
+            foreach (el; *ale.elements)
+                if (el)
+                    lowerCastExp(el, sc);
+    }
+    else if (auto aae = e.isAssocArrayLiteralExp())
+    {
+        foreach (k; *aae.keys)
+            lowerCastExp(k, sc);
+        foreach (v; *aae.values)
+            lowerCastExp(v, sc);
+    }
+    else if (auto te = e.isTupleExp())
+    {
+        if (te.exps)
+            foreach (el; *te.exps)
+                lowerCastExp(el, sc);
+    }
+    else if (auto cex = e.isCastExp())
+        lowerCastExp(cex, sc);
+}
+
+/**
  * Visitor to check if a type is suitable for comparison using `memcmp`.
  * Currently used when lowering `EqualExp`.
  */
@@ -8786,10 +8830,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             {
                 exp.type = tf.next;
                 auto casted_exp = exp.castTo(sc, t);
-                if (auto cex = lastComma(casted_exp).isCastExp())
-                {
-                    lowerCastExp(cex, sc);
-                }
+                lowerCastExp(casted_exp, sc);
                 result = Expression.combine(argprefix, casted_exp);
                 return;
             }
@@ -11262,10 +11303,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             }
         }
 
-        if (auto cex = lastComma(ex).isCastExp())
-        {
-            lowerCastExp(cex, sc);
-        }
+        lowerCastExp(ex, sc);
 
         result = ex;
     }
