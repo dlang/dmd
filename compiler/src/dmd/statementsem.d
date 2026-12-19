@@ -2785,7 +2785,8 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
 
             // Extract side-effect part
             rs.exp = Expression.extractLast(rs.exp, e0);
-            if (rs.exp.isCallExp())
+            // not moved to the caller if converted, e.g. via alias this
+            if (rs.exp.isCallExp() && (!tbret || tbret.equivalent(rs.exp.type.toBasetype())))
                 rs.exp = valueNoDtor(rs.exp);
 
             /* Void-return function can have void / noreturn typed expression
