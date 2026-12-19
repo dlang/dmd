@@ -197,6 +197,9 @@ private final class CppMangleVisitor : Visitor
     OutBuffer* buf;             /// append the mangling to buf[]
     Loc loc;                    /// location for use in error messages
     bool errors;                /// failed to mangle properly
+    /// For `S!(args).member`: the parsed `S!(args)` and its resolved instance,
+    /// whose type arguments are written from `args` as they may be template parameters
+    TemplateInstance parsedTi, resolvedTi;
 
     /**
      * Constructor
@@ -480,6 +483,9 @@ private final class CppMangleVisitor : Visitor
         {
             Type t = isType(o);
             assert(t);
+            if (ti is resolvedTi && arg < parsedTi.tiargs.length)
+                if (auto pt = isType((*parsedTi.tiargs)[arg]))
+                    t = pt;
             t.accept(this);
         }
         else if (TemplateValueParameter tv = tp.isTemplateValueParameter())
@@ -2021,7 +2027,27 @@ extern(C++):
         assert(t.tempinst !is null);
         // `S!(args).member`, `context.res` is the type of the member
         if (t.idents.length)
+        {
+            auto prevParsed = parsedTi;
+            auto prevResolved = resolvedTi;
+            scope (exit)
+            {
+                parsedTi = prevParsed;
+                resolvedTi = prevResolved;
+            }
+            parsedTi = t.tempinst;
+            resolvedTi = null;
+            for (Dsymbol s = this.context.res.asType().toDsymbol(null); s; s = s.parent)
+            {
+                auto ti = s.isTemplateInstance();
+                if (ti && ti.name == t.tempinst.name)
+                {
+                    resolvedTi = ti;
+                    break;
+                }
+            }
             return this.context.res.visitObject(this);
+        }
         t.tempinst.accept(this);
     }
 
