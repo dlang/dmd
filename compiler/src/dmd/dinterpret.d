@@ -135,50 +135,10 @@ public Expression ctfeInterpret(Expression e)
     return result;
 }
 
-/* Run CTFE on the expression, but allow the expression to be a TypeExp
- *  or a tuple containing a TypeExp. (This is required by pragma(msg)).
- */
-public Expression ctfeInterpretForPragmaMsg(Expression e)
+shared static this()
 {
-    if (e.op == EXP.error || e.op == EXP.type)
-        return e;
-
-    // It's also OK for it to be a function declaration (happens only with
-    // __traits(getOverloads))
-    if (auto ve = e.isVarExp())
-        if (ve.var.isFuncDeclaration())
-        {
-            return e;
-        }
-
-    auto tup = e.isTupleExp();
-    if (!tup)
-        return e.ctfeInterpret();
-
-    // Tuples need to be treated separately, since they are
-    // allowed to contain a TypeExp in this case.
-
-    Expressions* expsx = null;
-    foreach (i, g; *tup.exps)
-    {
-        auto h = ctfeInterpretForPragmaMsg(g);
-        if (h != g)
-        {
-            if (!expsx)
-            {
-                expsx = tup.exps.copy();
-            }
-            (*expsx)[i] = h;
-        }
-    }
-    if (expsx)
-    {
-        auto te = new TupleExp(e.loc, expsx);
-        expandTuples(te.exps);
-        te.type = new TypeTuple(te.exps);
-        return te;
-    }
-    return e;
+    import dmd.ctfe : ctfeInterpreter;
+    ctfeInterpreter = (Expression e) => ctfeInterpret(e);
 }
 
 /*************************************

@@ -19,7 +19,7 @@ import core.stdc.string;
 import dmd.astenums;
 import dmd.arraytypes;
 import dmd.attrib;
-import dmd.dinterpret;
+import dmd.ctfe;
 import dmd.dscope;
 import dmd.dsymbol;
 import dmd.dsymbolsem : include;

@@ -16,13 +16,13 @@ module dmd.importc;
 import core.stdc.stdio;
 
 import dmd.astenums;
+import dmd.ctfe : ctfeInterpret;
 import dmd.dcast;
 import dmd.denum;
 import dmd.declaration;
 import dmd.dscope;
 import dmd.dsymbol;
 import dmd.dsymbolsem;
-import dmd.dinterpret : ctfeInterpret;
 import dmd.errorsink;
 import dmd.expression;
 import dmd.expressionsem;

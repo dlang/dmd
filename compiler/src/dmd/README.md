@@ -152,7 +152,8 @@ Note that these groups have no strict meaning, the category assignments are a bi
 
 | File                                                                          | Purpose                                                                             |
 |-------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [dinterpret.d](https://github.com/dlang/dmd/blob/master/compiler/src/dmd/dinterpret.d) | CTFE entry point                                                                    |
+| [ctfe.d](https://github.com/dlang/dmd/blob/master/compiler/src/dmd/ctfe.d)             | CTFE entry point                                                                    |
+| [dinterpret.d](https://github.com/dlang/dmd/blob/master/compiler/src/dmd/dinterpret.d) | The CTFE interpreter                                                                |
 | [ctfeexpr.d](https://github.com/dlang/dmd/blob/master/compiler/src/dmd/ctfeexpr.d)     | CTFE for expressions involving pointers, slices, array concatenation etc.           |
 | [builtin.d](https://github.com/dlang/dmd/blob/master/compiler/src/dmd/builtin.d)       | Allow CTFE of certain external functions (`core.math`, `std.math` and `core.bitop`) |
 
