@@ -4902,10 +4902,11 @@ public:
             fd = soe.var.isFuncDeclaration();
             assert(fd && soe.offset == 0);
             auto tf = fd.type.isTypeFunction();
+            const cov = tf.covariant(e.e1.type);
             // a C pointer may have unspecified parameters, only check the number of arguments
-            const mismatch = fd.isCsymbol()
+            const mismatch = cov != Covariant.yes && (!isSafePointerCast(tf.next, e.e1.type.nextOf()) || (fd.isCsymbol()
                 ? tf.parameterList.varargs == VarArg.none && tf.parameterList.length != (e.arguments ? e.arguments.length : 0)
-                : tf.covariant(e.e1.type) == Covariant.distinct;
+                : cov == Covariant.distinct));
             if (mismatch)
             {
                 eSink.error(e.loc, "cannot call `%s` of type `%s` through a pointer to `%s` at compile time",
