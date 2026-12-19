@@ -10915,7 +10915,7 @@ private extern(C++) class FinalizeSizeVisitor : Visitor
         // Round struct size up to next alignsize boundary.
         // This will ensure that arrays of structs will get their internals
         // aligned properly.
-        const alignTo = (sd.alignment.isDefault() || sd.alignment.isPack()) ? sd.alignsize : sd.alignment.get();
+        const alignTo = sd.alignment.actualAlignment(sd.alignsize);
         sd.structsize = (sd.structsize + alignTo - 1) & ~(alignTo - 1);
 
         sd.sizeok = Sizeok.done;

@@ -89,3 +89,8 @@ struct S11 { __declspec(align(8)) int x; };
 #pragma pack()
 _Static_assert(sizeof(struct S11) == 4, "sizeof S11");
 _Static_assert(_Alignof(struct S11) == 2, "alignof S11");
+
+// packed + aligned(8) on member: packed applies to the members, not the struct (matches GCC/clang)
+struct __attribute__((packed)) S12 { char c; int x __attribute__((aligned(8))); };
+_Static_assert(sizeof(struct S12) == 16, "sizeof S12");
+_Static_assert(_Alignof(struct S12) == 8, "alignof S12");
