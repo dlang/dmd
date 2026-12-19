@@ -623,6 +623,10 @@ public:
     // Formerly FUNCFLAGS
     uint32_t flags;
     d_bool requiresClosure;               // this function needs a closure
+    d_bool hasDeprecatedNogcSync;         // explicitly @nogc function uses deprecated synchronized
+    d_bool hasPendingNogcSync;            // depends on unresolved @nogc callee(s) for synchronized check
+    d_bool nogcInferred;                  // @nogc was inferred rather than explicitly specified
+    void* nogcSyncCallers;                // deferred callers awaiting deprecated synchronized propagation
 
     bool purityInprocess() const;
     bool purityInprocess(bool v);
