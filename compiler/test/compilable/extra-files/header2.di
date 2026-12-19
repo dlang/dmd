@@ -178,6 +178,6 @@ class CC
 		();
 	}
 }
-private struct Export
+public struct Export
 {
 }
