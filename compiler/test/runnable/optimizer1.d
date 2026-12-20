@@ -596,7 +596,10 @@ version (D_AVX2)
 
     void test24335c()
     {
-        long4 r = f_24335c([1, 2, 3, 4], 0, 0, 0, 0, 0, 0, 0, 0);
+        // Force an indirect load of the stack argument.
+        long4 v = [1, 2, 3, 4];
+        long4* p = &v;
+        long4 r = f_24335c(*p, 0, 0, 0, 0, 0, 0, 0, 0);
         assert(r[2] == 3);
     }
 
