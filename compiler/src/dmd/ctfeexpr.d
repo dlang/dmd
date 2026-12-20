@@ -177,6 +177,15 @@ UnionExp copyLiteralImpl(Expression e)
         r.ownedByCtfe = OwnedBy.ctfe;
         return ue;
     }
+    if (auto ve = e.isVectorExp())
+    {
+        emplaceExp!(VectorExp)(&ue, e.loc, copyLiteralImpl(ve.e1).copy(), ve.to);
+        auto r = ue.exp().isVectorExp();
+        r.type = e.type;
+        r.dim = ve.dim;
+        r.ownedByCtfe = OwnedBy.ctfe;
+        return ue;
+    }
     if (auto aae = e.isAssocArrayLiteralExp())
     {
         emplaceExp!(AssocArrayLiteralExp)(&ue, aae.loc, copyLiteralArray(aae.keys), copyLiteralArray(aae.values));
@@ -246,7 +255,6 @@ UnionExp copyLiteralImpl(Expression e)
     case EXP.float64:
     case EXP.complex80:
     case EXP.void_:
-    case EXP.vector:
     case EXP.typeid_:
         // Simple value types
         // Keep e1 for DelegateExp and DotVarExp
@@ -483,7 +491,7 @@ ArrayLiteralExp createBlockDuplicatedArrayLiteral(UnionExp* pue, Loc loc, Type t
 
     // Buzilla 15681
     const tb = elem.type.toBasetype();
-    const mustCopy = tb.ty == Tstruct || tb.ty == Tsarray;
+    const mustCopy = tb.ty == Tstruct || tb.ty == Tsarray || tb.ty == Tvector;
 
     auto elements = new Expressions(dim);
     foreach (i, ref el; *elements)
@@ -1662,7 +1670,7 @@ Expression changeArrayLiteralLength(UnionExp* pue, Loc loc, TypeArray arrayType,
                 (*elements)[i] = ae[indxlo + i];
             }
         }
-        if (elemType.ty == Tstruct || elemType.ty == Tsarray)
+        if (elemType.ty == Tstruct || elemType.ty == Tsarray || elemType.ty == Tvector)
         {
             /* If it is an aggregate literal representing a value type,
              * we need to create a unique copy for each element

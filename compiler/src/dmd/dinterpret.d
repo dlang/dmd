@@ -568,7 +568,7 @@ private Expression interpretFunction(UnionExp* pue, FuncDeclaration fd, InterSta
             /* Struct literals are passed by value, but we don't need to
              * copy them if they are passed as const
              */
-            if ((earg.op == EXP.structLiteral || ta.ty == Tsarray) && !(fparam.storageClass & (STC.const_ | STC.immutable_)))
+            if ((earg.op == EXP.structLiteral || ta.ty == Tsarray || ta.ty == Tvector) && !(fparam.storageClass & (STC.const_ | STC.immutable_)))
                 earg = copyLiteral(earg).copy();
         }
         if (auto tee = earg.isThrownExceptionExp())
@@ -1554,7 +1554,7 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         }
 
         TypeFunction tf = cast(TypeFunction)istate.fd.type;
-        if (ex && !tf.isRef && (ex.type.toBasetype().ty == Tstruct || ex.type.toBasetype().ty == Tsarray))
+        if (ex && !tf.isRef && (ex.type.toBasetype().ty == Tstruct || ex.type.toBasetype().ty == Tsarray || ex.type.toBasetype().ty == Tvector))
             ex = copyLiteral(ex).copy();
 
         Statement target = istate.gotoTarget;
@@ -2592,7 +2592,7 @@ public:
 
         Type tb = e.type.toBasetype();
         Type tn = tb.nextOf().toBasetype();
-        bool wantCopy = (tn.ty == Tsarray || tn.ty == Tstruct);
+        bool wantCopy = (tn.ty == Tsarray || tn.ty == Tstruct || tn.ty == Tvector);
 
         auto basis = interpretRegion(e.basis, istate);
         if (exceptionOrCant(basis))
@@ -4059,7 +4059,7 @@ public:
             // Static arrays are value types: assigning one must deep-copy the
             // payload, otherwise both variables alias the same literal and
             // mutating one is visible through the other.
-            if (wantCopy || t1b.ty == Tsarray)
+            if (wantCopy || t1b.ty == Tsarray || t1b.ty == Tvector)
                 newval = copyLiteral(newval).copy();
 
             if (t1b.ty == Tsarray && e.op == EXP.construct && e.e2.isLvalue())
@@ -4340,7 +4340,7 @@ public:
                 foreach (j, newelem; *newelems)
                 {
                     newelem = paintTypeOntoLiteral(elemtype, newelem);
-                    if (elemtype.toBasetype().ty == Tsarray)
+                    if (elemtype.toBasetype().ty == Tsarray || elemtype.toBasetype().ty == Tvector)
                         newelem = copyLiteral(newelem).copy();
                     if (needsPostblit)
                     {
@@ -4386,7 +4386,7 @@ public:
                         }
                         else if (refCopy)
                         {
-                            (*w)[k] = newval;
+                            (*w)[k] = newval.op == EXP.vector ? copyLiteral(newval).copy() : newval;
                         }
                         else if (!needsPostblit && !needsDtor)
                         {
