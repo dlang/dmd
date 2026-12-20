@@ -100,4 +100,12 @@ version (D_SIMD)
     // https://github.com/dlang/dmd/issues/24666
     static immutable float4 z24666 = x21823 + x21823;
     static assert((){ int4 v = V1 + 1; v.array[0] = 5; return v[0]; }() == 5);
+
+    // https://github.com/dlang/dmd/issues/24685
+    static assert((){ int4 a = 1; int4 b = a; b[0] = 5; return a[0]; }() == 1);
+    static assert((){ int4 a = 1; ((int4 v) { v[0] = 5; })(a); return a[0]; }() == 1);
+    static assert((){ int4 a = 1; int4[] x = [a, a]; x[0][0] = 5; return x[1][0]; }() == 1);
+    static assert((){ int4 a = 1; int4[2] x = a, y; y[] = x[]; x[0][0] = 5; return x[1][0] + y[0][0]; }() == 2);
+    static assert((){ auto x = new int4[2]; x[0][0] = 5; x.length = 4; x[2][0] = 6; return x[1][0] + x[3][0]; }() == 0);
+    static assert((){ int4 a = 1; int4 b = (){ try { return a; } finally { a[0] = 5; } }(); return b[0]; }() == 1);
 }
