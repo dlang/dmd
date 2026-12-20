@@ -11980,6 +11980,11 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                     return setError();
 
                 exp.type = taa.next;
+                if (auto e = foldAALiteralIndex(exp, sc))
+                {
+                    result = e;
+                    return;
+                }
                 if (!exp.modifiable)
                 {
                     result = lowerAAIndexRead(exp, sc);
@@ -19975,6 +19980,36 @@ void markArrayExpModifiable(ArrayExp ae)
     ae.modifiable = true;
     for (auto ae1 = ae.e1.isArrayExp(); ae1; ae1 = ae1.e1.isArrayExp())
         ae1.modifiable = true;
+}
+
+/***************************************
+* Fold reading an AA literal with a constant key, like reading an array literal.
+* The value is made an element of an array literal, which stays an lvalue.
+* Keys with their own equality are left to the runtime, as `Index` doesn't use it.
+*
+* Params:
+*       ie = the IndexExp on an AA
+*       sc = context
+* Returns:
+*       the folded expression, or null if it can't be folded
+*/
+private Expression foldAALiteralIndex(IndexExp ie, Scope* sc)
+{
+    auto ale = ie.e1.isAssocArrayLiteralExp();
+    if (!ale || ie.modifiable)
+        return null;
+    Type tk = ale.type.toBasetype().isTypeAArray().index.toBasetype();
+    if (tk.isStaticOrDynamicArray())
+        tk = tk.nextOf().toBasetype();
+    if (!tk.isScalar())
+        return null;
+
+    import dmd.constfold : Index;
+    Expression v = Index(ie.type, ale, ie.e2.optimize(WANTvalue), false).copy();
+    if (CTFEExp.isCantExp(v))
+        return null;
+    Expression e = new IndexExp(ie.loc, new ArrayLiteralExp(ie.loc, null, v), IntegerExp.literal!0);
+    return e.expressionSemantic(sc);
 }
 
 /***************************************
