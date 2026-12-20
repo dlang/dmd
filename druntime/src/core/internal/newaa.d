@@ -257,6 +257,7 @@ private:
     immutable uint valsz;    // only for binary compatibility
     immutable uint valoff;   // only for binary compatibility
     Flags flags;             // only for binary compatibility
+    uint invalidations;      // bumped by anything freeing or moving buckets
     size_t delegate(scope ref const K) nothrow pure @nogc @safe hashFn;
 
     enum Flags : ubyte
@@ -294,6 +295,21 @@ private:
                 return i;
             i = (i + j) & mask;
         }
+    }
+
+    // lookup a key, or else find the bucket to insert it into, growing if needed
+    pragma(inline, false)
+    Bucket* findSlotLookupOrInsert(K2)(size_t hash, scope ref const K2 key, out size_t pi) pure @safe nothrow
+    {
+        if (auto p = findSlotLookup(hash, key))
+            return p;
+        pi = findSlotInsert(hash);
+        if (!buckets[pi].deleted && (used + 1) * GROW_DEN > dim * GROW_NUM)
+        {
+            grow();
+            pi = findSlotInsert(hash);
+        }
+        return null;
     }
 
     // lookup a key
@@ -339,6 +355,7 @@ private:
         firstUsed = 0;
         used -= deleted;
         deleted = 0;
+        ++invalidations;
         // must not free obuckets, because it might still be iterated over
     }
 
@@ -348,6 +365,7 @@ private:
         buckets[firstUsed .. $] = Bucket.init;
         deleted = used = 0;
         firstUsed = cast(uint) dim;
+        ++invalidations;
     }
 
     size_t calcHash(K2)(ref K2 key) const nothrow pure @nogc @safe
@@ -540,11 +558,35 @@ V* _aaGetX(K, V, K2, V2)(auto ref scope V[K] a, auto ref K2 key, out bool found,
     }
 
     // allocate entry and update search cache (if not throwing in _newEntry)
-    ref p = aa.buckets[pi];
     static if (is(V2 == _noV2))
+    {
+        ref p = aa.buckets[pi];
         p.entry = _newEntry!(K, V)(key2);
+    }
     else
-        p.entry = _newEntry!(K, V)(key2, v2);
+    {
+        // Evaluating v2 may modify the AA. Unless it freed or moved buckets,
+        // inserting the key would have filled the slot.
+        auto impl = aa.impl;
+        immutable invalidations = impl.invalidations;
+        auto entry = _newEntry!(K, V)(key2, v2);
+        Bucket!(K, V)* p;
+        if (aa.impl is impl && aa.invalidations == invalidations)
+            p = &aa.buckets[pi];
+        if (!p || p.filled)
+        {
+            if (aa is null)
+                aa.impl = new Impl!(K, V)(INIT_NUM_BUCKETS);
+            if (auto q = aa.findSlotLookupOrInsert(hash, key2, pi))
+            {
+                // v2 inserted the key, replace its value
+                q.entry = entry;
+                return &q.entry.value;
+            }
+            p = &aa.buckets[pi];
+        }
+        p.entry = entry;
+    }
     if (p.deleted)
         --aa.deleted;
     else
@@ -669,6 +711,7 @@ auto _d_aaDel(T : V[K], K, V, K2)(T a, auto ref K2 key)
         p.entry = null;
 
         ++aa.deleted;
+        ++aa.invalidations;
         // `shrink` reallocates, and allocating from a finalizer leads to
         // InvalidMemoryError: https://issues.dlang.org/show_bug.cgi?id=21442
         if (aa.length * SHRINK_DEN < aa.dim * SHRINK_NUM && !__ctfe && !gc_inFinalizer())

@@ -48,6 +48,7 @@ void main()
     testAliasThis2();
     testStringKey();
     test17641();
+    issue24714();
 }
 
 void testKeysValues1()
@@ -1120,4 +1121,65 @@ void test17641() @safe
         foreach (int j; 0 .. 100_000)
             myMap[rv(++i)]=i;
     }
+}
+
+// https://github.com/dlang/dmd/issues/24714
+void issue24714()
+{
+    static size_t count(R)(R keys)
+    {
+        size_t n;
+        foreach (k; keys)
+            ++n;
+        return n;
+    }
+
+    // The lazy value grows the AA.
+    int[int] aa;
+    int fill()
+    {
+        foreach (i; 0 .. 100)
+            aa[1000 + i] = i;
+        return 42;
+    }
+    assert(aa.require(1, fill()) == 42);
+    assert(aa.length == 101 && count(aa.byKey) == 101);
+    assert(aa[1] == 42);
+
+    aa = [2: 2];
+    assert(aa.require(1, fill()) == 42);
+    assert(aa.length == 102 && count(aa.byKey) == 102);
+    assert(aa[1] == 42);
+
+    // The lazy value inserts the key itself.
+    aa = null;
+    assert(aa.require(1, { aa[1] = 1; return 2; }()) == 2);
+    assert(aa.length == 1 && aa[1] == 2);
+
+    // The create callback of update inserts in the AA.
+    aa = null;
+    aa.update(1, () => fill(), (int v) => v);
+    assert(aa.length == 101 && count(aa.byKey) == 101);
+    assert(aa[1] == 42);
+
+    // The lazy value clears the AA.
+    aa = [2: 2];
+    assert(aa.require(1, { aa = null; return 3; }()) == 3);
+    assert(aa.length == 1 && aa[1] == 3);
+
+    // The lazy value removes a colliding key, then inserts the key in its bucket.
+    static struct K
+    {
+        int x;
+        size_t toHash() const @safe nothrow { return 0; }
+    }
+    int[K] ak = [K(1): 1, K(2): 2];
+    assert(ak.require(K(3), { ak.remove(K(1)); ak[K(3)] = 3; return 4; }()) == 4);
+    assert(ak.length == 2 && count(ak.byKey) == 2);
+    assert(ak[K(3)] == 4);
+
+    // The lazy value empties the buckets probed before the slot.
+    ak = [K(1): 1, K(2): 2];
+    assert(ak.require(K(3), { ak.clear(); return 5; }()) == 5);
+    assert(ak.length == 1 && ak[K(3)] == 5);
 }
