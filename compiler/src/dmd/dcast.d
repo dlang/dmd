@@ -2195,6 +2195,8 @@ Expression castTo(Expression e, Scope* sc, Type t, Type att = null)
         {
             auto result = new CastExp(e.loc, e, t);
             result.type = t; // Don't call semantic()
+            if (sc)
+                lowerCastExp(result, sc);
             //printf("Returning: %s\n", result.toChars());
             return result;
         }
