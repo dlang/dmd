@@ -163,8 +163,6 @@ void test24310()
 /**************************************************/
 // https://github.com/dlang/dmd/issues/24311
 
-static if (0)
-{
 pragma(inline, true) ulong id_24311(ulong x) { return x; }
 
 short f_24311(ulong p)
@@ -178,7 +176,6 @@ short f_24311(ulong p)
 void test24311()
 {
     assert(f_24311(0) == 0);
-}
 }
 
 /**************************************************/
@@ -1035,7 +1032,7 @@ void main()
     test24309a();
     test24309b();
     test24310();
-    //test24311();
+    test24311();
     test24312();
     test24313();
     test24314();
