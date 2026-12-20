@@ -200,7 +200,12 @@ private uint REGSAVE_xmm(const ref REGSAVE regsave, ref CodeBuilder cdb, reg_t r
 {
     // Register masks don't distinguish XMM from YMM.
     const tym = config.avx ? TYdouble4 : TYdouble2;
-    const aligned = tysize(tym) <= regsave.alignment && !(TARGET_LINUX && I32);
+
+    // It's unclear why the stack isn't always 16-byte aligned on 32-bit x86 Linux.
+    const bool stackMayBeMisaligned = TARGET_LINUX && I32;
+
+    const bool aligned = tysize(tym) <= regsave.alignment && !stackMayBeMisaligned;
+
     const ea = modregxrm(2, reg - XMM0, BPRM);
     if (rm == RM.store)
         cdb.genc1(xmmstore(tym, aligned), ea, FL.regsave, idx); // (V)MOVAPD/UPD idx[RBP],xreg
