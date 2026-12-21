@@ -9575,6 +9575,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                 return setError();
 
             // T[] op= ...
+            auto e2 = exp.e2;
             if (exp.e2.implicitConvTo(exp.e1.type.nextOf()))
             {
                 // T[] op= T
@@ -9585,6 +9586,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                 result = ex;
                 return;
             }
+            if (e2.readOperand(exp.e2).checkSharedAccess(sc))
+                return setError();
             exp.type = exp.e1.type;
             result = arrayOp(exp, sc);
             return;
@@ -9605,6 +9608,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         int bitwise = (exp.op == EXP.andAssign || exp.op == EXP.orAssign || exp.op == EXP.xorAssign);
         int shift = (exp.op == EXP.leftShiftAssign || exp.op == EXP.rightShiftAssign || exp.op == EXP.unsignedRightShiftAssign);
 
+        auto e2 = exp.e2;
         if (bitwise && exp.type.toBasetype().ty == Tbool)
             exp.e2 = exp.e2.implicitCastTo(sc, exp.type);
         else if (exp.checkNoBool())
@@ -9612,6 +9616,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
         if ((exp.op == EXP.addAssign || exp.op == EXP.minAssign) && exp.e1.type.toBasetype().ty == Tpointer && exp.e2.type.toBasetype().isIntegral())
         {
+            if (exp.e2.checkSharedAccess(sc))
+                return setError();
             result = scaleFactor(exp, sc);
             return;
         }
@@ -9624,9 +9630,11 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return;
         }
 
-        if (arith && (exp.checkArithmeticBin() || exp.checkSharedAccessBin(sc)))
+        if (arith && exp.checkArithmeticBin())
             return setError();
-        if ((bitwise || shift) && (exp.checkIntegralBin() || exp.checkSharedAccessBin(sc)))
+        if ((bitwise || shift) && exp.checkIntegralBin())
+            return setError();
+        if (e2.readOperand(exp.e2).checkSharedAccess(sc))
             return setError();
 
         if (shift)
@@ -9852,6 +9860,14 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
                 op = op.expressionSemantic(sc);
                 op = resolveProperties(sc, op);
+
+                // `this` may be tested but not copied, so hide that it's passed to the hook
+                if (op.isThisReference())
+                {
+                    auto ce = new CastExp(op.loc, op, op.type);
+                    ce.type = op.type;
+                    return ce;
+                }
 
                 // Detect assert's using static operator overloads (e.g. `"var" in environment`)
                 if (auto te = op.isTypeExp())
@@ -11495,6 +11511,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             sym.parent = sc.scopesym;
             sc = sc.push(sym);
         }
+        Expression lwr, upr;    // before the conversion to `size_t`
         if (exp.lwr)
         {
             if (t1b.ty == Ttuple)
@@ -11503,6 +11520,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             exp.lwr = resolveProperties(sc, exp.lwr);
             if (t1b.ty == Ttuple)
                 sc = sc.endCTFE();
+            lwr = exp.lwr;
             exp.lwr = exp.lwr.implicitCastTo(sc, Type.tsize_t);
         }
         if (exp.upr)
@@ -11513,11 +11531,16 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             exp.upr = resolveProperties(sc, exp.upr);
             if (t1b.ty == Ttuple)
                 sc = sc.endCTFE();
+            upr = exp.upr;
             exp.upr = exp.upr.implicitCastTo(sc, Type.tsize_t);
         }
         if (sc != scx)
             sc = sc.pop();
         if (exp.lwr && exp.lwr.type == Type.terror || exp.upr && exp.upr.type == Type.terror)
+            return setError();
+        if (t1b.ty != Ttuple &&
+            (lwr && lwr.readOperand(exp.lwr).checkSharedAccess(sc) ||
+             upr && upr.readOperand(exp.upr).checkSharedAccess(sc)))
             return setError();
 
         if (t1b.ty == Ttuple)
@@ -11941,6 +11964,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         if (checkNonAssignmentArrayOp(exp.e1))
             return setError();
 
+        auto e2 = exp.e2;
         switch (t1b.ty)
         {
         case Tpointer:
@@ -11995,7 +12019,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
                 semanticTypeInfo(sc, taa);
                 bool escape = checkNewEscape(*sc, exp.e2, false);
-                if (escape)
+                if (escape || e2.readOperand(exp.e2).checkSharedAccess(sc))
                     return setError();
 
                 exp.type = taa.next;
@@ -12053,6 +12077,9 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             eSink.error(exp.loc, "`%s` must be an array or pointer type, not `%s`", exp.e1.toErrMsg(), exp.e1.type.toErrMsg());
             return setError();
         }
+
+        if (t1b.ty != Taarray && e2.readOperand(exp.e2).checkSharedAccess(sc))
+            return setError();
 
         // We might know $ now
         setLengthVarIfKnown(exp.lengthVar, t1b);
@@ -13735,6 +13762,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         Type tb1 = exp.e1.type.toBasetype();
         Type tb1next = tb1.nextOf();
         Type tb2 = exp.e2.type.toBasetype();
+        auto e2 = exp.e2;
 
         /* Possibilities:
          * EXP.concatenateAssign: appending T[] to T[]
@@ -13805,11 +13833,14 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             if (result)
                 return;
 
+            if (exp.e2.checkAliasThisSharedAccess(sc))
+                return setError();
+
             eSink.error(exp.loc, "cannot append type `%s` to type `%s`", tb2.toErrMsg(), tb1.toErrMsg());
             return setError();
         }
 
-        if (exp.e2.checkValue() || exp.e2.checkSharedAccess(sc))
+        if (exp.e2.checkValue() || exp.e1.checkSharedAccess(sc) || e2.checkSharedAccess(sc))
             return setError();
 
         exp.type = exp.e1.type;
@@ -13936,6 +13967,9 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         exp.e1 = exp.e1.arrayFuncConv(sc);
         exp.e2 = exp.e2.arrayFuncConv(sc);
 
+        if (exp.checkSharedAccessBin(sc))
+            return setError();
+
         Type tb1 = exp.e1.type.toBasetype();
         Type tb2 = exp.e2.type.toBasetype();
 
@@ -14034,6 +14068,9 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
          */
         exp.e1 = exp.e1.arrayFuncConv(sc);
         exp.e2 = exp.e2.arrayFuncConv(sc);
+
+        if (exp.checkSharedAccessBin(sc))
+            return setError();
 
         Type t1 = exp.e1.type.toBasetype();
         Type t2 = exp.e2.type.toBasetype();
@@ -14261,6 +14298,9 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return;
         }
 
+        if (exp.checkSharedAccessBin(sc))
+            return setError();
+
         Type tb1 = exp.e1.type.toBasetype();
         Type tb2 = exp.e2.type.toBasetype();
 
@@ -14454,6 +14494,12 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return true;
         }
 
+        if (exp.checkSharedAccessBin(sc))
+        {
+            setError();
+            return true;
+        }
+
         if (Expression ex = typeCombine(exp, sc))
         {
             result = ex;
@@ -14472,7 +14518,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return true;
         }
 
-        if (exp.suggestBinaryOverloads(sc) || exp.checkArithmeticBin() || exp.checkSharedAccessBin(sc))
+        if (exp.suggestBinaryOverloads(sc) || exp.checkArithmeticBin())
         {
             setError();
             return true;
@@ -14780,6 +14826,9 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return;
         }
 
+        if (exp.checkSharedAccessBin(sc))
+            return setError();
+
         if (exp.e1.type.toBasetype().ty == Tbool && exp.e2.type.toBasetype().ty == Tbool)
         {
             exp.type = exp.e1.type;
@@ -14810,7 +14859,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return;
         }
 
-        if (exp.suggestBinaryOverloads(sc) || exp.checkIntegralBin() || exp.checkSharedAccessBin(sc))
+        if (exp.suggestBinaryOverloads(sc) || exp.checkIntegralBin())
             return setError();
 
         result = exp;
@@ -14939,6 +14988,9 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return;
         }
 
+        if (exp.checkSharedAccessBin(sc))
+            return setError();
+
         if (Expression ex = typeCombine(exp, sc))
         {
             result = ex;
@@ -15014,8 +15066,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         }
         else
         {
-            bool r1 = exp.e1.checkValue() || exp.e1.checkSharedAccess(sc);
-            bool r2 = exp.e2.checkValue() || exp.e2.checkSharedAccess(sc);
+            bool r1 = exp.e1.checkValue();
+            bool r2 = exp.e2.checkValue();
             if (r1 || r2)
                 return setError();
         }
@@ -15102,6 +15154,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         case Taarray:
             {
                 TypeAArray ta = cast(TypeAArray)t2b;
+                auto key = exp.e1;
 
                 // Special handling for array keys
                 if (!keyCompatibleWithoutCasting(exp.e1, ta.index))
@@ -15109,6 +15162,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                     // Convert key to type of key
                     exp.e1 = exp.e1.implicitCastTo(sc, ta.index);
                 }
+                if (key.readOperand(exp.e1).checkSharedAccess(sc))
+                    return setError();
 
                 // for backward compatibility, type accepted during semantic, but errors in glue layer
                 if (exp.e2.isTypeExp())
@@ -15517,11 +15572,19 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             return;
         }
 
+        auto e1 = exp.e1;
+        auto e2 = exp.e2;
         if (auto e = typeCombine(exp, sc))
         {
             result = e;
             return;
         }
+
+        e1 = e1.readOperand(exp.e1);
+        e2 = e2.readOperand(exp.e2);
+        if (!e1.isThisReference() && e1.checkSharedAccess(sc) ||
+            !e2.isThisReference() && e2.checkSharedAccess(sc))
+            return setError();
 
         auto f1 = checkNonAssignmentArrayOp(exp.e1);
         auto f2 = checkNonAssignmentArrayOp(exp.e2);
@@ -15691,11 +15754,20 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         }
         else
         {
+            auto e1 = exp.e1;
+            auto e2 = exp.e2;
             if (Expression ex = typeCombine(exp, sc))
             {
                 result = ex;
                 return;
             }
+
+            // Branches that only differ in qualifiers may still be used as an lvalue (e.g. `ref`
+            // argument). If the result is `shared`, it's checked when it is read.
+            if (!(t1.equivalent(t2) && exp.type.isShared()) &&
+                (e1.readOperand(exp.e1).checkSharedAccess(sc) ||
+                 e2.readOperand(exp.e2).checkSharedAccess(sc)))
+                return setError();
 
             switch (exp.e1.type.toBasetype().ty)
             {
@@ -17012,6 +17084,66 @@ private bool checkReadModifyWrite(Expression e, EXP rmwOp, Expression ex = null)
     return true;
 }
 
+/***************************************
+ * Find what to check for shared access after `e` was implicitly converted.
+ *
+ * The conversion has an unshared type, so it hides that `e` is shared. However, it may
+ * have gone through `alias this`, which can be a call to a `shared` method.
+ * Params:
+ *      e = expression before the conversion
+ *      converted = `e` after the conversion
+ * Returns:
+ *      the result of the `alias this` if it was used, otherwise `e`
+ */
+Expression readOperand(Expression e, Expression converted)
+{
+    auto ad = isAggregate(e.type);
+    if (!ad || !ad.aliasthis)
+        return e;
+
+    while (converted !is e && converted.isCastExp())
+        converted = converted.isCastExp().e1;
+    return converted;
+}
+
+/***************************************
+ * Give an error if the `alias this` of `e` leads to `shared` data that can't be accessed.
+ * Resolving operators with `alias this` is gagged, so that would not be reported otherwise.
+ * Returns:
+ *      true on error
+ */
+bool checkAliasThisSharedAccess(Expression e, Scope* sc)
+{
+    auto ad = isAggregate(e.type);
+    if (!ad || !ad.aliasthis)
+        return false;
+    auto ea = resolveAliasThis(sc, e, true);
+    return ea && ea.checkSharedAccess(sc);
+}
+
+/***************************************
+ * Returns:
+ *      true if `e` is the `this` reference of a class, or the address of the `this` of a struct.
+ *      Those are not stored in the shared object, so they can be compared.
+ */
+private bool isThisReference(Expression e)
+{
+    if (auto ae = e.isAddrExp())
+        e = ae.e1;
+    else if (!e.type.isTypeClass())
+        return false;
+    return e.isThisExp() || e.isSuperExp();
+}
+
+/***************************************
+ * Check both operands of `binExp` for shared access.
+ *
+ * Must be called before `typeCombine`, which wraps an operand whose type
+ * differs from the common type in an implicit cast. The cast has an unshared
+ * type, so `checkSharedAccess` no longer sees the shared lvalue under it.
+ * Returns:
+ *      true on error
+ */
 private bool checkSharedAccessBin(BinExp binExp, Scope* sc)
 {
     const r1 = binExp.e1.checkSharedAccess(sc);
@@ -17336,9 +17468,8 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
 
         bool visitComma(CommaExp e)
         {
-            // Cannot be `return ref` since we can't use the return,
-            // but it's better to show that error than an unrelated `shared` one
-            return check(e.e2, true);
+            // Only the last expression is the result, report that one
+            return check(e.e2, allowRef);
         }
 
         switch (e.op)
@@ -17378,6 +17509,7 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
             case EXP.star:        return visitPtr(e.isPtrExp());
             case EXP.dotVariable: return visitDotVar(e.isDotVarExp());
             case EXP.index:       return visitIndex(e.isIndexExp());
+            case EXP.comma:       return visitComma(e.isCommaExp());
             case EXP.structLiteral:
                 // Allow constructing a shared struct literal as a value,
                 // but keep rejecting later accesses through that temporary.
@@ -18631,6 +18763,8 @@ Expression toBoolean(Expression exp, Scope* sc)
             }
 
             e = checkNoreturnVarAccess(e);
+            if (!e.isThisReference() && e.checkSharedAccess(sc))
+                return ErrorExp.get();
             if (!t.isBoolean())
             {
                 if (tb != Type.terror)
