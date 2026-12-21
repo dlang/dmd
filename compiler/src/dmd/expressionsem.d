@@ -4650,6 +4650,19 @@ private bool functionParameters(Loc loc, Scope* sc,
             Type targ = arg.type;               // keep original type for isCopyable() because alias this
                                                 // resolution may hide an uncopyable type
 
+            // Check for shared access before the implicit conversion, which drops `shared`.
+            // `alias this` is an exception: it may convert by calling a method, so check the result.
+            // Slicing a static array only takes its address.
+            auto argStruct = targ.toBasetype().isTypeStruct();
+            const viaAliasThis = argStruct && argStruct.sym.aliasthis &&
+                isAggregate(p.type) !is argStruct.sym;
+            const isSliced = targ.toBasetype().isTypeSArray() && p.type.toBasetype().isTypeDArray();
+            if (!p.isReference() && !viaAliasThis && arg.checkSharedAccess(sc, isSliced))
+            {
+                err = true;
+                continue;
+            }
+
             if (!(p.isLazy() && p.type.ty == Tvoid))
             {
                 Type tprm = p.type.hasWild()
@@ -4804,7 +4817,7 @@ private bool functionParameters(Loc loc, Scope* sc,
                     }
                 }
             }
-            if (!p.isReference())
+            if (!p.isReference() && viaAliasThis)
                 err |= arg.checkSharedAccess(sc);
 
             arg = arg.optimize(WANTvalue, p.isReference());
