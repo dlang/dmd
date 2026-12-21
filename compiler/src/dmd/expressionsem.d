@@ -17259,6 +17259,12 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
                 if (e.var.isThisDeclaration())
                     return false;
             }
+            // The initializer of a temporary from `copyToTemp` was already checked. Unpacked
+            // variables have the same storage classes, but are named and accessible by the user.
+            enum temp = STC.temp | STC.ctfe;
+            if ((e.var.storage_class & (temp | STC.ref_)) == temp && e.var.ident.toString().startsWith("__"))
+                return false;
+
             if (!allowRef && e.var.type.isShared())
                 return sharedError(e);
 
@@ -17346,6 +17352,25 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
             case EXP.complex80:
             case EXP.int64:
             case EXP.null_:       return false;
+
+            // The operands were already checked and the result is an rvalue.
+            // The elements of arrays are only read when it is assigned.
+            case EXP.add:
+            case EXP.min:
+            case EXP.mul:
+            case EXP.div:
+            case EXP.mod:
+            case EXP.pow:
+            case EXP.and:
+            case EXP.or:
+            case EXP.xor:
+            case EXP.leftShift:
+            case EXP.rightShift:
+            case EXP.unsignedRightShift:
+            case EXP.negate:
+            case EXP.tilde:
+            case EXP.uadd:
+                return e.type.toBasetype().isStaticOrDynamicArray() && visit(e);
 
             case EXP.variable:    return visitVar(e.isVarExp());
             case EXP.new_:        return visitNew(e.isNewExp());
