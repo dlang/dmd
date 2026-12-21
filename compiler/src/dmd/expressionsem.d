@@ -12637,7 +12637,11 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
         if (exp.op == EXP.assign)  // skip EXP.blit and EXP.construct, which are initializations
         {
-            exp.e1.checkSharedAccess(sc);
+            // Assigning to a struct or class may be a call to `opAssign`, those are checked
+            // below once that is ruled out. An AA element may be inserted first, so always check it.
+            auto ie = exp.e1.isIndexExp();
+            if ((t1.ty != Tstruct && t1.ty != Tclass) || (ie && ie.e1.type.isTypeAArray()))
+                exp.e1.checkSharedAccess(sc);
             checkUnsafeAccess(sc, exp.e1, false, true);
         }
 
@@ -12928,6 +12932,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             {
                 if (Expression e = exp.isAssignExp().opOverloadAssign(sc, aliasThisStop))
                     return setOpOverloadAssign(e);
+                exp.e1.checkSharedAccess(sc);
             }
             else
                 assert(exp.op == EXP.blit);
@@ -12946,6 +12951,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                 if (Expression e = exp.isAssignExp().opOverloadAssign(sc, aliasThisStop))
                     return setOpOverloadAssign(e);
             }
+            if (exp.op == EXP.assign)
+                exp.e1.checkSharedAccess(sc);
             if (exp.e2.checkValue())
                 return setError();
         }
