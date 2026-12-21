@@ -40,8 +40,6 @@ if (isSearchFunction!dg)
 
 private:
 
-import core.stdc.stdlib;
-import core.stdc.string;
 import dmd.common.smallbuffer : SmallBuffer;
 
 enum isSearchFunction(alias fun) = is(searchFunctionType!fun);
