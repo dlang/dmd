@@ -2987,7 +2987,7 @@ private shared CXX_DEMANGLER __cxa_demangle;
 CXX_DEMANGLER getCXXDemangler() nothrow @trusted
 {
     import core.atomic : atomicLoad, atomicStore;
-    if (__cxa_demangle is null)
+    if (atomicLoad(__cxa_demangle) is null)
     version (Posix)
     {
         import core.sys.posix.dlfcn : dlsym;
@@ -3006,7 +3006,7 @@ CXX_DEMANGLER getCXXDemangler() nothrow @trusted
             atomicStore(__cxa_demangle, found);
     }
 
-    if (__cxa_demangle is null)
+    if (atomicLoad(__cxa_demangle) is null)
     {
         static extern(C) char* _(const char* mangled_name, char* output_buffer,
              size_t* length, int* status) nothrow pure @trusted
