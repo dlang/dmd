@@ -1375,6 +1375,8 @@ void copyEmplace(S, T)(ref S source, ref T target) @system
 // preserve shared-ness
 @system pure nothrow unittest
 {
+    import core.atomic : atomicLoad;
+
     auto s = new Object();
     auto ss = new shared Object();
 
@@ -1385,7 +1387,7 @@ void copyEmplace(S, T)(ref S source, ref T target) @system
     assert(t is s);
 
     copyEmplace(ss, st);
-    assert(st is ss);
+    assert(atomicLoad(st) is atomicLoad(ss));
 
     static assert(!__traits(compiles, copyEmplace(s, st)));
     static assert(!__traits(compiles, copyEmplace(ss, t)));
