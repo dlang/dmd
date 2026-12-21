@@ -890,6 +890,21 @@ void test24351g()
 }
 
 /****************************************************/
+// https://github.com/dlang/dmd/issues/24643
+
+float f_24643(int v) { return cast(ulong)v - v; }
+T g_24643(T)(int v) { return cast(ulong)v - v - 1; }
+bool h_24643(int v) { return cast(real)(cast(ulong)v - v + long.max) < 0x1p63L; }
+
+void test24643()
+{
+    assert(f_24643(-1) == 0);
+    assert(g_24643!double(-1) == 0x1p64);
+    assert(g_24643!real(-1) == 0x1p64L - 1);
+    assert(h_24643(-1));
+}
+
+/****************************************************/
 // https://github.com/dlang/dmd/issues/24644
 
 double f_24644(double x) { return (x + 1) * -1.0; }
@@ -1076,6 +1091,7 @@ void main()
     test24346();
     test24351a();
     //test24351g();
+    test24643();
     test24644();
     //test24351f();
     //version (D_SIMD) test24351c();
