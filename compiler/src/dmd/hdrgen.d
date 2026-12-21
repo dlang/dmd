@@ -1605,12 +1605,16 @@ private final class DsymbolPrettyPrintVisitor : Visitor
             if (onemember && onemember.isFuncDeclaration())
                 buf.put("foo ");
         }
-        if ((hgs.hdrgen || hgs.fullDump) && visitEponymousMember(d))
+        if (!d.ismixin && (hgs.hdrgen || hgs.fullDump) && visitEponymousMember(d))
             return;
         if (hgs.ddoc)
             buf.put(d.kind());
         else
+        {
+            if (d.ismixin)
+                buf.put("mixin ");
             buf.put("template");
+        }
         buf.put(' ');
         buf.put(d.ident.toString());
         buf.put('(');
