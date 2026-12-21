@@ -1191,6 +1191,14 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         visitAttribDeclaration(d);
     }
 
+    void visitCPPNamespaceDeclaration(CPPNamespaceDeclaration d)
+    {
+        buf.put("extern (C++, ");
+        d.exp.expressionToBuffer(*buf, *hgs);
+        buf.put(") ");
+        visitAttribDeclaration(d);
+    }
+
     void visitVisibilityDeclaration(VisibilityDeclaration d)
     {
         visibilityToBuffer(*buf, d.visibility);
@@ -2067,6 +2075,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
     void visit(DeprecatedDeclaration d)    { visitDeprecatedDeclaration(d); }
     void visit(LinkDeclaration d)          { visitLinkDeclaration(d); }
     void visit(CPPMangleDeclaration d)     { visitCPPMangleDeclaration(d); }
+    void visit(CPPNamespaceDeclaration d)  { visitCPPNamespaceDeclaration(d); }
     void visit(VisibilityDeclaration d)    { visitVisibilityDeclaration(d); }
     void visit(AlignDeclaration d)         { visitAlignDeclaration(d); }
     void visit(AnonDeclaration d)          { visitAnonDeclaration(d); }
