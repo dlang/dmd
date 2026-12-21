@@ -1,5 +1,5 @@
 /**
- * Compile Time Function Execution (CTFE) entry point.
+ * The interface between the compiler and the CTFE engine.
  *
  * Copyright:   Copyright (C) 1999-2026 by The D Language Foundation, All Rights Reserved
  * License:     $(LINK2 https://www.boost.org/LICENSE_1_0.txt, Boost License 1.0)
@@ -16,16 +16,14 @@ import dmd.expressionsem : expandTuples;
 import dmd.mtype;
 import dmd.tokens;
 
-/**
- * The engine that runs CTFE, set by `dmd.dinterpret`.
- * It gets an expression and returns the resulting literal, or an `ErrorExp`.
- */
-__gshared Expression delegate(Expression e) ctfeInterpreter;
-
-/// Evaluate `e` at compile time
-Expression ctfeInterpret(Expression e)
+// Implemented in dinterpret.d
+extern (C++)
 {
-    return ctfeInterpreter(e);
+    /// Evaluate `e` at compile time, returns the resulting literal or an `ErrorExp`
+    Expression ctfeInterpret(Expression e);
+
+    /// Print CTFE diagnostic information
+    void printCtfePerformanceStats();
 }
 
 /* Run CTFE on the expression, but allow the expression to be a TypeExp

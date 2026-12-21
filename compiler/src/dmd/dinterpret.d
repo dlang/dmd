@@ -63,7 +63,7 @@ import dmd.visitor;
  * functions and may invoke a function that contains `ErrorStatement` in its body.
  * If that, the "CTFE failed because of previous errors" error is raised.
  */
-public Expression ctfeInterpret(Expression e)
+public extern (C++) Expression ctfeInterpret(Expression e)
 {
     switch (e.op)
     {
@@ -133,12 +133,6 @@ public Expression ctfeInterpret(Expression e)
     ctfeGlobals.region.release(rgnpos);
 
     return result;
-}
-
-shared static this()
-{
-    import dmd.ctfe : ctfeInterpreter;
-    ctfeInterpreter = (Expression e) => ctfeInterpret(e);
 }
 
 /*************************************
