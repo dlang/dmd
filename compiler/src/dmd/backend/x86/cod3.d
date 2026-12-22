@@ -196,6 +196,25 @@ private __gshared ubyte[256] inssize2 =
         M|3,M|3,M|3,M|3, M|3,M|3,M|3,2          // F8
 ];
 
+private uint REGSAVE_xmm(const ref REGSAVE regsave, ref CodeBuilder cdb, reg_t reg, uint idx, RM rm) @trusted
+{
+    // Register masks don't distinguish XMM from YMM.
+    const tym = config.avx ? TYdouble4 : TYdouble2;
+
+    // It's unclear why the stack isn't always 16-byte aligned on 32-bit x86 Linux.
+    const bool stackMayBeMisaligned = TARGET_LINUX && I32;
+
+    const bool aligned = tysize(tym) <= regsave.alignment && !stackMayBeMisaligned;
+
+    const ea = modregxrm(2, reg - XMM0, BPRM);
+    if (rm == RM.store)
+        cdb.genc1(xmmstore(tym, aligned), ea, FL.regsave, idx); // (V)MOVAPD/UPD idx[RBP],xreg
+    else
+        cdb.genc1(xmmload(tym, aligned), ea, FL.regsave, idx);  // (V)MOVAPD/UPD xreg,idx[RBP]
+    checkSetVex(cdb.last(), tym);
+    return tysize(tym);
+}
+
 /*************************************************
  * Generate code to save `reg` in `regsave` stack area.
  * Params:
@@ -213,13 +232,7 @@ void REGSAVE_save(ref REGSAVE regsave, ref CodeBuilder cdb, reg_t reg, out uint 
         regsave.alignment = 16;
         regsave.idx = (regsave.idx + 15) & ~15;
         idx = regsave.idx;
-        regsave.idx += 16;
-        // MOVD idx[RBP],xmm
-        opcode_t op = STOAPD;
-        if (TARGET_LINUX && I32)
-            // Haven't yet figured out why stack is not aligned to 16
-            op = STOUPD;
-        cdb.genc1(op,modregxrm(2, reg - XMM0, BPRM),FL.regsave,cast(targ_uns) idx);
+        regsave.idx += REGSAVE_xmm(regsave, cdb, reg, idx, RM.store);
     }
     else
     {
@@ -247,12 +260,7 @@ void REGSAVE_restore(const ref REGSAVE regsave, ref CodeBuilder cdb, reg_t reg, 
     if (isXMMreg(reg))
     {
         assert(regsave.alignment == 16);
-        // MOVD xmm,idx[RBP]
-        opcode_t op = LODAPD;
-        if (TARGET_LINUX && I32)
-            // Haven't yet figured out why stack is not aligned to 16
-            op = LODUPD;
-        cdb.genc1(op,modregxrm(2, reg - XMM0, BPRM),FL.regsave,cast(targ_uns) idx);
+        REGSAVE_xmm(regsave, cdb, reg, idx, RM.load);
     }
     else
     {   // MOV reg,idx[RBP]
@@ -2827,9 +2835,10 @@ void gen_storecse(ref CodeBuilder cdb, tym_t tym, reg_t reg, size_t slot)
     // MOV slot[BP],reg
     if (isXMMreg(reg) && config.fpxmmregs) // watch out for ES
     {
-        const aligned = tyvector(tym) ? STACKALIGN >= 16 : true;
+        const aligned = TARGET_STACKALIGN >= tyalignsize(tym);
         const op = xmmstore(tym, aligned);
         cdb.genc1(op,modregxrm(2, reg - XMM0, BPRM),FL.cs,cast(targ_size_t)slot);
+        checkSetVex(cdb.last(), tym);
         return;
     }
     opcode_t op = STO;              // normal mov
@@ -2866,9 +2875,10 @@ void gen_loadcse(ref CodeBuilder cdb, tym_t tym, reg_t reg, size_t slot)
     // MOV reg,slot[BP]
     if (isXMMreg(reg) && config.fpxmmregs)
     {
-        const aligned = tyvector(tym) ? STACKALIGN >= 16 : true;
+        const aligned = TARGET_STACKALIGN >= tyalignsize(tym);
         const op = xmmload(tym, aligned);
         cdb.genc1(op,modregxrm(2, reg - XMM0, BPRM),FL.cs,cast(targ_size_t)slot);
+        checkSetVex(cdb.last(), tym);
         return;
     }
     opcode_t op = LOD;
@@ -4552,6 +4562,7 @@ void prolog_loadparams(ref CGstate cg, ref CodeBuilder cdb, tym_t tyf, bool push
                 c.Isib = modregrm(0,4,SP);
                 c.IEV1.Vpointer += cg.EBPtoESP;
             }
+            checkSetVex(cdb.last(), s.Stype.Tty);
             continue;
         }
 
@@ -4894,13 +4905,16 @@ void gen_spill_reg(ref CodeBuilder cdb, Symbol* s, bool toreg)
 
     if (mask(s.Sreglsw) & XMMREGS)
     {   // Convert to save/restore of XMM register
+        const tym = s.Stype.Tty;
+        const aligned = xmmIsAligned(e);
         if (toreg)
-            cs.Iop = xmmload(s.Stype.Tty);        // MOVSS/D xreg,mem
+            cs.Iop = xmmload(tym, aligned);        // MOVSS/D xreg,mem
         else
-            cs.Iop = xmmstore(s.Stype.Tty);       // MOVSS/D mem,xreg
+            cs.Iop = xmmstore(tym, aligned);       // MOVSS/D mem,xreg
         getlvalue(*cg,cdb,cs,e,keepmsk,rm);
         cs.orReg(s.Sreglsw - XMM0);
         cdb.gen(&cs);
+        checkSetVex(cdb.last(), tym);
     }
     else
     {

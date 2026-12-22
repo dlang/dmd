@@ -558,6 +558,10 @@ version (D_SIMD)
         assert(a[0] == b[0]);
     }
 }
+}
+
+/***********************************************/
+// https://github.com/dlang/dmd/issues/24335
 
 version (D_AVX2)
 {
@@ -573,10 +577,7 @@ version (D_AVX2)
         ulong4 a = f_24335a([0, 1, 0, 5]);
         assert(a[2] == ulong.max);
     }
-}
 
-version (D_AVX2)
-{
     long4 f_24335b(long4 p0, long4 p2) { return p2 > (p2 - (p2 & p0)); }
 
     void test24335b()
@@ -584,7 +585,37 @@ version (D_AVX2)
         long4 r = f_24335b([0, 0, 1, 0], [0, 0, 0x7FFF_FFFF, 0]);
         assert(r[2] == -1);
     }
-}
+
+    long4 f_24335c(long4 p, long4, long4, long4, long4, long4, long4, long4, long4)
+    {
+        return p;
+    }
+
+    void test24335c()
+    {
+        // Force an indirect load of the stack argument.
+        long4 v = [1, 2, 3, 4];
+        long4* p = &v;
+        long4 r = f_24335c(*p, 0, 0, 0, 0, 0, 0, 0, 0);
+        assert(r[2] == 3);
+    }
+
+    // Prevent inlining so f_24335d spills and reloads p across the call.
+    pragma(inline, false) void g_24335d() {}
+
+    long4 f_24335d(long4 p, int n)
+    {
+        foreach (i; 0 .. n)
+            p += 1;
+        g_24335d();
+        return p;
+    }
+
+    void test24335d()
+    {
+        long4 r = f_24335d([1, 2, 3, 4], 7);
+        assert(r[2] == 10);
+    }
 }
 
 /***********************************************/
@@ -1072,8 +1103,13 @@ void main()
     test24309c();
     //test24325c();
     //version (D_SIMD) test24334();
-    //version (D_AVX2) test24335a();
-    //version (D_AVX2) test24335b();
+    version (D_AVX2)
+    {
+        test24335a();
+        test24335b();
+        test24335c();
+        test24335d();
+    }
     test24309e();
     //test24351d();
     //test24351e();
