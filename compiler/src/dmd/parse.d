@@ -61,6 +61,7 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
         //printf("Parser::Parser()1 %d\n", doUnittests);
         this(_module, input, doDocComment, errorSink, compileEnv, doUnittests);
         scanloc = loc;
+        baseLoc.setMixinOrigin(loc);
     }
 
     /**************************************************

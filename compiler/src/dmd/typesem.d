@@ -9632,8 +9632,13 @@ RootObject compileTypeMixin(TypeMixin tm, Loc loc, Scope* sc)
     buf.writeByte(0);
     const str = buf.extractSlice()[0 .. len];
     const bool doUnittests = global.params.parsingUnittestsRequired(sc._module.isRoot);
-    scope p = new Parser!ASTCodegen(sc._module, str, false, eSink, &global.compileEnv, doUnittests);
-    adjustLocForMixin(str, loc, *p.baseLoc, global.params.mixinOut);
+    scope p = new Parser!ASTCodegen(tm.loc, sc._module, str, false, eSink, &global.compileEnv, doUnittests);
+
+    // Set the filename and starting line for diagnostics in the expanded mixin.
+    // On excessive recursive nesting, return `null` so type resolution yields `Type.terror`.
+    if (adjustLocForMixin(str, loc, p, global.params.mixinOut))
+        return null;
+
     p.linnum = p.baseLoc.startLine;
     p.nextToken();
     //printf("p.loc.linnum = %d\n", p.loc.linnum);

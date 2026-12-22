@@ -9652,8 +9652,13 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         const len = buf.length;
         const str = buf.extractChars()[0 .. len];
         const bool doUnittests = global.params.parsingUnittestsRequired(sc._module.isRoot);
-        scope p = new Parser!ASTCodegen(sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
-        adjustLocForMixin(str, exp.loc, *p.baseLoc, global.params.mixinOut);
+        scope p = new Parser!ASTCodegen(exp.loc, sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+        // Set the filename and starting line for diagnostics in the expanded mixin.
+        // On excessive recursive nesting, return `null` so the mixin visitor produces an error expression.
+        if (adjustLocForMixin(str, exp.loc, p, global.params.mixinOut))
+            return null;
+
         p.linnum = p.baseLoc.startLine;
         p.nextToken();
         //printf("p.loc.linnum = %d\n", p.loc.linnum);

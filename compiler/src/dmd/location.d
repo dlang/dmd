@@ -389,12 +389,29 @@ struct BaseLoc
     int startLine = 1; /// Line number at index 0
     Array!uint lines; /// For each line, the file offset at which it starts. At index 0 there's always a 0 entry.
     uint startColumn = 1; /// Column number at byte offset 0 of the first line
+    package uint mixinDepth; /// Number of string mixin expansions leading to this source
+    package Loc mixinOrigin; /// Location of the outermost mixin
     BaseLoc*[] substitutions; /// Substitutions from #line / #file directives
 
     /// Cache for the last line lookup
     private size_t lastLineIndex = 0;
     /// Cache for the last substitution lookup
     private size_t lastSubstIndex = 0;
+
+    /**
+     * Statement mixins can expand iteratively, so call depth alone misses recursion.
+     * Params:
+     *     loc = location of the mixin that generated this source
+     */
+    package void setMixinOrigin(Loc loc) @nogc @system
+    {
+        if (loc.index == 0)
+            return;
+
+        const parent = locFileTable[fileTableIndex(loc.index)];
+        mixinDepth = parent.mixinDepth + 1;
+        mixinOrigin = parent.mixinDepth ? parent.mixinOrigin : loc;
+    }
 
     /// Register that a new line starts at `offset` bytes from the start of the source file
     void newLine(uint offset)

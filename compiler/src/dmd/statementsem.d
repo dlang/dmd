@@ -5101,8 +5101,13 @@ private Statements* flatten(Statement statement, Scope* sc)
             buf.writeByte(0);
             const str = buf.extractSlice()[0 .. len];
             const bool doUnittests = global.params.parsingUnittestsRequired(sc._module.isRoot);
-            scope p = new Parser!ASTCodegen(sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
-            adjustLocForMixin(str, cs.loc, *p.baseLoc, global.params.mixinOut);
+            scope p = new Parser!ASTCodegen(cs.loc, sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+            // Set the filename and starting line for diagnostics in the expanded mixin.
+            // On excessive recursive nesting, return an error statement so flattening can advance.
+            if (adjustLocForMixin(str, cs.loc, p, global.params.mixinOut))
+                return errorStatements();
+
             p.linnum = p.baseLoc.startLine;
             p.nextToken();
 

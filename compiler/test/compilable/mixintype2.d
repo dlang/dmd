@@ -121,3 +121,9 @@ void test_statements_22356()
 
 enum e = 0;
 alias a = mixin("e");
+
+/**************************************************/
+// https://github.com/dlang/dmd/issues/19514
+
+enum s19514 = "__traits(compiles, mixin(s19514))";
+static assert(__traits(compiles, mixin(s19514)));
