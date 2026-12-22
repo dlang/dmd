@@ -4300,9 +4300,7 @@ elem* toElem(Expression e, ref IRState irs)
  */
 elem* toElemRVO(Expression e, elem* ehidden, ref IRState irs, Type forceType = null, uint offset = 0)
 {
-    // RVO is only applicable to structs and static arrays.
     Type basetype = forceType ? forceType.toBasetype() : e.type.toBasetype();
-    assert(basetype.ty == Tstruct || basetype.ty == Tsarray);
 
     /* There are cases where RVO appears to be possible in the frontend,
      * but can't be done here. Generate a blit here and wait for bug reports,
@@ -4524,6 +4522,21 @@ elem* toElemRVO(Expression e, elem* ehidden, ref IRState irs, Type forceType = n
             case EXP.question:      return doCondRVO(e.isCondExp());
             case EXP.dotVariable:   return doDotVariableRVO(e.isDotVarExp());
             case EXP.structLiteral: return doStructElementRVO(e.isStructLiteralExp());
+            default:                return blitToStorage(e);
+        }
+    }
+
+    /* RVO is only defined for structs and static arrays. Other types, such as
+     * vectors, can use the same ABI and end up here. Allow copy elision for
+     * and only for call-return.
+     */
+    if (basetype.ty != Tstruct && basetype.ty != Tsarray)
+    {
+        switch (e.op)
+        {
+            case EXP.comma:         return doCommaRVO(e.isCommaExp());
+            case EXP.question:      return doCondRVO(e.isCondExp());
+            case EXP.call:          return doCallRVO(e.isCallExp());
             default:                return blitToStorage(e);
         }
     }
