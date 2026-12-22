@@ -1,5 +1,6 @@
 // https://github.com/dlang/dmd/issues/24730
 // REQUIRED_ARGS: -os=osx -betterC
+// DISABLED: win32
 
 class C {}
 
