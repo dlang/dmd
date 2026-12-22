@@ -168,10 +168,15 @@ UnionExp copyLiteralImpl(Expression e)
     }
     if (auto ale = e.isArrayLiteralExp())
     {
-        auto elements = copyLiteralArray(ale.elements);
-        auto basis = ale.basis ? copyLiteralImpl(ale.basis).copy() : null;
-
-        emplaceExp!(ArrayLiteralExp)(&ue, e.loc, e.type, basis, elements);
+        // Structs are assigned in place, so they cannot share the basis.
+        if (ale.basis && ale.basis.type.baseElemOf().ty == Tstruct)
+            emplaceExp!(ArrayLiteralExp)(&ue, e.loc, e.type, copyLiteralArrayExpand(ale.elements, ale.basis));
+        else
+        {
+            auto elements = copyLiteralArray(ale.elements);
+            auto basis = ale.basis ? copyLiteralImpl(ale.basis).copy() : null;
+            emplaceExp!(ArrayLiteralExp)(&ue, e.loc, e.type, basis, elements);
+        }
 
         ArrayLiteralExp r = ue.exp().isArrayLiteralExp();
         r.ownedByCtfe = OwnedBy.ctfe;

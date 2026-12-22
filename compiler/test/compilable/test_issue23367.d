@@ -48,3 +48,16 @@ static int testCatSparse()
     return c[0] + c[250] + c[499] + c[500] + c[750] + c[999];
 }
 static assert(testCatSparse() == 1 + 1 + 1 + 2 + 2 + 2);
+
+// https://github.com/dlang/dmd/issues/19663
+static bool test19663()
+{
+    static struct S { int x; }
+    static class C { S[2] data; }
+
+    auto c = new C;
+    auto p = &c.data[0].x;
+    c.data[0] = S(1);
+    return *p == 1 && c.data[1].x == 0;
+}
+static assert(test19663());
