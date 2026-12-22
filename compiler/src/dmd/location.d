@@ -306,23 +306,29 @@ struct SourceLoc
 /// Given the `index` of a `Loc`, find the index in `locFileTable` of the corresponding `BaseLoc`
 private size_t fileTableIndex(uint index) nothrow @nogc
 {
-    // To speed up linear find, we cache the last hit and compare that first,
-    // since usually we stay in the same file for some time when resolving source locations.
-    // If it's a different file now, either scan forwards / backwards
-    size_t i = lastFileTableIndex;
-    if (index >= locFileTable[i].startIndex)
-    {
-        while (i + 1 < locFileTable.length && index >= locFileTable[i+1].startIndex)
-            i++;
-    }
+    // We usually stay in the same file for some time, so check the last hit first.
+    // If it's a different file now, do a binary search
+    size_t lo = 0;
+    size_t hi = locFileTable.length;
+    const last = lastFileTableIndex;
+    if (index < locFileTable[last].startIndex)
+        hi = last;
+    else if (last + 1 == hi || index < locFileTable[last + 1].startIndex)
+        return last;
     else
+        lo = last + 1;
+
+    while (hi - lo > 1)
     {
-        while (index < locFileTable[i].startIndex)
-            i--;
+        const mid = lo + (hi - lo) / 2;
+        if (index < locFileTable[mid].startIndex)
+            hi = mid;
+        else
+            lo = mid;
     }
 
-    lastFileTableIndex = i;
-    return i;
+    lastFileTableIndex = lo;
+    return lo;
 }
 
 /**
