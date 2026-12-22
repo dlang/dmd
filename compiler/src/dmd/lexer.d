@@ -343,19 +343,9 @@ class Lexer
                 // Intentionally not advancing `p`, such that subsequent calls keep returning TOK.endOfFile.
                 return;
             case ' ':
-                // Skip 4 spaces at a time after aligning 'p' to a 4-byte boundary.
-                while ((cast(size_t)p) % uint.sizeof)
-                {
-                    if (*p != ' ')
-                        goto LendSkipFourSpaces;
+                do
                     p++;
-                }
-                while (*(cast(uint*)p) == 0x20202020) // ' ' == 0x20
-                    p += 4;
-                // Skip over any remaining space on the line.
-                while (*p == ' ')
-                    p++;
-            LendSkipFourSpaces:
+                while (*p == ' ');
                 version (DMDLIB)
                 {
                     if (whitespaceToken)
