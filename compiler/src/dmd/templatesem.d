@@ -1542,6 +1542,68 @@ void templateInstanceSemantic3(TemplateInstance tempinst, Scope* sc, Scope* sc2)
     }
 }
 
+// FuncDeclaration.isNested() needs the runtime parent, which is only known after instantiation.
+private bool mayHaveNestedFunction(TemplateDeclaration td)
+{
+    extern (C++) final class FindNestedFunction : SemanticTimePermissiveVisitor
+    {
+        alias visit = SemanticTimePermissiveVisitor.visit;
+        bool found;
+
+        /// Visit declarations until one may require the enclosing frame.
+        /// Stop there so a later static function cannot clear `found`.
+        void scan(Dsymbols* members)
+        {
+            foreach (s; members.peekSlice())
+            {
+                if (found)
+                    break;
+                s.accept(this);
+            }
+        }
+
+        /// A non-static local function can capture variables from the enclosing frame.
+        override void visit(FuncDeclaration fd) { found = !fd.isStatic(); }
+
+        /// Scan the template body because a function can itself be a template member.
+        override void visit(TemplateDeclaration td) { scan(td.members); }
+
+        /// Look through attributes such as UDAs that wrap the function declaration.
+        override void visit(AttribDeclaration ad) { scan(ad.decl); }
+
+        /// Skip `static` blocks because every function in the block inherits `static`.
+        override void visit(StorageClassDeclaration scd)
+        {
+            if (!(scd.stc & STC.static_))
+                scan(scd.decl);
+        }
+
+        /// Only D linkage supports the hidden frame pointer of a nested function.
+        override void visit(LinkDeclaration ld)
+        {
+            if (ld.linkage == LINK.d)
+                scan(ld.decl);
+        }
+
+        /// Check both branches because the condition can depend on template arguments.
+        override void visit(ConditionalDeclaration cd)
+        {
+            scan(cd.decl);
+            scan(cd.elsedecl);
+        }
+
+        /// Assume a string mixin can generate a nested function until its text is known.
+        override void visit(MixinDeclaration) { found = true; }
+
+        /// A template mixin can inject a nested function when it expands in this scope.
+        override void visit(TemplateMixin) { found = true; }
+    }
+
+    scope v = new FindNestedFunction();
+    td.accept(v);
+    return v.found;
+}
+
 /*****************************************
  * Determines if a TemplateInstance will need a nested
  * generation of the TemplateDeclaration.
@@ -1625,17 +1687,18 @@ private bool hasNestedArgs(TemplateInstance _this, Objects* args, bool isstatic)
     int dsym(Dsymbol sa)
     {
         sa = sa.toAlias();
-        TemplateDeclaration td = sa.isTemplateDeclaration();
-        if (td)
+        if (auto td = sa.isTemplateDeclaration())
         {
-            TemplateInstance ti = sa.toParent().isTemplateInstance();
+            if (td.literal)
+                return search2(td);
+            TemplateInstance ti = td.toParent().isTemplateInstance();
             if (ti && ti.enclosing)
                 sa = ti;
+            else if (!td.isstatic && td.toParent2().isFuncDeclaration() && mayHaveNestedFunction(td))
+                return search2(td);
         }
         TemplateInstance ti = sa.isTemplateInstance();
         Declaration d = sa.isDeclaration();
-        if (td && td.literal)
-            return search2(sa);
         if (ti && ti.enclosing)
             return search2(sa);
         if (d && !d.isDataseg()
