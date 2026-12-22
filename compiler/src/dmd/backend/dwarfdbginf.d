@@ -2687,9 +2687,9 @@ static if (1)
                 goto Lsignedstr;
             case TYfloat:
             case TYdouble:
+            case TYreal:
                 ate = DW_ATE_float;
                 goto Lsignedstr;
-            case TYreal:
             case TYifloat:
             case TYidouble:
             case TYireal:
