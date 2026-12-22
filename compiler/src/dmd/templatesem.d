@@ -1689,11 +1689,17 @@ private bool hasNestedArgs(TemplateInstance _this, Objects* args, bool isstatic)
         sa = sa.toAlias();
         if (auto td = sa.isTemplateDeclaration())
         {
+            // A template lambda can capture variables from its definition site.
             if (td.literal)
                 return search2(td);
+
+            // A parent instance may already carry the context of its template arguments.
             TemplateInstance ti = td.toParent().isTemplateInstance();
             if (ti && ti.enclosing)
                 sa = ti;
+
+            // Otherwise, a call through the alias may need the local template's
+            // enclosing frame. Static and type-only templates need no such frame.
             else if (!td.isstatic && td.toParent2().isFuncDeclaration() && mayHaveNestedFunction(td))
                 return search2(td);
         }
