@@ -192,6 +192,13 @@ bool isAlphaASCII(const dchar c)
         ( c >= 'A' && c <= 'Z'));
 }
 
+/// Is `c` in the range `' '` to `'~'`?
+pragma(inline, true) // LDC won't inline it across modules
+bool isPrintableASCII(const char c)
+{
+    return c >= ' ' && c <= '~';
+}
+
 extern(D) private:
 
 // originally from dmd.root.utf
