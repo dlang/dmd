@@ -1110,12 +1110,6 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitAttribDeclaration(AttribDeclaration d)
     {
-        bool hasSTC;
-        if (auto stcd = d.isStorageClassDeclaration)
-        {
-            hasSTC = stcToBuffer(*buf, stcd.stc);
-        }
-
         if (!d.decl)
         {
             buf.put(';');
@@ -1127,12 +1121,10 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         {
             // hack for https://issues.dlang.org/show_bug.cgi?id=8081
             // and https://github.com/dlang/dmd/issues/24492: these aren't printed in headers
-            if (hasSTC) buf.put(' ');
             buf.put("{}");
         }
         else if (d.decl.length == 1)
         {
-            if (hasSTC) buf.put(' ');
             toCBuffer((*d.decl)[0], *buf, *hgs);
             return;
         }
@@ -1152,6 +1144,8 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitStorageClassDeclaration(StorageClassDeclaration d)
     {
+        if (stcToBuffer(*buf, d.stc) && d.decl && d.decl.length <= 1)
+            buf.put(' ');
         visitAttribDeclaration(d);
     }
 
