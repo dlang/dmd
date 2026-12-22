@@ -3159,6 +3159,19 @@ class Lexer
             imaginary = true;
         }
 
+        if (isOutOfRange && result != TOK.float80Literal && (!Ccompile || hex))
+        {
+            /* C11 6.4.4.2 doesn't actually care if it is not representable if it is not hex
+             */
+            const char* suffix = result == TOK.float32Literal ? "f" : result == TOK.float80Literal ? "L" : "";
+            const char* type = [TOK.float32Literal: "`float`".ptr,
+                                TOK.float64Literal: "`double`".ptr,
+                                TOK.float80Literal: "`real` for the current target".ptr][result];
+            error(scanloc, "number `%s%s` is not representable as a %s", sbufptr, suffix, type);
+            const char* extra = result == TOK.float64Literal ? "`real` literals can be written using the `L` suffix. " : "";
+            eSink.errorSupplemental(scanloc, "%shttps://dlang.org/spec/lex.html#floatliteral", extra);
+        }
+
         if (imaginary)
         {
             switch (result)
@@ -3175,19 +3188,6 @@ class Lexer
             default:
                 break;
             }
-        }
-        const isLong = (result == TOK.float80Literal || result == TOK.imaginary80Literal);
-        if (isOutOfRange && !isLong && (!Ccompile || hex))
-        {
-            /* C11 6.4.4.2 doesn't actually care if it is not representable if it is not hex
-             */
-            const char* suffix = result == TOK.float32Literal ? "f" : result == TOK.float80Literal ? "L" : "";
-            const char* type = [TOK.float32Literal: "`float`".ptr,
-                                TOK.float64Literal: "`double`".ptr,
-                                TOK.float80Literal: "`real` for the current target".ptr][result];
-            error(scanloc, "number `%s%s` is not representable as a %s", sbufptr, suffix, type);
-            const char* extra = result == TOK.float64Literal ? "`real` literals can be written using the `L` suffix. " : "";
-            eSink.errorSupplemental(scanloc, "%shttps://dlang.org/spec/lex.html#floatliteral", extra);
         }
         debug
         {
