@@ -597,8 +597,9 @@ void Statement_toIR(Statement s, ref IRState irs, StmtState* stmtstate)
 
         if (retStyle(tf, func.needThis()) == RET.stack)
         {
+            const ty = s.exp.type.toBasetype().ty;
             bool nrvo = func.isNRVO && func.nrvo_var;
-            bool urvo = !nrvo && canElideCopy(s.exp, s.exp.type);
+            bool urvo = !nrvo && (ty == Tstruct || ty == Tsarray) && canElideCopy(s.exp, s.exp.type);
 
             // Pass shidden in ehidden for URVO
             elem* ehidden = urvo ? el_var(irs.shidden) : null;
