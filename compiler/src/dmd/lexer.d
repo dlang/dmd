@@ -300,6 +300,68 @@ class Lexer
         return token.value;
     }
 
+    /**************************************
+     * Like `nextToken`, for a block whose tokens are discarded: only `{`, `}`
+     * and end of file need to be seen by the caller.
+     */
+    final TOK nextTokenInSkippedBlock()
+    {
+        if (token.next || tokenizeNewlines) // the latter stays set after a non-`#line` `#` until the newline
+            return nextToken();
+
+        auto start = p; // a token boundary
+        bool atTokenStart() { return p == start || !isidchar(p[-1]); }
+
+        while (1)
+        {
+            while (isSkippedBlockChar(*p))
+                p++;
+
+            switch (*p)
+            {
+            case '\n':
+                p++;
+                endOfLine();
+                continue;
+
+            case '\r':
+                p++;
+                if (*p != '\n')
+                    endOfLine();
+                continue;
+
+            case '0': .. case '9':
+                if (atTokenStart())
+                {
+                    // same test as `scan` for a one digit literal
+                    if (*p == '0' ? isZeroSecond(p[1]) : isDigitSecond(p[1]))
+                        return nextToken();
+                    start = p + 1;
+                }
+                p++;
+                continue;
+
+            case '_':
+                if (p[1] == '_' && atTokenStart())
+                    return nextToken(); // could be `__EOF__`
+                p++;
+                continue;
+
+            case '.':
+                if (p[1] == '.' || isdigit(p[1]))
+                    return nextToken();
+                p++;
+                continue;
+
+            default:
+                // re-lex a preceding identifier whole
+                while (!atTokenStart())
+                    p--;
+                return nextToken();
+            }
+        }
+    }
+
     /***********************
      * Look ahead at next token's value.
      */
