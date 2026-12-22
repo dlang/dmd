@@ -1048,6 +1048,17 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitEnumMember(EnumMember em)
     {
+        if (em.isDeprecated())
+        {
+            if (em.depdecl && em.depdecl.msg)
+            {
+                buf.put("deprecated(");
+                em.depdecl.msg.expressionToBuffer(*buf, *hgs);
+                buf.put(") ");
+            }
+            else
+                buf.put("deprecated ");
+        }
         if (em.userAttribDecl)
         {
             buf.put("@(");
