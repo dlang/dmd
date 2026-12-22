@@ -16,12 +16,13 @@ void main(const string[] args)
 {
     import std.file : mkdirRecurse, readText;
     import std.path : buildPath;
+    import std.string : strip;
 
     const outputDirectory = args[1];
     const versionFile = args[2];
 
     mkdirRecurse(outputDirectory);
-    const version_ = generateVersion(versionFile);
+    const version_ = versionFile.readText.strip;
 
     updateIfChanged(buildPath(outputDirectory, "VERSION"), version_);
 
@@ -31,22 +32,6 @@ void main(const string[] args)
         const path = buildPath(outputDirectory, "SYSCONFDIR.imp");
         updateIfChanged(path, sysConfigDirectory);
     }
-}
-
-/**
-Generates the version for the compiler.
-
-Params:
-    versionFile = a file containing the version
-
-Returns: the content of `versionFile`, without surrounding whitespace
-*/
-string generateVersion(const string versionFile)
-{
-    import std.file : readText;
-    import std.string : strip;
-
-    return versionFile.readText.strip;
 }
 
 /**
