@@ -58,6 +58,11 @@ struct CompileEnv
     IdentifierCharLookup dCharLookupTable; /// D identifier table
 }
 
+private bool isPrintableASCII(const char c) pure @safe @nogc
+{
+    return c >= ' ' && c <= '~';
+}
+
 /***********************************************************
  */
 class Lexer
@@ -682,6 +687,8 @@ class Lexer
                     {
                         while (1)
                         {
+                            while (isPrintableASCII(*p) && *p != '/')
+                                p++;
                             const c = *p;
                             switch (c)
                             {
@@ -736,6 +743,8 @@ class Lexer
                     startLoc = loc();
                     while (1)
                     {
+                        while (isPrintableASCII(p[1]))
+                            p++;
                         const c = *++p;
                         switch (c)
                         {
@@ -803,6 +812,8 @@ class Lexer
                         nest = 1;
                         while (1)
                         {
+                            while (isPrintableASCII(*p) && *p != '/' && *p != '+')
+                                p++;
                             char c = *p;
                             switch (c)
                             {
