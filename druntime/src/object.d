@@ -2736,14 +2736,17 @@ class Throwable : Object
         if (!e2)
             return e1;
 
-        for (auto e = e1; 1; e = e.next)
+        auto tail = e1;
+        while (tail.next)
+            tail = tail.next;
+
+        // Errors from `staticError` share one buffer, so `e2` can already end in `tail`
+        for (auto e = e2; e; e = e.next)
         {
-            if (!e.next)
-            {
-                e.next = e2;
-                break;
-            }
+            if (e is tail)
+                return e1;
         }
+        tail.next = e2;
         return e1;
     }
 
