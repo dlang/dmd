@@ -1162,7 +1162,7 @@ Expression semanticTraits(TraitsExp e, Scope* sc)
                 import dmd.safe : setUnsafe;
                 auto msym = getDsymbolWithoutExpCtx(ex);
                 // https://github.com/dlang/dmd/issues/19721
-                if (msym && !symbolIsVisible(sc, msym))
+                if (msym && !sc.noAccessCheck && !symbolIsVisible(sc, msym))
                 {
                     if (sc.setUnsafe(false, e.loc, "accessing member `%s`", id))
                         return ErrorExp.get();
