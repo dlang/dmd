@@ -188,7 +188,6 @@ struct OutBuffer
             {
                 auto p = cast(ubyte*) pureRealloc(data.ptr, size);
                 p || assert(0, "OutBuffer: out of memory.");
-                memset(p + offset + nbytes, 0xff, size - offset - nbytes);
             }
             data = p[0 .. size];
         }
@@ -591,8 +590,6 @@ struct OutBuffer
                 break;
         }
         offset += count;
-        // if (mem.isGCEnabled)
-             memset(data.ptr + offset, 0xff, psize - count);
     }
 
     static if (__VERSION__ < 2092)
