@@ -95,3 +95,12 @@ class C14169
     }
     alias DimensionNames = staticMap14169!(GetName14169, InnerStruct!"A");
 }
+
+// https://github.com/dlang/dmd/issues/23590
+extern(C++) class ProtectedInCppClass
+{
+protected:
+    int field;
+    enum offset = ProtectedInCppClass.field.offsetof;
+    ~this();
+}
