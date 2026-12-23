@@ -136,7 +136,12 @@ Expression implicitCastTo(Expression e, Scope* sc, Type t)
 
             auto ad = isAggregate(e.type);
             if (!ad || !ad.aliasthis)
+            {
+                // The match was based on the constant folded value, so cast that
+                if (e.type.implicitConvTo(t) == MATCH.nomatch)
+                    e = e.optimize(WANTvalue);
                 return e.castTo(sc, t);
+            }
 
             if (!ad.type || ad.type.isTypeError())
                 return e;

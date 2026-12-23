@@ -1,14 +1,18 @@
-// https://issues.dlang.org/show_bug.cgi?id=17942
-
-alias AliasSeq(TList...) = TList;
-
-void test()
+// https://github.com/dlang/dmd/issues/17942
+struct S
 {
-    enum A = AliasSeq!(1);
-    static assert(A[0] == 1);
-    static assert(B[0] == 2);
+    string field;
 }
 
-enum B = AliasSeq!(2);
+enum s = S("ab");
+enum string[1] array = ["ab"];
 
-enum C = AliasSeq!();
+dstring toDstring(dstring str) => str;
+
+dstring test1() => toDstring(s.field);
+wstring test2() => array[0];
+const(wchar)* test3() => array[0];
+
+static assert(test1() == "ab"d);
+static assert(test2() == "ab"w);
+static assert(test3()[0 .. 2] == "ab"w);
