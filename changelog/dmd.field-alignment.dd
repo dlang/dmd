@@ -1,0 +1,16 @@
+Field alignment larger than 8 is respected when nesting structs
+
+The alignment of a struct is the largest alignment of its fields, but this was
+ignored for a struct used as a field when that alignment was 64 or more (or 16 and up on some 32-bit targets).
+Global variables of such structs were also only aligned to 16 bytes.
+
+---
+struct Line { align(64) int x; }
+struct Entry { void* next; Line line; }
+
+static assert(Entry.line.offsetof == 64); // was 8
+static assert(Entry.alignof == 64);       // was 8
+---
+
+This changes the layout of affected structs, so code that uses them must be recompiled.
+To keep the previous layout, put an explicit $(D align(8)) on the field.

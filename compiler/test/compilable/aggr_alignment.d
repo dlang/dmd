@@ -68,3 +68,24 @@ class TemplatedClass(T)
 
 mixin TemplatedClass!(string);
 alias TCint = TemplatedClass!(int);
+
+/***************************************************/
+// https://github.com/dlang/dmd/issues/24091
+
+struct FieldAligned(uint n)
+{
+    align(n) int field;
+}
+
+struct Nested(T)
+{
+    byte b;
+    T field;
+}
+
+static foreach (n; [1, 2, 4, 8, 16, 32, 64, 4096])
+{
+    static assert(Nested!(FieldAligned!n).alignof == n);
+    static assert(Nested!(FieldAligned!n).field.offsetof == n);
+    static assert(Nested!(FieldAligned!n[2]).field.offsetof == n);
+}
