@@ -1971,7 +1971,10 @@ FuncDeclaration resolveFuncCall(Loc loc, Scope* sc, Dsymbol s,
         if (!templateDeduceErrorBuf.length)
             templateDeduceErrorBuf.writestring(failMessage);
     }
-    functionResolve(m, s, loc, sc, tiargs, tthis, argumentList, &collectTemplateDeduceError);
+    auto td = s.isTemplateDeclaration();
+    const loneTemplate = td && !td.funcroot && !td.overnext;
+    functionResolve(m, s, loc, sc, tiargs, tthis, argumentList,
+        loneTemplate ? &collectTemplateDeduceError : null);
     auto orig_s = s;
 
     if (m.last > MATCH.nomatch && m.lastf)
@@ -2006,7 +2009,6 @@ FuncDeclaration resolveFuncCall(Loc loc, Scope* sc, Dsymbol s,
 
     auto fd = s.isFuncDeclaration();
     auto od = s.isOverDeclaration();
-    auto td = s.isTemplateDeclaration();
     if (td && td.funcroot)
         s = fd = td.funcroot;
 
@@ -2066,7 +2068,7 @@ FuncDeclaration resolveFuncCall(Loc loc, Scope* sc, Dsymbol s,
         // all of overloads are templates
         if (td)
         {
-            if (!od && !td.overnext)
+            if (loneTemplate)
             {
                 eSink.error(loc, "%s `%s` is not callable using argument types `!(%s)%s`",
                     td.kind(), td.ident.toErrMsg(), tiargsBuf.peekChars(), fargsBuf.peekChars());
