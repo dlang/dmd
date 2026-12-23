@@ -43,12 +43,12 @@ else
 extern (C) void _d_setSameMutex(shared Object ownee, shared Object owner) @trusted nothrow
 in
 {
-    assert(ownee.__monitor is null);
+    assert(getMonitor(cast(Object) cast(void*) ownee) is null);
 }
 do
 {
     auto m = ensureMonitor(cast(Object) cast(void*) owner);
-    if (m.impl is null)
+    if (atomicLoad!(MemoryOrder.raw)(m.impl) is null)
     {
         atomicOp!"+="(m.refs, size_t(1));
     }
@@ -62,7 +62,7 @@ extern (C) void _d_monitordelete(Object h, bool det)
     if (m is null)
         return;
 
-    if (m.impl)
+    if (atomicLoad!(MemoryOrder.raw)(m.impl) !is null)
     {
         // let the GC collect the monitor
         setMonitor(h, null);
@@ -83,7 +83,7 @@ extern (C) void _d_monitordelete_nogc(Object h) @nogc nothrow
     if (m is null)
         return;
 
-    if (m.impl)
+    if (atomicLoad!(MemoryOrder.raw)(m.impl) !is null)
     {
         // let the GC collect the monitor
         setMonitor(h, null);

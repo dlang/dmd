@@ -836,3 +836,18 @@ void test1() @nogc nothrow pure
     S1 s;
     S1 t = s;
 }
+
+/***************************************************/
+// https://github.com/dlang/dmd/issues/24751
+
+struct S24751
+{
+    this(ref S24751) @system {}
+}
+
+void f24751(S24751) {}
+void f24751(ref S24751, int) @safe {}
+
+void g24751()(ref S24751 s) { f24751(s, 1); }
+
+@safe void h24751(ref S24751 s) { g24751(s); }

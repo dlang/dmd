@@ -168,12 +168,26 @@ UnionExp copyLiteralImpl(Expression e)
     }
     if (auto ale = e.isArrayLiteralExp())
     {
-        auto elements = copyLiteralArray(ale.elements);
-        auto basis = ale.basis ? copyLiteralImpl(ale.basis).copy() : null;
-
-        emplaceExp!(ArrayLiteralExp)(&ue, e.loc, e.type, basis, elements);
+        // Structs are assigned in place, so they cannot share the basis.
+        if (ale.basis && ale.basis.type.baseElemOf().ty == Tstruct)
+            emplaceExp!(ArrayLiteralExp)(&ue, e.loc, e.type, copyLiteralArrayExpand(ale.elements, ale.basis));
+        else
+        {
+            auto elements = copyLiteralArray(ale.elements);
+            auto basis = ale.basis ? copyLiteralImpl(ale.basis).copy() : null;
+            emplaceExp!(ArrayLiteralExp)(&ue, e.loc, e.type, basis, elements);
+        }
 
         ArrayLiteralExp r = ue.exp().isArrayLiteralExp();
+        r.ownedByCtfe = OwnedBy.ctfe;
+        return ue;
+    }
+    if (auto ve = e.isVectorExp())
+    {
+        emplaceExp!(VectorExp)(&ue, e.loc, copyLiteralImpl(ve.e1).copy(), ve.to);
+        auto r = ue.exp().isVectorExp();
+        r.type = e.type;
+        r.dim = ve.dim;
         r.ownedByCtfe = OwnedBy.ctfe;
         return ue;
     }
@@ -246,7 +260,6 @@ UnionExp copyLiteralImpl(Expression e)
     case EXP.float64:
     case EXP.complex80:
     case EXP.void_:
-    case EXP.vector:
     case EXP.typeid_:
         // Simple value types
         // Keep e1 for DelegateExp and DotVarExp
@@ -483,7 +496,7 @@ ArrayLiteralExp createBlockDuplicatedArrayLiteral(UnionExp* pue, Loc loc, Type t
 
     // Buzilla 15681
     const tb = elem.type.toBasetype();
-    const mustCopy = tb.ty == Tstruct || tb.ty == Tsarray;
+    const mustCopy = tb.ty == Tstruct || tb.ty == Tsarray || tb.ty == Tvector;
 
     auto elements = new Expressions(dim);
     foreach (i, ref el; *elements)
@@ -581,8 +594,8 @@ bool isSafePointerCast(Type srcPointee, Type destPointee)
     if (srcPointee.constConv(destPointee))
         return true;
 
-    // It's ok to cast from/to shared because CTFE is single threaded anyways
-    if (srcPointee.unSharedOf() == destPointee.unSharedOf())
+    // It's OK if only the qualifiers differ, writing to const data is still an error
+    if (srcPointee.immutableOf() == destPointee.immutableOf())
         return true;
 
     // It's OK if function pointers differ only in safe/pure/nothrow
@@ -904,7 +917,7 @@ int comparePointers(EXP op, Expression agg1, dinteger_t ofs1, Expression agg2, d
 // floating point -> integer or integer -> floating point
 bool isFloatIntPaint(Type to, Type from)
 {
-    return from.size() == to.size() && (from.isIntegral() && to.isFloating() || from.isFloating() && to.isIntegral());
+    return from.size() == to.size() && (from.isIntegral() && to.isReal() || from.isReal() && to.isIntegral());
 }
 
 // Reinterpret float/int value 'fromVal' as a float/integer of type 'to'.
@@ -1093,14 +1106,7 @@ private int ctfeRawCmp(Loc loc, Expression e1, Expression e2, bool identity = fa
         dinteger_t ofs1, ofs2;
         Expression agg1 = getAggregateFromPointer(e1, &ofs1);
         Expression agg2 = getAggregateFromPointer(e2, &ofs2);
-        if ((agg1 == agg2) ||
-            (agg1.op == EXP.variable && agg2.op == EXP.variable && agg1.isVarExp().var == agg2.isVarExp().var) ||
-            (agg1.op == EXP.symbolOffset && agg2.op == EXP.symbolOffset && agg1.isSymOffExp().var == agg2.isSymOffExp().var))
-        {
-            if (ofs1 == ofs2)
-                return 0;
-        }
-        return 1;
+        return !comparePointers(EXP.equal, agg1, ofs1, agg2, ofs2);
     }
     if (e1.type.ty == Tdelegate && e2.type.ty == Tdelegate)
     {
@@ -1669,7 +1675,7 @@ Expression changeArrayLiteralLength(UnionExp* pue, Loc loc, TypeArray arrayType,
                 (*elements)[i] = ae[indxlo + i];
             }
         }
-        if (elemType.ty == Tstruct || elemType.ty == Tsarray)
+        if (elemType.ty == Tstruct || elemType.ty == Tsarray || elemType.ty == Tvector)
         {
             /* If it is an aggregate literal representing a value type,
              * we need to create a unique copy for each element
@@ -1937,6 +1943,7 @@ void showCtfeExpr(Expression e, int level = 0)
 UnionExp voidInitLiteral(Type t, VarDeclaration var)
 {
     UnionExp ue;
+    t = t.toBasetype();
     if (auto tsa = t.isTypeSArray())
     {
         Expression elem = voidInitLiteral(tsa.next, var).copy();

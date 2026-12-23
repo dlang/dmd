@@ -344,7 +344,7 @@ void toObjFile(Dsymbol ds, bool multiobj)
 
             if (id.type.ty == Terror)
             {
-                eSink.error(id.loc, "had semantic errors when compiling", id.kind, id.toPrettyChars);
+                eSink.error(id.loc, "%s `%s` had semantic errors when compiling", id.kind, id.toPrettyChars);
                 return;
             }
 

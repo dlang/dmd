@@ -348,6 +348,9 @@ void test11()
     int function(int) fp = true ? (x => x) : (x => x*2);
     assert(fp(10) == 10);
 
+    static int call(int function(int) f) { return f(10); }
+    assert(call(false ? (x => x) : (x => x*2)) == 20);
+
     int m = 10;
     int delegate(int) dg = true ? (x => x) : (x => m*2);
     assert(dg(10) == 10);

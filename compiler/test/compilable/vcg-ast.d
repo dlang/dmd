@@ -88,3 +88,10 @@ enum isexp = is(typeof({
     int[] arr;
     arr ~= 1;
 }));
+
+void qualifiedVars()
+{
+    const z = 1;
+    immutable w = 2;
+    shared const s = 3;
+}

@@ -87,7 +87,7 @@ isEqual!(int, short)
 			$?:32=uint|64=ulong$ __limit4 = length;
 			for (; __key3 < __limit4; __key3 += $?:32=1u|64=1LU$)
 			{
-				const const($?:32=uint|64=ulong$) i = __key3;
+				const($?:32=uint|64=ulong$) i = __key3;
 				if (core.internal.array.equality.isEqual!(int, short).at!int(lhs, i) != cast(int)core.internal.array.equality.isEqual!(int, short).at!short(rhs, i))
 					return false;
 			}
@@ -121,7 +121,7 @@ _d_newclassT!(C)
 		import core.memory : pureMalloc;
 		import core.memory : GC;
 		alias BlkAttr = BlkAttr;
-		const const(void[]) init = C;
+		const(void[]) init = C;
 		void* p = null;
 		enum uint attr = $?:32=768u|64=1024u$;
 		p = malloc(init.length, $?:32=768u|64=1024u$, typeid(C));

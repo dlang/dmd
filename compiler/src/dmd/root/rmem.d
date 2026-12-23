@@ -384,6 +384,7 @@ static if (UseBumpMalloc)
         else
         {
             *cast(void**)p = firstHugeFree;
+            firstHugeFree = p;
             version (BumpMallocStats) countHugeFree++;
             version (BumpMallocStats) memHugeFree += size;
         }

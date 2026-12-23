@@ -215,6 +215,19 @@ extern (C++) abstract class AggregateDeclaration : ScopeDsymbol
 }
 
 /****************************
+ * Params:
+ *   alignment = explicit alignment that is in effect
+ *   naturalAlignment = alignment to use by default
+ * Returns:
+ *   the resulting alignment, `#pragma pack` can only reduce it
+ */
+uint actualAlignment(structalign_t alignment, uint naturalAlignment) pure nothrow @nogc @safe
+{
+    return alignment.isDefault() || alignment.isPack() && naturalAlignment < alignment.get()
+        ? naturalAlignment : alignment.get();
+}
+
+/****************************
  * Do byte or word alignment as necessary.
  * Align sizes of 0, as we may not know array sizes yet.
  * Params:
@@ -285,9 +298,7 @@ public uint placeField(Loc loc, ref uint nextoffset, uint memsize, uint memalign
 
     uint ofs = nextoffset;
 
-    const uint actualAlignment =
-        alignment.isDefault() || alignment.isPack() && memalignsize < alignment.get()
-                    ? memalignsize : alignment.get();
+    const uint actualAlignment = alignment.actualAlignment(memalignsize);
 
     // Ensure no overflow for (memsize + actualAlignment + ofs)
     bool overflow;

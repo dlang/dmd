@@ -4643,7 +4643,9 @@ void pushParams(ref CGstate cg, ref CodeBuilder cdb, elem* e, uint stackalign, t
                     !tyfloating(tym))
                     break;
 
-                if (tym == TYreal || tym == TYireal || tycomplex(tym))
+                // Use the SIMD store for vectors. On x86-64 the two pushes below
+                // would pass only the low 16 bytes of a 32-byte vector.
+                if (tym == TYreal || tym == TYireal || tycomplex(tym) || tyvector(tym))
                     break;
 
                 code cs;

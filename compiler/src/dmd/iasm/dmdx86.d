@@ -709,7 +709,7 @@ PTRNTAB asm_classify(OP* pop, OPND[] opnds, out int outNumops)
 
             if (i == 0 && bRetry && opnd.s && !opnd.s.isLabel())
             {
-                error(asmstate.loc, "label expected", opnd.s.toErrMsg());
+                error(asmstate.loc, "label expected");
                 return;
             }
             opnd.usFlags |= CONSTRUCT_FLAGS(0, 0, 0, _fanysize);

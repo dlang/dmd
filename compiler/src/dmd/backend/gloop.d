@@ -1504,7 +1504,7 @@ private void movelis(ref GlobalOptimizer go, elem* n, block* b, ref Loop l, ref 
     tym_t ty;
 
 Lnextlis:
-    //if (isLI(n)) { printf("movelis(B%d, ", b.Bdfoidx); WReqn(n); printf(")\n"); }
+    //if (isLI(n)) { printf("movelis(dom %x B%d, ", pdomexit, b.Bdfoidx); WReqn(n); printf(")\n"); }
     assert(n);
     elem_debug(n);
     const op = n.Eoper;
@@ -1629,6 +1629,35 @@ Lnextlis:
                         break;
                     }
                 }
+
+                // Do not move expressions that could seg fault
+                static bool divByZero(elem* e)
+                {
+                    while (1)
+                    {
+                        if (OTbinary(e.Eoper))
+                        {
+                            switch (e.Eoper)
+                            {
+                                case OPdiv:
+                                case OPmod:
+                                case OPremquo:
+                                    return true;        // possible divide by zero
+                                default:
+                                    break;
+                            }
+                            if (divByZero(e.E2))
+                                return true;
+                            e = e.E1;
+                        }
+                        else if (OTunary(e.Eoper))
+                            e = e.E1;
+                        else
+                            return false;
+                    }
+                }
+                if (divByZero(n))
+                    return;
 
                 // move assignment elem to preheader
                 if (debugc) printf("Moved LI assignment ");

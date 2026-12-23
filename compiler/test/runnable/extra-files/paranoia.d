@@ -2167,7 +2167,7 @@ very_serious:
 			if (Z != Random1) printf("Z * 1 = "), printFLOAT("%.17e", Random1), printf(" ");
 			if (! ((Z == Random2)
 				|| (Random2 == Random1)))
-				printf("1 * Z == "), printFLOAT("%g", Random2), printf("\n", Random2);
+				printf("1 * Z == "), printFLOAT("%g", Random2), printf("\n");
 			if (! (Z == V9)) printf("Z / 1 = "), printFLOAT("%.17e", V9), printf("\n");
 			if (Random2 != Random1) {
 				ErrCnt [Defect] = ErrCnt [Defect] + 1;

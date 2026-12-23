@@ -1358,7 +1358,7 @@ static if (1)
                                 rel.r_type = X86_64_RELOC_SUBTRACTOR;
                                 rel.r_address = cast(int)r.offset;
                                 rel.r_symbolnum = r.funcsym.Sxtrnnum;
-assert(rel.r_symbolnum);
+assert(rel.r_symbolnum < nsyms);
                                 rel.r_pcrel = 0;
                                 rel.r_length = 3;
                                 rel.r_extern = 1;
@@ -1368,7 +1368,7 @@ assert(rel.r_symbolnum);
 
                                 rel.r_type = X86_64_RELOC_UNSIGNED;
                                 rel.r_symbolnum = s.Sxtrnnum;
-assert(rel.r_symbolnum);
+assert(rel.r_symbolnum < nsyms);
                                 machobj.fobjbuf.write(&rel, rel.sizeof);
                                 foffset += rel.sizeof;
                                 ++nreloc;
@@ -1445,7 +1445,7 @@ if (machobj.AArch64 && !rel.r_symbolnum)
     printf(" Sxtrnnum = %d",cast(int)s.Sxtrnnum);
     printf(" Sfl = %s\n", fl_str(cast(FL) s.Sfl));
 }
-assert(rel.r_symbolnum);
+assert(rel.r_symbolnum < nsyms);
                                     rel.r_pcrel = 1;
                                     rel.r_length = 2;
                                     rel.r_extern = 1;
@@ -1486,7 +1486,7 @@ assert(rel.r_symbolnum);
                             {
                                 rel.r_address = cast(int)r.offset;
                                 rel.r_symbolnum = s.Sxtrnnum;
-assert(rel.r_symbolnum);
+assert(rel.r_symbolnum < nsyms);
                                 rel.r_pcrel = 0;
                                 rel.r_length = 2;
                                 rel.r_extern = 1;

@@ -26,7 +26,9 @@ typedef struct {
 __pragma(pack(pop))
 
 
-_Static_assert(_Alignof(AAA) == 16, "1");
-_Static_assert(_Alignof(BBB) == 16, "2");
-_Static_assert(_Alignof(XXX) == 16, "3");
-_Static_assert(_Alignof(YYY) == 16, "4");
+struct Unpacked { long long val; };
+
+_Static_assert(_Alignof(AAA) == 4, "1");
+_Static_assert(_Alignof(BBB) == _Alignof(struct Unpacked), "2");
+_Static_assert(_Alignof(XXX) == 4, "3");
+_Static_assert(_Alignof(YYY) == _Alignof(struct Unpacked), "4");
