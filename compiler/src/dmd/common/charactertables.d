@@ -249,6 +249,7 @@ static immutable cmtable = ()
             case 'i':
             case '.':
             case '_':
+            case '\'': // C23 digit separator
                 table[c] |= CMzerosecond | CMdigitsecond;
                 break;
 

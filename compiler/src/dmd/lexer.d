@@ -2445,6 +2445,21 @@ class Lexer
     }
 
     /**************************************
+     * C23 6.4.4.2 digit separator, only allowed between two digits
+     * Params:
+     *  q = character to check, must not be the first one of the number
+     *  hex = whether the digits are hexadecimal
+     * Returns:
+     *  true if `q` points to a digit separator
+     */
+    private bool isDigitSeparator(const(char)* q, bool hex)
+    {
+        bool isDigit(char c) { return isdigit(c) || (hex && isxdigit(c)); }
+
+        return *q == '\'' && Ccompile && isDigit(q[-1]) && isDigit(q[1]);
+    }
+
+    /**************************************
      * Read in a number.
      * If it's an integer, store it in tok.TKutok.Vlong.
      *      integers can be decimal, octal or hex
@@ -2521,6 +2536,10 @@ class Lexer
             case 'L':
                 if (p[1] == 'i')
                     goto Lreal;
+                break;
+            case '\'':
+                if (isDigitSeparator(p, false))
+                    base = 8;
                 break;
             default:
                 break;
@@ -2599,6 +2618,11 @@ class Lexer
                 return inreal(t);
             case '_':
                 if (Ccompile)
+                    goto default;
+                ++p;
+                continue;
+            case '\'':
+                if (!isDigitSeparator(p, base == 16))
                     goto default;
                 ++p;
                 continue;
@@ -3052,7 +3076,7 @@ class Lexer
                 c = *p++;
                 break;
             }
-            if (isdigit(c) || (hex && isxdigit(c)) || c == '_')
+            if (isdigit(c) || (hex && isxdigit(c)) || c == '_' || isDigitSeparator(p - 1, hex))
             {
                 c = *p++;
                 continue;
@@ -3062,7 +3086,7 @@ class Lexer
         // Digits to right of '.'
         while (1)
         {
-            if (isdigit(c) || (hex && isxdigit(c)) || c == '_')
+            if (isdigit(c) || (hex && isxdigit(c)) || c == '_' || isDigitSeparator(p - 1, hex))
             {
                 c = *p++;
                 continue;
@@ -3079,7 +3103,7 @@ class Lexer
             bool anyexp = false;
             while (1)
             {
-                if (isdigit(c))
+                if (isdigit(c) || isDigitSeparator(p - 1, false))
                 {
                     anyexp = true;
                     c = *p++;
@@ -3108,7 +3132,7 @@ class Lexer
         --p;
         while (pstart < p)
         {
-            if (*pstart != '_')
+            if (*pstart != '_' && *pstart != '\'')
                 stringbuffer.writeByte(*pstart);
             ++pstart;
         }
