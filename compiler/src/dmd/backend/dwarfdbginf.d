@@ -2475,8 +2475,9 @@ static if (1)
         }
 
         immutable tym_t ty = tybasic(t.Tty);
+        const bool isCharacter = (t.Tflags & TF.character) != 0;
         // use cached basic type if it's not TYdarray or TYdelegate
-        if (!(t.Tnext && (ty == TYdarray || ty == TYdelegate)))
+        if (!(t.Tnext && (ty == TYdarray || ty == TYdelegate)) && !isCharacter)
         {
             idx = typidx_tab[ty];
             if (idx)
@@ -2678,8 +2679,10 @@ static if (1)
             case TYdchar:
                 ate = DW_ATE_UTF;
                 goto Lsignedstr;
-            case TYshort:
             case TYushort:
+                ate = isCharacter ? DW_ATE_UTF : DW_ATE_unsigned;
+                goto Lsignedstr;
+            case TYshort:
             case TYint:
             case TYuint:
             case TYlong:
@@ -2702,12 +2705,16 @@ static if (1)
                 goto Lsignedstr;
             Lsignedstr:
                 p = tystring[ty];
+                if (isCharacter)
+                    p = ty == TYuchar ? "char" : "wchar";
                 code = DWARFAbbrev.write!(abbrevTypeBasic);
                 idx = cast(uint)debug_info.buf.length();
                 debug_info.buf.writeuLEB128(code);        // abbreviation code
                 debug_info.buf.writeStringz(p);            // DW_AT_name
                 debug_info.buf.writeByte(tysize(t.Tty)); // DW_AT_byte_size
                 debug_info.buf.writeByte(ate);            // DW_AT_encoding
+                if (isCharacter)
+                    goto Lret;
                 typidx_tab[ty] = idx;
                 return idx;
 
