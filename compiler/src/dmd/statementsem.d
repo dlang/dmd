@@ -5105,11 +5105,8 @@ private Statements* flatten(Statement statement, Scope* sc)
 
             // Set the filename and starting line for diagnostics in the expanded mixin.
             // On excessive recursive nesting, return an error statement so flattening can advance.
-            if (adjustLocForMixin(str, cs.loc, p, global.params.mixinOut))
+            if (p.startMixin(sc, cs.loc))
                 return errorStatements();
-
-            p.linnum = p.baseLoc.startLine;
-            p.nextToken();
 
             auto a = new Statements();
             while (p.token.value != TOK.endOfFile)

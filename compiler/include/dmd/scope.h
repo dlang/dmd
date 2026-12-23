@@ -141,4 +141,5 @@ struct Scope final
     Identifier *prevAnchor;     // qualified symbol name of last doc anchor
 
     int32_t idCounter;
+    uint32_t initialGaggedErrors;
 };

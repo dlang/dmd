@@ -9636,11 +9636,8 @@ RootObject compileTypeMixin(TypeMixin tm, Loc loc, Scope* sc)
 
     // Set the filename and starting line for diagnostics in the expanded mixin.
     // On excessive recursive nesting, return `null` so type resolution yields `Type.terror`.
-    if (adjustLocForMixin(str, loc, p, global.params.mixinOut))
+    if (p.startMixin(sc, loc))
         return null;
-
-    p.linnum = p.baseLoc.startLine;
-    p.nextToken();
     //printf("p.loc.linnum = %d\n", p.loc.linnum);
 
     auto o = p.parseTypeOrAssignExp(TOK.endOfFile);

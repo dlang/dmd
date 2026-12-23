@@ -9262,6 +9262,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             Scope* sc2 = sc.copy().makeSpeculative(); // keep sc.flags
             sc2.fullinst = true;
             sc2.traitsCompiles = true;
+            sc2.initialGaggedErrors = global.gaggedErrors;
             Type t = dmd.typesem.trySemantic(e.targ, e.loc, sc2);
             sc2.pop();
             if (!t) // errors, so condition is false
@@ -9660,11 +9661,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
         // Set the filename and starting line for diagnostics in the expanded mixin.
         // On excessive recursive nesting, return `null` so the mixin visitor produces an error expression.
-        if (adjustLocForMixin(str, exp.loc, p, global.params.mixinOut))
+        if (p.startMixin(sc, exp.loc))
             return null;
-
-        p.linnum = p.baseLoc.startLine;
-        p.nextToken();
         //printf("p.loc.linnum = %d\n", p.loc.linnum);
 
         Expression e = p.parseExpression();

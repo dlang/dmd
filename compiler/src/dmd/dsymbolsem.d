@@ -4053,11 +4053,8 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
 
         // Set the filename and starting line for diagnostics in the expanded mixin.
         // On excessive recursive nesting, return `null`, leaving the mixin with no declarations to add.
-        if (adjustLocForMixin(str, cd.loc, p, global.params.mixinOut))
+        if (p.startMixin(sc, cd.loc))
             return null;
-
-        p.linnum = p.baseLoc.startLine;
-        p.nextToken();
 
         auto d = p.parseDeclDefs(0);
         if (global.errors != errors)
@@ -7838,18 +7835,21 @@ private CallExp doAtomicOp(string op, Identifier var, Expression arg, Scope* sc)
 }
 
 /***************************************************
- * Set up source locations for a string mixin and optionally write its expansion.
+ * Start parsing a string mixin and optionally write its expansion.
  * Params:
- *      input = mixin text
+ *      lexer = lexer for the generated source
+ *      sc = scope in which the mixin is expanded
  *      loc = location for diagnostics and line numbering, which can differ from
  *            the mixin's location during type resolution
- *      lexer = lexer for the generated source
- *      mixinOut = sink for mixin text data
  * Returns:
- *      true if the mixin nesting limit was exceeded
+ *      true if the current speculative check failed or the nesting limit was exceeded
  */
-bool adjustLocForMixin(const(char)[] input, Loc loc, scope Lexer lexer, ref Output mixinOut)
+package bool startMixin(scope Lexer lexer, Scope* sc, Loc loc)
 {
+    // Expanding sibling mixins after a failed check can cause exponential recursion.
+    if (global.gag && sc.traitsCompiles && global.gaggedErrors > sc.initialGaggedErrors)
+        return true;
+
     auto baseLoc = lexer.baseLoc;
     // On excessive recursive nesting, return `true` so the caller skips parsing this expansion.
     if (baseLoc.depth > global.recursionLimit)
@@ -7858,13 +7858,29 @@ bool adjustLocForMixin(const(char)[] input, Loc loc, scope Lexer lexer, ref Outp
         return true;
     }
 
+    adjustLocForMixin(baseLoc.fileContents, loc, *baseLoc, global.params.mixinOut);
+    lexer.linnum = baseLoc.startLine;
+    lexer.nextToken();
+    return false;
+}
+
+/***************************************************
+ * Set up source locations for a string mixin and optionally write its expansion.
+ * Params:
+ *      input = mixin text
+ *      loc = location of expansion
+ *      baseLoc = location to adjust
+ *      mixinOut = sink for mixin text data
+ */
+void adjustLocForMixin(const(char)[] input, Loc loc, ref BaseLoc baseLoc, ref Output mixinOut)
+{
     if (mixinOut.doOutput)
     {
         const lines = mixinOut.bufferLines;
         writeMixin(input, loc, mixinOut.bufferLines, *mixinOut.buffer);
         baseLoc.startLine = lines + 2;
         baseLoc.filename = mixinOut.name;
-        return false;
+        return;
     }
 
     const sl = SourceLoc(loc);
@@ -7872,7 +7888,7 @@ bool adjustLocForMixin(const(char)[] input, Loc loc, scope Lexer lexer, ref Outp
     {
         // Rare case of compiler-generated mixin exp, e.g. __xtoHash
         baseLoc.filename = "";
-        return false;
+        return;
     }
 
     /* Create a pseudo-filename for the mixin string, as it may not even exist
@@ -7883,7 +7899,6 @@ bool adjustLocForMixin(const(char)[] input, Loc loc, scope Lexer lexer, ref Outp
     buf.printf("%.*s-mixin-%d", cast(int) sl.filename.length, sl.filename.ptr, cast(int) sl.linnum);
     baseLoc.filename = buf.extractSlice(true);
     baseLoc.startLine = sl.line;
-    return false;
 }
 
 /**************************************
