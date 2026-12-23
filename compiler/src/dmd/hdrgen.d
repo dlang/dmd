@@ -2211,6 +2211,8 @@ private void visitVarDecl(VarDeclaration v, bool anywritten, ref OutBuffer buf, 
             stc |= STC.extern_;
         if (useTypeof)
             stc &= ~STC.auto_;
+        if (v.type)
+            stc &= ~ModToStc(v.type.mod);
         if (stcToBuffer(buf, stc))
             buf.put(' ');
         if (v.type)
