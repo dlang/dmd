@@ -1,3 +1,7 @@
+/*
+The object file writers don't support section alignments above 16 for COFF, and above 8 for TLS on macOS.
+DISABLED: win osx
+*/
 // https://github.com/dlang/dmd/issues/24091
 // Other globals must not have a larger declared alignment, that would hide the bug.
 struct S
