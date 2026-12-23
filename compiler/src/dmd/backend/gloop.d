@@ -14,6 +14,7 @@
 
 module dmd.backend.gloop;
 
+import core.checkedint : mulu;
 import core.stdc.stdio;
 import core.stdc.stdlib;
 import core.stdc.string;
@@ -2890,27 +2891,20 @@ private void elimbasivs(ref GlobalOptimizer go, ref BlockOpt bo, ref Loop l)
             // then we can't do it
             if (fl.c1.Eoper == OPconst)
             {
-                targ_llong c1 = el_tolong(fl.c1);
-                const int sz = tysize(ty);
-                if (sz == SHORTSIZE &&
-                    ((ref_.E2.Eoper == OPconst &&
-                    c1 * el_tolong(ref_.E2) & ~0x7FFFL) ||
-                     c1 & ~0x7FFFL)
-                   )
-                    continue;
-
-                if (sz == LONGSIZE &&
-                    ((ref_.E2.Eoper == OPconst &&
-                    c1 * el_tolong(ref_.E2) & ~0x7FFFFFFFL) ||
-                     c1 & ~0x7FFFFFFFL)
-                   )
-                    continue;
-                if (sz == LLONGSIZE &&
-                    ((ref_.E2.Eoper == OPconst &&
-                    c1 * el_tolong(ref_.E2) & ~0x7FFFFFFFFFFFFFFFL) ||
-                     c1 & ~0x7FFFFFFFFFFFFFFFL)
-                   )
-                    continue;
+                const c1 = cast(ulong) el_tolong(fl.c1);
+                const sz = tysize(ty);
+                if (sz <= long.sizeof)
+                {
+                    const ulong max = long.max >> (8 * (long.sizeof - sz));
+                    if (c1 > max)
+                        continue;
+                    if (ref_.E2.Eoper == OPconst)
+                    {
+                        bool overflow;
+                        if (mulu(c1, cast(ulong) el_tolong(ref_.E2), overflow) > max || overflow)
+                            continue;
+                    }
+                }
             }
 
             /* If the incr is a decrement, and the relational is < or <=,
