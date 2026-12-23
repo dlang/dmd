@@ -17,8 +17,8 @@ fail_compilation/circular_mixin_type.d(35): Error: `mixin(_error_)` does not giv
 fail_compilation/circular_mixin_type.d(36): Error: circular `typeof` definition
 fail_compilation/circular_mixin_type.d(36): Error: `mixin(_error_)` does not give a valid type
 fail_compilation/circular_mixin_type.d(37): Error: circular `mixin` type definition
-fail_compilation/circular_mixin_type.d(37): Error: `mixin(mixin("[__traits(allMembers, N4).length]"))` does not give a valid type
-fail_compilation/circular_mixin_type.d(37): Error: `mixin([6LU])` does not give a valid type
+fail_compilation/circular_mixin_type.d(37): Error: `mixin(mixin("[__traits(hasMember, N4, `x`)]"))` does not give a valid type
+fail_compilation/circular_mixin_type.d(37): Error: `mixin([false])` does not give a valid type
 ---
 */
 class C1 : mixin(__traits(classInstanceSize, C1) ? "Object" : "") {}
@@ -34,7 +34,7 @@ class B : A {}
 class N1 : mixin("mixin(__traits(allMembers, N1).length ? `Object` : `Object`)") {}
 class N2 : mixin("mixin(q{mixin(__traits(allMembers, N2).length ? `Object` : `Object`)})") {}
 class N3 : mixin("typeof(__traits(allMembers, N3).length ? Object.init : Object.init)") {}
-class N4 : mixin("[__traits(allMembers, N4).length]") {}
+class N4 : mixin("[__traits(hasMember, N4, `x`)]") {}
 
 // evaluating the base class may look at the derived class
 class Base(T)
