@@ -1453,43 +1453,31 @@ void templateInstanceSemantic3(TemplateInstance tempinst, Scope* sc, Scope* sc2)
 
         global.errorSink.useDeprecated = saveUseDeprecated;
 
+        static void markEnclosingErrors(TemplateInstance ti)
+        {
+            for (auto t = ti; t; t = t.tnext)
+            {
+                auto parent = t.tinst;
+                if (parent && parent.inst && parent.inst.gagged && !parent.inst.errors)
+                {
+                    parent.inst.errors = true;
+                    markEnclosingErrors(parent.inst);
+                }
+            }
+        }
+
         for (size_t i = 0; i < deferred.length; i++)
         {
             if (tempinst.gagged && global.errors != olderrors)
                 break;
             //printf("+ run deferred semantic3 on %s\n", deferred[i].toChars());
+            const deferredErrors = global.errors;
             deferred[i].semantic3(null);
+            if (tempinst.gagged && global.errors != deferredErrors)
+                markEnclosingErrors(deferred[i]);
         }
 
         tempinst.deferred = null;
-
-        if (tempinst.gagged && global.errors != olderrors)
-        {
-            foreach (ti; deferred)
-            {
-                if (!ti.gagged || !ti.inst)
-                    continue;
-                if (auto td = ti.tempdecl.isTemplateDeclaration())
-                    td.removeInstance(ti);
-                if (ti.memberOf)
-                {
-                    Dsymbols* members = ti.memberOf.members;
-                    foreach_reverse (idx, s; *members)
-                    {
-                        if (s == ti)
-                        {
-                            members.remove(idx);
-                            break;
-                        }
-                    }
-                    ti.memberOf = null;
-                }
-                ti.errors = true;
-                ti.semanticRun = PASS.initial;
-                ti.inst = null;
-                ti.symtab = null;
-            }
-        }
     }
     else if (tempinst.tinst)
     {
