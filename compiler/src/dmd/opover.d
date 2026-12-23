@@ -1171,8 +1171,11 @@ private Expression compare_overload(BinExp e, Scope* sc, Identifier id, ref EXP 
     if (s || s_r)
         return null;
 
-    Expression suggestOverloading(Expression other, AggregateDeclaration ad)
+    Expression suggestOverloading(Expression operand, Expression other, AggregateDeclaration ad)
     {
+        if (operand.checkAliasThisSharedAccess(sc))
+            return ErrorExp.get();
+
         auto eSink = global.errorSink;
         eSink.error(e.loc, "no operator `%s` for type `%s`", EXPtoString(e.op).ptr, ad.toChars);
         string op = e.isEqualExp() ? "bool" : "int";
@@ -1182,9 +1185,9 @@ private Expression compare_overload(BinExp e, Scope* sc, Identifier id, ref EXP 
 
     // Classes have opCmp and opEquals defined in `Object` to fall back on already
     if (ad1 && ad1.isStructDeclaration)
-        return suggestOverloading(e.e2, ad1);
+        return suggestOverloading(e.e1, e.e2, ad1);
     if (ad2 && ad2.isStructDeclaration)
-        return suggestOverloading(e.e1, ad2);
+        return suggestOverloading(e.e2, e.e1, ad2);
 
     return null;
 }

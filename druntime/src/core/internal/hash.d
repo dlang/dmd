@@ -211,7 +211,8 @@ if (is(T == S[], S) && (__traits(isScalar, S) || canBitwiseHash!S)) // excludes 
     //ubyteble array (arithmetic types and structs without toHash) CTFE ready for arithmetic types and structs without reference fields
     {
         pragma(inline, true);
-        return bytesHashAlignedBy!ElementType(toUbyte(val), seed);
+        // Like the elements, a `shared` slice is read without synchronization
+        return bytesHashAlignedBy!ElementType(toUbyte(cast() val), seed);
     }
     else //Other types. CTFE unsupported
     {

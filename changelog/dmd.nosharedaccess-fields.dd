@@ -1,0 +1,66 @@
+`-preview=nosharedaccess` now checks fields accessed through `this` and function arguments
+
+With `-preview=nosharedaccess`, reading or writing `shared` data directly is an error.
+However, every access to a `shared` field through `this` was allowed, and so was passing
+`shared` data by value to a parameter when that involves an implicit conversion:
+
+---
+void print(int);
+
+struct Counter
+{
+    int count;
+
+    void reset() shared { count = 0; }          // now an error
+    int get() shared { return count; }          // now an error
+}
+
+struct Statistics
+{
+    shared int hits;
+
+    void report() { print(hits); }              // now an error
+}
+---
+
+Use $(REF_ALTTEXT `core.atomic`, atomicLoad, core, atomic) for individual accesses, or
+a `synchronized` class method to protect several of them with a lock:
+
+---
+import core.atomic;
+
+struct Counter
+{
+    int count;
+
+    void reset() shared { atomicStore(count, 0); }
+    int get() shared { return atomicLoad(count); }
+}
+
+class Range
+{
+    private int low, high;
+
+    synchronized void set(int low, int high)
+    {
+        this.low = low;
+        this.high = high;
+    }
+}
+---
+
+These remain allowed for fields that are part of the object itself, including inherited
+fields and those of nested structs and static arrays, but not data behind a pointer, slice
+or class reference:
+
+$(UL
+$(LI taking the address of a field, or passing it by `ref`)
+$(LI reading and assigning in a constructor, postblit or destructor, where no other thread should have access to the object)
+$(LI reading and assigning in a `synchronized` method)
+)
+
+The last two include the body of a `foreach` loop over a type with `opApply`, but not
+nested functions, lambdas and contracts. Those can be called after the constructor finished
+or without holding the lock.
+
+Assigning to a struct or class with a `shared` `opAssign` is no longer an error, because it is a method call.
