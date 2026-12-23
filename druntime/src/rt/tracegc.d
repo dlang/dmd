@@ -43,7 +43,9 @@ extern (C) size_t gc_extend(void* p, size_t mx, size_t sz, const TypeInfo ti = n
 private void accumulate2(string file, int line, string funcname, string name, ulong currentlyAllocated)
 {
     auto size = GC.allocatedInCurrentThread - currentlyAllocated;
-    if (size > 0 && strstr(funcname.ptr, "core.internal") is null)
+    // Allocations inside of the runtime hooks are already counted by core.internal.profile_gc
+    if (size > 0 && strstr(funcname.ptr, "core.internal") is null
+        && strstr(funcname.ptr, "core.lifetime._d_new") is null)
         accumulate(file, line, funcname, name, size);
 }
 
