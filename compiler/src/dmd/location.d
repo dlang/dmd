@@ -389,8 +389,8 @@ struct BaseLoc
     int startLine = 1; /// Line number at index 0
     Array!uint lines; /// For each line, the file offset at which it starts. At index 0 there's always a 0 entry.
     uint startColumn = 1; /// Column number at byte offset 0 of the first line
-    package uint mixinDepth; /// Number of string mixin expansions leading to this source
-    package Loc mixinOrigin; /// Location of the outermost mixin
+    package uint depth; /// Number of string mixin expansions and interpolated expressions leading to this source
+    private Loc parent; /// Location of the enclosing mixin or interpolated expression
     BaseLoc*[] substitutions; /// Substitutions from #line / #file directives
 
     /// Cache for the last line lookup
@@ -401,16 +401,21 @@ struct BaseLoc
     /**
      * Statement mixins can expand iteratively, so call depth alone misses recursion.
      * Params:
-     *     loc = location of the mixin that generated this source
+     *     loc = location of the mixin or interpolated expression in the parent source
      */
-    package void setMixinOrigin(Loc loc) @nogc @system
+    package void setParent(Loc loc) @nogc @system
     {
-        if (loc.index == 0)
-            return;
+        parent = loc;
+        depth = loc.index == 0 ? 0 : locFileTable[fileTableIndex(loc.index)].depth + 1;
+    }
 
-        const parent = locFileTable[fileTableIndex(loc.index)];
-        mixinDepth = parent.mixinDepth + 1;
-        mixinOrigin = parent.mixinDepth ? parent.mixinOrigin : loc;
+    /// Returns: location of the outermost mixin or interpolated expression
+    package Loc outermostParent() const @nogc @system
+    {
+        Loc loc = parent;
+        foreach (_; 1 .. depth)
+            loc = locFileTable[fileTableIndex(loc.index)].parent;
+        return loc;
     }
 
     /// Register that a new line starts at `offset` bytes from the start of the source file

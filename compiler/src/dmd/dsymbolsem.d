@@ -7852,9 +7852,9 @@ bool adjustLocForMixin(const(char)[] input, Loc loc, scope Lexer lexer, ref Outp
 {
     auto baseLoc = lexer.baseLoc;
     // On excessive recursive nesting, return `true` so the caller skips parsing this expansion.
-    if (baseLoc.mixinDepth > global.recursionLimit)
+    if (baseLoc.depth > global.recursionLimit)
     {
-        lexer.eSink.error(baseLoc.mixinOrigin, "string mixin expansion exceeded nesting limit of %d", global.recursionLimit);
+        lexer.eSink.error(baseLoc.outermostParent(), "string mixin expansion exceeded nesting limit of %d", global.recursionLimit);
         return true;
     }
 

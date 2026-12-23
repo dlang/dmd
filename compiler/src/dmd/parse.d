@@ -51,9 +51,9 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
     }
 
     /*********************
-     * Use this constructor for string mixins.
+     * Use this constructor for string mixins and interpolated expressions.
      * Input:
-     *      loc = location in source file of mixin
+     *      loc = location in the enclosing source
      */
     extern (D) this(Loc loc, AST.Module _module, const(char)[] input, bool doDocComment,
         ErrorSink errorSink, const CompileEnv* compileEnv, const bool doUnittests) scope
@@ -61,7 +61,7 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
         //printf("Parser::Parser()1 %d\n", doUnittests);
         this(_module, input, doDocComment, errorSink, compileEnv, doUnittests);
         scanloc = loc;
-        baseLoc.setMixinOrigin(loc);
+        baseLoc.setParent(loc);
     }
 
     /**************************************************

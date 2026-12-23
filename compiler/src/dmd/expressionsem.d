@@ -6014,8 +6014,12 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                 arguments.push(makeTemplateItem(Id.InterpolatedExpression, str));
                 const parseErrors = global.errors;
                 const bool doUnittests = global.params.parsingUnittestsRequired(sc._module.isRoot);
-                auto exprSl = SourceLoc(e.interpolatedSet.locs[idx]);
-                scope p = new Parser!ASTCodegen(sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+                // Without exprLoc, each interpolation would reset the nesting depth of recursive mixins.
+                const exprLoc = e.interpolatedSet.locs[idx];
+                scope p = new Parser!ASTCodegen(exprLoc, sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+                const exprSl = SourceLoc(exprLoc);
                 p.baseLoc.startLine = exprSl.line;
                 if (exprSl.column > 0)
                     p.baseLoc.startColumn = exprSl.column;
