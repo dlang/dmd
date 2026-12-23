@@ -16,12 +16,13 @@ void main(const string[] args)
 {
     import std.file : mkdirRecurse, readText;
     import std.path : buildPath;
+    import std.string : strip;
 
     const outputDirectory = args[1];
     const versionFile = args[2];
 
     mkdirRecurse(outputDirectory);
-    const version_ = generateVersion(versionFile);
+    const version_ = versionFile.readText.strip;
 
     updateIfChanged(buildPath(outputDirectory, "VERSION"), version_);
 
@@ -31,31 +32,6 @@ void main(const string[] args)
         const path = buildPath(outputDirectory, "SYSCONFDIR.imp");
         updateIfChanged(path, sysConfigDirectory);
     }
-}
-
-/**
-Generates the version for the compiler.
-
-If anything goes wrong in the process the contents of the file
-`versionFile` will be returned.
-
-Params:
-    versionFile = a file containing a version, used for backup if generating the
-        version fails
-
-Returns: the generated version, or the content of `versionFile`
-*/
-string generateVersion(const string versionFile)
-{
-    import std.process : execute;
-    import std.file : readText;
-    import std.path : dirName;
-    import std.string : strip;
-
-    enum workDir = __FILE_FULL_PATH__.dirName;
-    const result = execute(["git", "-C", workDir, "describe", "--dirty"]);
-
-    return result.status == 0 ? result.output.strip : versionFile.readText.strip;
 }
 
 /**

@@ -7115,6 +7115,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
                 if (!sd.fill(exp.loc, *exp.arguments, false))
                     return setError();
+                exp.names = null;
 
                 if (checkFrameAccess(exp.loc, sc, sd, exp.arguments ? exp.arguments.length : 0))
                     return setError();
@@ -15610,6 +15611,12 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         if (f0 || f1 || f2)
             return setError();
 
+        // a lambda's type can still be inferred from the context
+        const valid1 = exp.e1.isFuncExp() || exp.e1.hasValidType();
+        const valid2 = exp.e2.isFuncExp() || exp.e2.hasValidType();
+        if (!valid1 || !valid2)
+            return setError();
+
         Type t1 = exp.e1.type;
         Type t2 = exp.e2.type;
 
@@ -16491,8 +16498,7 @@ Expression dotIdSemanticProp(DotIdExp exp, Scope* sc, bool gag)
         // For `x.alignof` get the alignment of the variable, not the alignment of its type
         const explicitAlignment = alignVar.alignment;
         const naturalAlignment = exp.e1.type.alignsize();
-        const actualAlignment = explicitAlignment.isDefault() ? naturalAlignment : explicitAlignment.get();
-        Expression e = new IntegerExp(exp.loc, actualAlignment, Type.tsize_t);
+        Expression e = new IntegerExp(exp.loc, explicitAlignment.actualAlignment(naturalAlignment), Type.tsize_t);
         return e;
     }
     else if ((exp.ident == Id.max || exp.ident == Id.min) && exp.e1.isBitField())

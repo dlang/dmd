@@ -5072,8 +5072,7 @@ Expression getProperty(Type t, Scope* scope_, Loc loc, Identifier ident, int fla
         {
             const explicitAlignment = mt.alignment();
             const naturalAlignment = mt.alignsize();
-            const actualAlignment = (explicitAlignment.isDefault() ? naturalAlignment : explicitAlignment.get());
-            return new IntegerExp(loc, actualAlignment, Type.tsize_t);
+            return new IntegerExp(loc, explicitAlignment.actualAlignment(naturalAlignment), Type.tsize_t);
         }
         else if (ident == Id._init)
         {
@@ -9550,7 +9549,7 @@ Expression getMaxMinValue(EnumDeclaration ed, Loc loc, Identifier id)
         return errorReturn();
     if (!ed.members)
     {
-        eSink.error(loc, "%s `%s` is opaque and has no `.%s`", ed.kind, ed.toPrettyChars, id.toErrMsg(), id.toErrMsg());
+        eSink.error(loc, "%s `%s` is opaque and has no `.%s`", ed.kind, ed.toPrettyChars, id.toErrMsg());
         return errorReturn();
     }
     if (ed.members.length == 0)

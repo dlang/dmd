@@ -3133,15 +3133,17 @@ final class CParser(AST) : Parser!AST
                         }
                         if (ts.isStaticOrDynamicArray())
                         {
+                            const isTypedef = ts is t; // array comes from a typedef, not this declarator
                             /* C11 6.7.6.2-1: type qualifiers and 'static' shall only appear
                              * in the outermost array type derivation.
                              */
-                            if (isStatic || mod)
+                            if (!isTypedef && (isStatic || mod))
                                 error("static or type qualifier used in non-outermost array type derivation");
                             /* C11 6.7.6.2-1: the element type shall not be an incomplete or
                              * function type.
                              */
-                            if (ta.isTypeSArray() && ta.isTypeSArray().isIncomplete() && !isVLA)
+                            if (ta.isTypeSArray() && ta.isTypeSArray().isIncomplete() && !isVLA &&
+                                (!isTypedef || t.isTypeSArray() && t.isTypeSArray().isIncomplete()))
                                 error("array type has incomplete element type `%s`", ta.toErrMsg());
                         }
 
@@ -4217,6 +4219,8 @@ final class CParser(AST) : Parser!AST
                     (*decls)[0] = d;
                     d = new AST.AlignDeclaration(d.loc, tagSpecifier.packalign, decls);
                 }
+                // `packed` only applies to the members, they determine the struct alignment
+                tagSpecifier.packalign.setUnknown();
             }
         }
         else if (!tag)
@@ -4224,7 +4228,7 @@ final class CParser(AST) : Parser!AST
 
         // many ways and places to declare alignment
         if (tagSpecifier.packalign.isUnknown() && !this.packalign.isUnknown())
-            tagSpecifier.packalign.set(this.packalign.get());
+            tagSpecifier.packalign = this.packalign;
 
         /* Need semantic information to determine if this is a declaration,
          * redeclaration, or reference to existing declaration.

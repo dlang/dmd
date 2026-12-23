@@ -5281,8 +5281,7 @@ private elem* elu64_d(elem* e, Goal goal)
         *pu = optelem(*pu, Goal.value);
         ty = TYfloat;
     }
-
-    if (!pu || (*pu).Eoper == OPconst)
+    else
         return evalu8(e, goal);
 
     if (config.target_cpu == TARGET_AArch64)
@@ -5324,6 +5323,14 @@ private elem* elu64_d(elem* e, Goal goal)
     }
     if (config.inline8087)
     {
+        if (ty == TYreal && u.Eoper == OPconst)
+        {
+            // x87 real can represent every ulong exactly.
+            e = el_selecte1(el_selecte1(e));
+            e.Vreal = e.Vullong;
+            return e;
+        }
+
         /* Rewrite for x87 as:
          *  u < 0 ? OPs64_d(u) : OPs64_d(u) + 0x1p+64
          */
@@ -6304,7 +6311,13 @@ beg:
         if (e1.Eoper == OPconst)
         {
             if (!(op == OPnp_fp && el_tolong(e1) != 0))
-                return evalu8(e, Goal.value);
+            {
+                e = evalu8(e, Goal.value);
+
+                // Inexact conversions still need the rewrite in elu64_d.
+                if (e.Eoper != OPu64_d)
+                    return e;
+            }
         }
   }
 

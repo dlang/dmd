@@ -484,6 +484,16 @@ void test13001(bool unknown)
     }
 }
 
+void testForeachArrayIndex()
+{
+    int[3] arr;
+    foreach (const i, x; arr)
+    {
+        ubyte b = i + 253;
+        static assert(!__traits(compiles, b = i + 254));
+    }
+}
+
 void test10310()
 {
     int y;

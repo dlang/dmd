@@ -835,7 +835,7 @@ version (CoreUnittest)
     void testXCHG(T)(T val) pure nothrow @nogc @trusted
     in
     {
-        assert(val !is T.init);
+        assert(atomicLoad(val) !is T.init);
     }
     do
     {
@@ -852,7 +852,7 @@ version (CoreUnittest)
     void testCAS(T)(T val) pure nothrow @nogc @trusted
     in
     {
-        assert(val !is T.init);
+        assert(atomicLoad(val) !is T.init);
     }
     do
     {
@@ -992,13 +992,13 @@ version (CoreUnittest)
 
         shared float f = 0.1f;
         atomicOp!"+="(f, 0.1f);
-        assert(f > 0.1999f && f < 0.2001f);
+        assert(atomicLoad(f) > 0.1999f && atomicLoad(f) < 0.2001f);
 
         static if (has64BitCAS)
         {
             shared double d = 0.1;
             atomicOp!"+="(d, 0.1);
-            assert(d > 0.1999 && d < 0.2001);
+            assert(atomicLoad(d) > 0.1999 && atomicLoad(d) < 0.2001);
         }
     }
 
@@ -1086,15 +1086,15 @@ version (CoreUnittest)
         // head unshared
         shared(S)* ifThis = null;
         shared(S)* writeThis = &s;
-        assert(ptr is null);
+        assert(atomicLoad(ptr) is null);
         assert(cas(&ptr, ifThis, writeThis));
-        assert(ptr is writeThis);
+        assert(atomicLoad(ptr) is writeThis);
 
         // head shared
         shared(S*) ifThis2 = writeThis;
         shared(S*) writeThis2 = null;
         assert(cas(&ptr, atomicLoad(ifThis2), atomicLoad(writeThis2)));
-        assert(ptr is null);
+        assert(atomicLoad(ptr) is null);
     }
 
     // === atomicFetchAdd and atomicFetchSub operations ====

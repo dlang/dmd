@@ -551,20 +551,19 @@ void setSameMutex(shared Object ownee, shared Object owner)
 
 @system unittest
 {
-    import core.atomic : atomicLoad;
-
-    shared Object obj1 = new Object;
+    Object obj1 = new Object;
     synchronized class C
     {
         void bar() {}
     }
-    shared C obj2 = new shared(C);
-    obj2.bar();
+    shared C sharedObj2 = new shared C;
+    sharedObj2.bar();
+    Object obj2 = cast(Object) cast(void*) sharedObj2;
 
     assert(obj1.__monitor != obj2.__monitor);
     assert(obj1.__monitor is null);
 
-    setSameMutex(atomicLoad(obj1), atomicLoad(obj2));
+    setSameMutex(cast(shared) obj1, cast(shared) obj2);
     assert(obj1.__monitor == obj2.__monitor);
     assert(obj1.__monitor !is null);
 }
@@ -1387,8 +1386,6 @@ class TypeInfo_Vector : TypeInfo
     {
         return base.initializer();
     }
-
-    override @property size_t talign() nothrow pure const { return 16; }
 
     version (WithArgTypes) override int argTypes(out TypeInfo arg1, out TypeInfo arg2)
     {

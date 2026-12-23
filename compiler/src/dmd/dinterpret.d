@@ -568,7 +568,7 @@ private Expression interpretFunction(UnionExp* pue, FuncDeclaration fd, InterSta
             /* Struct literals are passed by value, but we don't need to
              * copy them if they are passed as const
              */
-            if ((earg.op == EXP.structLiteral || ta.ty == Tsarray) && !(fparam.storageClass & (STC.const_ | STC.immutable_)))
+            if ((earg.op == EXP.structLiteral || ta.ty == Tsarray || ta.ty == Tvector) && !(fparam.storageClass & (STC.const_ | STC.immutable_)))
                 earg = copyLiteral(earg).copy();
         }
         if (auto tee = earg.isThrownExceptionExp())
@@ -1554,7 +1554,7 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         }
 
         TypeFunction tf = cast(TypeFunction)istate.fd.type;
-        if (ex && !tf.isRef && (ex.type.toBasetype().ty == Tstruct || ex.type.toBasetype().ty == Tsarray))
+        if (ex && !tf.isRef && (ex.type.toBasetype().ty == Tstruct || ex.type.toBasetype().ty == Tsarray || ex.type.toBasetype().ty == Tvector))
             ex = copyLiteral(ex).copy();
 
         Statement target = istate.gotoTarget;
@@ -2592,7 +2592,7 @@ public:
 
         Type tb = e.type.toBasetype();
         Type tn = tb.nextOf().toBasetype();
-        bool wantCopy = (tn.ty == Tsarray || tn.ty == Tstruct);
+        bool wantCopy = (tn.ty == Tsarray || tn.ty == Tstruct || tn.ty == Tvector);
 
         auto basis = interpretRegion(e.basis, istate);
         if (exceptionOrCant(basis))
@@ -2664,6 +2664,95 @@ public:
         }
     }
 
+    /* Returns: for each key, whether a later key compares equal to it,
+     * or null if there are no duplicates.
+     */
+    extern (D) private static bool[] findOverriddenKeys(Loc loc, Expressions* keys)
+    {
+        import dmd.root.hash : calcHash;
+
+        const n = keys.length;
+        if (n < 2)
+            return null;
+
+        bool[] overridden;
+        void mark(size_t i)
+        {
+            if (!overridden)
+                overridden = new bool[n];
+            overridden[i] = true;
+        }
+
+        // String and integer keys can be hashed instead of compared pairwise.
+        auto se0 = (*keys)[0].isStringExp();
+        bool hashable = true;
+        foreach (ekey; *keys)
+        {
+            auto se = ekey.isStringExp();
+            if (se0 ? !se || se.sz != se0.sz : !ekey.isIntegerExp())
+            {
+                hashable = false;
+                break;
+            }
+        }
+
+        if (!hashable)
+        {
+            foreach (i; 0 .. n - 1)
+            {
+                foreach (j; i + 1 .. n)
+                {
+                    if (ctfeEqual(loc, EXP.equal, (*keys)[i], (*keys)[j]))
+                    {
+                        mark(i);
+                        break;
+                    }
+                }
+            }
+            return overridden;
+        }
+
+        size_t hashOf(Expression e)
+        {
+            if (se0)
+                return calcHash(e.isStringExp().peekData());
+            const v = e.toInteger();
+            return calcHash((cast(const(ubyte)*) &v)[0 .. v.sizeof]);
+        }
+
+        bool equals(Expression e1, Expression e2)
+        {
+            return se0 ? e1.isStringExp().peekData() == e2.isStringExp().peekData()
+                       : e1.toInteger() == e2.toInteger();
+        }
+
+        // Open addressing set of key indices + 1, at most half full.
+        size_t size = 4;
+        while (size < 2 * n)
+            size *= 2;
+        auto table = cast(size_t*) Mem.xcalloc_noscan(size, size_t.sizeof);
+        scope (exit) Mem.xfree(table);
+
+        foreach_reverse (i, ekey; *keys)
+        {
+            for (size_t h = hashOf(ekey) & (size - 1);; h = (h + 1) & (size - 1))
+            {
+                if (!table[h])
+                {
+                    table[h] = i + 1;
+                    break;
+                }
+                if (equals((*keys)[table[h] - 1], ekey))
+                {
+                    mark(i);
+                    break;
+                }
+            }
+        }
+
+        return overridden;
+    }
+
     override void visit(AssocArrayLiteralExp e)
     {
         debug (LOG)
@@ -2711,26 +2800,23 @@ public:
             return;
         }
 
-        /* Remove duplicate keys
+        /* Remove duplicate keys, the last one wins
          */
-        for (size_t i = 1; i < keysx.length; i++)
+        if (auto overridden = findOverriddenKeys(e.loc, keysx))
         {
-            auto ekey = (*keysx)[i - 1];
-            for (size_t j = i; j < keysx.length; j++)
+            auto newKeys = new Expressions();
+            auto newValues = new Expressions();
+            newKeys.reserve(keysx.length);
+            newValues.reserve(keysx.length);
+            foreach (i, ekey; *keysx)
             {
-                auto ekey2 = (*keysx)[j];
-                if (!ctfeEqual(e.loc, EXP.equal, ekey, ekey2))
+                if (overridden[i])
                     continue;
-
-                // Remove ekey
-                keysx = copyArrayOnWrite(keysx, e.keys);
-                valuesx = copyArrayOnWrite(valuesx, e.values);
-                keysx.remove(i - 1);
-                valuesx.remove(i - 1);
-
-                i -= 1; // redo the i'th iteration
-                break;
+                newKeys.push(ekey);
+                newValues.push((*valuesx)[i]);
             }
+            keysx = newKeys;
+            valuesx = newValues;
         }
 
         if (keysx !is e.keys ||
@@ -4059,7 +4145,7 @@ public:
             // Static arrays are value types: assigning one must deep-copy the
             // payload, otherwise both variables alias the same literal and
             // mutating one is visible through the other.
-            if (wantCopy || t1b.ty == Tsarray)
+            if (wantCopy || t1b.ty == Tsarray || t1b.ty == Tvector)
                 newval = copyLiteral(newval).copy();
 
             if (t1b.ty == Tsarray && e.op == EXP.construct && e.e2.isLvalue())
@@ -4340,7 +4426,7 @@ public:
                 foreach (j, newelem; *newelems)
                 {
                     newelem = paintTypeOntoLiteral(elemtype, newelem);
-                    if (elemtype.toBasetype().ty == Tsarray)
+                    if (elemtype.toBasetype().ty == Tsarray || elemtype.toBasetype().ty == Tvector)
                         newelem = copyLiteral(newelem).copy();
                     if (needsPostblit)
                     {
@@ -4386,7 +4472,7 @@ public:
                         }
                         else if (refCopy)
                         {
-                            (*w)[k] = newval;
+                            (*w)[k] = newval.op == EXP.vector ? copyLiteral(newval).copy() : newval;
                         }
                         else if (!needsPostblit && !needsDtor)
                         {
@@ -6727,6 +6813,8 @@ private Expression scrubReturnValue(Loc loc, Expression e)
     else if (auto ale = e.isArrayLiteralExp())
     {
         ale.ownedByCtfe = OwnedBy.code;
+        if (ale.basis)
+            ale.basis = scrubReturnValue(loc, ale.basis);
         if (auto ex = scrubArray(ale.elements))
             return ex;
     }

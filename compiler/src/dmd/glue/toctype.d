@@ -94,6 +94,8 @@ type* Type_toCtype(Type t)
     {
         type* tr = type_fake(totym(t));
         tr.Tcount++;
+        if (t.ty == Tchar || t.ty == Twchar)
+            tr.Tflags |= TF.character;
         return tr;
     }
 

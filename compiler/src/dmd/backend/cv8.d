@@ -1009,7 +1009,15 @@ idx_t cv8_darray(type* t, idx_t etypidx)
     switch (t.Tnext.Tty)
     {
         case mTYimmutable | TYuchar:
+            if (!(t.Tnext.Tflags & TF.character))
+                goto default;
             id = "string";
+            break;
+
+        case mTYimmutable | TYushort:
+            if (!(t.Tnext.Tflags & TF.character))
+                goto default;
+            id = "wstring";
             break;
 
         case mTYimmutable | TYdchar:

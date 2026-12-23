@@ -2110,10 +2110,18 @@ void test6b()
     }
 }
 
+void test6c()
+{
+    assert(typeid(long2).talign == long2.alignof);
+    static if (__traits(compiles, long4))
+        assert(typeid(long4).talign == long4.alignof);
+}
+
 void test6()
 {
     test6a();
     test6b();
+    test6c();
 }
 
 /*****************************************/

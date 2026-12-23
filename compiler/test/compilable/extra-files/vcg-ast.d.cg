@@ -70,13 +70,13 @@ class C : Object
 			{
 			}
 			{
-				ref const const(int) r = __result;
+				ref const(int) r = __result;
 				{
 				}
 			}
 			assert(true);
 			{
-				ref const const(int) r = __result;
+				ref const(int) r = __result;
 				assert(true);
 			}
 		}
@@ -108,6 +108,12 @@ template imported()
 alias myImport = vcg_ast_import;
 enum bool compiles = true;
 enum bool isexp = true;
+void qualifiedVars()
+{
+	const(int) z = 1;
+	immutable(int) w = 2;
+	shared(const(int)) s = 3;
+}
 R!int
 {
 	struct _R

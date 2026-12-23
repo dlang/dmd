@@ -473,22 +473,7 @@ private final class CppMangleVisitor : Visitor
         TemplateParameter tp = (*td.parameters)[arg];
         RootObject o = (*ti.tiargs)[arg];
 
-        auto prev = this.context.push({
-                TemplateInstance parentti;
-                if (this.context.res.dyncast() == DYNCAST.dsymbol)
-                    parentti = this.context.res.asFuncDecl().parent.isTemplateInstance();
-                else
-                {
-                    auto parent = this.context.res.asType().toDsymbol(null).parent;
-                    parentti = parent.isTemplateInstance();
-                    // https://issues.dlang.org/show_bug.cgi?id=22760
-                    // The template instance may sometimes have the form
-                    // S1!int.S1, therefore the above instruction might yield null
-                    if (parentti is null && parent.parent)
-                        parentti = parent.parent.isTemplateInstance();
-                }
-                return (*parentti.tiargs)[arg];
-            }());
+        auto prev = this.context.push(o);
         scope (exit) this.context.pop(prev);
 
         if (tp.isTemplateTypeParameter())
@@ -2034,6 +2019,9 @@ extern(C++):
     override void visit(TypeInstance t)
     {
         assert(t.tempinst !is null);
+        // `S!(args).member`, `context.res` is the type of the member
+        if (t.idents.length)
+            return this.context.res.visitObject(this);
         t.tempinst.accept(this);
     }
 

@@ -59,6 +59,7 @@ enum TF : ushort
     static_     = 0x40,   // TYarray: static dimension
     vla         = 0x80,   // TYarray: variable length array
     emptyexc    = 0x100,  // tyfunc(): empty exception specification
+    character   = 0x200,  // TYuchar,TYushort: char or wchar, only used for symbolic debug info
 }
 
 // Return true if type is a struct, class or union

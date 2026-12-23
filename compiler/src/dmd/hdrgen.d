@@ -41,6 +41,7 @@ import dmd.mtype;
 import dmd.nspace;
 import dmd.optimize;
 import dmd.parse;
+import dmd.root.array;
 import dmd.root.complex;
 import dmd.root.ctfloat;
 import dmd.common.outbuffer;
@@ -74,6 +75,7 @@ struct HdrGenState
 
     bool declstring; // set while declaring alias for string,wstring or dstring
     EnumDeclaration inEnumDecl;
+    Array!FuncLiteralDeclaration funcLiterals; /// function literals currently being printed
 }
 
 enum TEST_EMIT_ALL = 0;
@@ -1046,6 +1048,17 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitEnumMember(EnumMember em)
     {
+        if (em.isDeprecated())
+        {
+            if (em.depdecl && em.depdecl.msg)
+            {
+                buf.put("deprecated(");
+                em.depdecl.msg.expressionToBuffer(*buf, *hgs);
+                buf.put(") ");
+            }
+            else
+                buf.put("deprecated ");
+        }
         if (em.userAttribDecl)
         {
             buf.put("@(");
@@ -1108,12 +1121,6 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitAttribDeclaration(AttribDeclaration d)
     {
-        bool hasSTC;
-        if (auto stcd = d.isStorageClassDeclaration)
-        {
-            hasSTC = stcToBuffer(*buf, stcd.stc);
-        }
-
         if (!d.decl)
         {
             buf.put(';');
@@ -1125,12 +1132,10 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         {
             // hack for https://issues.dlang.org/show_bug.cgi?id=8081
             // and https://github.com/dlang/dmd/issues/24492: these aren't printed in headers
-            if (hasSTC) buf.put(' ');
             buf.put("{}");
         }
         else if (d.decl.length == 1)
         {
-            if (hasSTC) buf.put(' ');
             toCBuffer((*d.decl)[0], *buf, *hgs);
             return;
         }
@@ -1150,6 +1155,8 @@ private final class DsymbolPrettyPrintVisitor : Visitor
 
     void visitStorageClassDeclaration(StorageClassDeclaration d)
     {
+        if (stcToBuffer(*buf, d.stc) && d.decl && d.decl.length <= 1)
+            buf.put(' ');
         visitAttribDeclaration(d);
     }
 
@@ -1185,6 +1192,14 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         }
         buf.put("extern (C++, ");
         buf.put(s);
+        buf.put(") ");
+        visitAttribDeclaration(d);
+    }
+
+    void visitCPPNamespaceDeclaration(CPPNamespaceDeclaration d)
+    {
+        buf.put("extern (C++, ");
+        d.exp.expressionToBuffer(*buf, *hgs);
         buf.put(") ");
         visitAttribDeclaration(d);
     }
@@ -1595,12 +1610,16 @@ private final class DsymbolPrettyPrintVisitor : Visitor
             if (onemember && onemember.isFuncDeclaration())
                 buf.put("foo ");
         }
-        if ((hgs.hdrgen || hgs.fullDump) && visitEponymousMember(d))
+        if (!d.ismixin && (hgs.hdrgen || hgs.fullDump) && visitEponymousMember(d))
             return;
         if (hgs.ddoc)
             buf.put(d.kind());
         else
+        {
+            if (d.ismixin)
+                buf.put("mixin ");
             buf.put("template");
+        }
         buf.put(' ');
         buf.put(d.ident.toString());
         buf.put('(');
@@ -1906,6 +1925,14 @@ private final class DsymbolPrettyPrintVisitor : Visitor
             buf.put("__error");
             return;
         }
+        if (hgs.funcLiterals.contains(f)) // recursive lambda
+        {
+            buf.put(f.ident.toString());
+            return;
+        }
+        hgs.funcLiterals.push(f);
+        scope (exit) hgs.funcLiterals.pop();
+
         if (f.tok != TOK.reserved && !hgs.errorMsg)
         {
             buf.put(f.kind());
@@ -2057,6 +2084,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
     void visit(DeprecatedDeclaration d)    { visitDeprecatedDeclaration(d); }
     void visit(LinkDeclaration d)          { visitLinkDeclaration(d); }
     void visit(CPPMangleDeclaration d)     { visitCPPMangleDeclaration(d); }
+    void visit(CPPNamespaceDeclaration d)  { visitCPPNamespaceDeclaration(d); }
     void visit(VisibilityDeclaration d)    { visitVisibilityDeclaration(d); }
     void visit(AlignDeclaration d)         { visitAlignDeclaration(d); }
     void visit(AnonDeclaration d)          { visitAnonDeclaration(d); }
@@ -2183,6 +2211,8 @@ private void visitVarDecl(VarDeclaration v, bool anywritten, ref OutBuffer buf, 
             stc |= STC.extern_;
         if (useTypeof)
             stc &= ~STC.auto_;
+        if (v.type)
+            stc &= ~ModToStc(v.type.mod);
         if (stcToBuffer(buf, stc))
             buf.put(' ');
         if (v.type)

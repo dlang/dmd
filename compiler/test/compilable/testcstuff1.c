@@ -583,3 +583,13 @@ int main()
 {
     printf("hello world\n");
 }
+
+/***************************************************/
+// https://github.com/dlang/dmd/issues/21482
+
+typedef struct { int x; } S21482[1];
+
+int test21482a(const S21482 p[]) { return p[1][0].x; }
+int test21482b(S21482 p[static 2]) { return p[1][0].x; }
+S21482 test21482c[] = { {{1}}, {{2}} };
+_Static_assert(sizeof(test21482c) == 2 * sizeof(int), "");

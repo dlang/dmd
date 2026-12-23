@@ -620,12 +620,18 @@ L1:
             typidx = dt;
             break;
 
+        case TYuchar:
+            typidx = t.Tflags & TF.character ? 0x70 : dt;
+            break;
+
+        case TYushort:
+            typidx = t.Tflags & TF.character ? 0x71 : dt;
+            break;
+
         case TYvoid:
         case TYnoreturn:
         case TYschar:
-        case TYuchar:
         case TYshort:
-        case TYushort:
         case TYint:
         case TYuint:
         case TYulong:

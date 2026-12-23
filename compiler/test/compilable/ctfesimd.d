@@ -58,31 +58,31 @@ version (D_SIMD)
     enum S8 = V8[1..2]; static assert(S8 == [0]);
 
     // Same tests as above, but use access via immutable.
-    //immutable int4   v1 = int4.init;      // Cannot cast to immutable at compile time
+    immutable int4   v1 = int4.init;
     immutable int[4] v2 = int4.init.array;
     immutable int[4] v3 = cast(int[4])int4.init;
     immutable int[4] v4 = cast(int[4])int4.init.array;
-    //immutable int4   v5 = int4(0);        // Cannot cast to immutable at compile time
+    immutable int4   v5 = int4(0);
     immutable int[4] v6 = int4(0).array;
     immutable int[4] v7 = cast(int[4])int4(0);
     immutable int[4] v8 = cast(int[4])int4(0).array;
 
     // CTFE index tests
-    //immutable i1 = v1[0];    static assert(i1 == 0);
+    immutable i1 = v1[0];    static assert(i1 == 0);
     immutable i2 = v2[0];    static assert(i2 == 0);
     immutable i3 = v3[0];    static assert(i3 == 0);
     immutable i4 = v4[0];    static assert(i4 == 0);
-    //immutable i5 = v5[0];    static assert(i5 == 0);
+    immutable i5 = v5[0];    static assert(i5 == 0);
     immutable i6 = v6[0];    static assert(i6 == 0);
     immutable i7 = v7[0];    static assert(i7 == 0);
     immutable i8 = v8[0];    static assert(i8 == 0);
 
     // CTFE slice tests
-    //immutable s1 = v1[1..2]; static assert(s1 == [0]);
+    immutable s1 = v1[1..2]; static assert(s1 == [0]);
     immutable s2 = v2[1..2]; static assert(s2 == [0]);
     immutable s3 = v3[1..2]; static assert(s3 == [0]);
     immutable s4 = v4[1..2]; static assert(s4 == [0]);
-    //immutable s5 = v5[1..2]; static assert(s5 == [0]);
+    immutable s5 = v5[1..2]; static assert(s5 == [0]);
     immutable s6 = v6[1..2]; static assert(s6 == [0]);
     immutable s7 = v7[1..2]; static assert(s7 == [0]);
     immutable s8 = v8[1..2]; static assert(s8 == [0]);
@@ -92,12 +92,20 @@ version (D_SIMD)
     static assert(is(typeof(e21823) == int4));
     static assert(e21823[0] == 1 && e21823[3] == 4);
 
-    // Only works in CTFE with const float4, not immutable (see https://github.com/dlang/dmd/issues/24665)
-    static const float4 x21823 = [1, 2, 3, 4];
+    // https://github.com/dlang/dmd/issues/24665
+    static immutable float4 x21823 = [1, 2, 3, 4];
     static immutable float y21823 = x21823[0];
     static assert(y21823 == 1.0f);
 
     // https://github.com/dlang/dmd/issues/24666
     static immutable float4 z24666 = x21823 + x21823;
     static assert((){ int4 v = V1 + 1; v.array[0] = 5; return v[0]; }() == 5);
+
+    // https://github.com/dlang/dmd/issues/24685
+    static assert((){ int4 a = 1; int4 b = a; b[0] = 5; return a[0]; }() == 1);
+    static assert((){ int4 a = 1; ((int4 v) { v[0] = 5; })(a); return a[0]; }() == 1);
+    static assert((){ int4 a = 1; int4[] x = [a, a]; x[0][0] = 5; return x[1][0]; }() == 1);
+    static assert((){ int4 a = 1; int4[2] x = a, y; y[] = x[]; x[0][0] = 5; return x[1][0] + y[0][0]; }() == 2);
+    static assert((){ auto x = new int4[2]; x[0][0] = 5; x.length = 4; x[2][0] = 6; return x[1][0] + x[3][0]; }() == 0);
+    static assert((){ int4 a = 1; int4 b = (){ try { return a; } finally { a[0] = 5; } }(); return b[0]; }() == 1);
 }

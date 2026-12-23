@@ -8137,3 +8137,93 @@ bool test23909()
     return a[0] == 1;
 }
 static assert(test23909());
+
+/************************************************/
+// https://github.com/dlang/dmd/issues/18024
+
+int[1][1] test18024()
+{
+    int[1][1] c;
+    return c;
+}
+bool[][] a18024 = test18024();
+
+/************************************************/
+// https://github.com/dlang/dmd/issues/19574
+
+enum E19574 : uint { one = 0x3F80_0000 }
+enum F19574 : float { one = 1.0f }
+
+U paint19574(U, T)(T value) { return *cast(U*) &value; }
+
+static assert(paint19574!float(E19574.one) == 1.0f);
+static assert(paint19574!E19574(1.0f) == E19574.one);
+static assert(paint19574!uint(F19574.one) == 0x3F80_0000);
+static assert(paint19574!F19574(0x3F80_0000) == F19574.one);
+static assert(paint19574!float(cast(dchar) 0x3F80_0000) == 1.0f);
+static assert(paint19574!dchar(1.0f) == 0x3F80_0000);
+
+/************************************************/
+// https://github.com/dlang/dmd/issues/20338
+
+struct S20338 { int x; }
+enum E20338 { a = S20338(1), b = S20338(2) }
+
+bool test20338()
+{
+    E20338 e = void;
+    e = E20338.b;
+    E20338[2] arr = void;
+    arr[0] = E20338.a;
+    return e == E20338.b && arr[0].x == 1;
+}
+static assert(test20338());
+
+/************************************************/
+// Pointers built from integers compare by value in AAs, arrays and structs
+
+struct SConstPtr { int* p; }
+
+bool testConstPointerEquality()
+{
+    int[int*] aa;
+    aa[cast(int*) 8] = 1;
+    assert(cast(int*) 8 in aa);
+
+    assert([cast(int*) 8: 1, cast(int*) 8: 2].length == 1);
+    assert([cast(int*) 0: 1, null: 2].length == 1);
+
+    int*[] a = [cast(int*) 8], b = [cast(int*) 8];
+    assert(a == b);
+    assert(SConstPtr(cast(int*) 8) == SConstPtr(cast(int*) 8));
+
+    int x, y;
+    assert([&x: 1, &y: 2, &x: 3].length == 2);
+    return true;
+}
+static assert(testConstPointerEquality());
+
+/************************************************/
+// Duplicate keys in AA literals: the last one wins
+
+struct SDupKey { int x; }
+
+bool testAADupKeys()
+{
+    static K[] keysOf(K, V)(V[K] aa) { K[] r; foreach (k, v; aa) r ~= k; return r; }
+
+    auto s = ["a": 1, "b": 2, "a": 3, "c": 4, "b": 5];
+    assert(s.length == 3 && s["a"] == 3 && s["b"] == 5);
+    assert(keysOf(s) == ["a", "c", "b"]);
+
+    auto i = [1: 1, 2: 2, 1: 3, 3: 4, 2: 5];
+    assert(i.length == 3 && i[1] == 3 && i[2] == 5);
+    assert(keysOf(i) == [1, 3, 2]);
+
+    auto st = [SDupKey(1): 1, SDupKey(2): 2, SDupKey(1): 3];
+    assert(st.length == 2 && st[SDupKey(1)] == 3);
+    assert(keysOf(st) == [SDupKey(2), SDupKey(1)]);
+
+    return true;
+}
+static assert(testAADupKeys());

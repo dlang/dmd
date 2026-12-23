@@ -1,4 +1,10 @@
+DW_AT_name        : real
+(float)
+!(imaginary float)
 DW_AT_name        : fix22468.dcharVar
 DW_AT_name        : dchar
 DW_AT_byte_size   : 4
 DW_AT_encoding    : 16	(unicode string)
+DW_AT_name        : wchar
+DW_AT_byte_size   : 2
+!(unsigned)
