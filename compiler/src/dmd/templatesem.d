@@ -1443,6 +1443,7 @@ void templateInstanceSemantic3(TemplateInstance tempinst, Scope* sc, Scope* sc2)
         if (sc.isDeprecated() && isDRuntimeHook(tempinst.name))
             global.errorSink.useDeprecated = DiagnosticReporting.off;
 
+        const olderrors = global.errors;
         {
             timeTraceBeginEvent(TimeTraceEventType.sema1TemplateInstanceSema3);
             tempinst.trySemantic3(sc2);
@@ -1454,11 +1455,41 @@ void templateInstanceSemantic3(TemplateInstance tempinst, Scope* sc, Scope* sc2)
 
         for (size_t i = 0; i < deferred.length; i++)
         {
+            if (tempinst.gagged && global.errors != olderrors)
+                break;
             //printf("+ run deferred semantic3 on %s\n", deferred[i].toChars());
             deferred[i].semantic3(null);
         }
 
         tempinst.deferred = null;
+
+        if (tempinst.gagged && global.errors != olderrors)
+        {
+            foreach (ti; deferred)
+            {
+                if (!ti.gagged || !ti.inst)
+                    continue;
+                if (auto td = ti.tempdecl.isTemplateDeclaration())
+                    td.removeInstance(ti);
+                if (ti.memberOf)
+                {
+                    Dsymbols* members = ti.memberOf.members;
+                    foreach_reverse (idx, s; *members)
+                    {
+                        if (s == ti)
+                        {
+                            members.remove(idx);
+                            break;
+                        }
+                    }
+                    ti.memberOf = null;
+                }
+                ti.errors = true;
+                ti.semanticRun = PASS.initial;
+                ti.inst = null;
+                ti.symtab = null;
+            }
+        }
     }
     else if (tempinst.tinst)
     {
