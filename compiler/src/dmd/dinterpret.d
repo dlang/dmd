@@ -3047,10 +3047,9 @@ public:
                 sd.fill(e.loc, *exps, false);
 
                 auto se = ctfeEmplaceExp!StructLiteralExp(e.loc, sd, exps, e.newtype);
-                se.origin = se;
                 se.type = e.newtype;
                 se.ownedByCtfe = OwnedBy.ctfe;
-                result = interpret(pue, se, istate);
+                result = se;
             }
             if (exceptionOrCant(result))
                 return;
@@ -3107,9 +3106,7 @@ public:
             }
             // Hack: we store a ClassDeclaration instead of a StructDeclaration.
             // We probably won't get away with this.
-//            auto se = new StructLiteralExp(e.loc, cast(StructDeclaration)cd, elems, e.newtype);
             auto se = ctfeEmplaceExp!StructLiteralExp(e.loc, cast(StructDeclaration)cd, elems, e.newtype);
-            se.origin = se;
             se.ownedByCtfe = OwnedBy.ctfe;
             Expression eref = ctfeEmplaceExp!ClassReferenceExp(e.loc, se, e.type);
             if (e.member)
@@ -5031,7 +5028,6 @@ public:
                 result = CTFEExp.cantexp;
                 return;
             }
-            assert(pthis);
 
             if (pthis.op == EXP.null_)
             {
@@ -5056,7 +5052,7 @@ public:
             }
         }
 
-        if (fd && fd.semanticRun >= PASS.semantic3done && fd.hasSemantic3Errors)
+        if (fd.semanticRun >= PASS.semantic3done && fd.hasSemantic3Errors)
         {
             eSink.error(e.loc, "CTFE failed because of previous errors in `%s`", fd.toErrMsg());
             result = CTFEExp.cantexp;
@@ -5134,8 +5130,6 @@ public:
             if (istate == &istateComma)
                 ctfeGlobals.stack.endFrame();
         }
-
-        result = CTFEExp.cantexp;
 
         // If the comma returns a temporary variable, it needs to be an lvalue
         // (this is particularly important for struct constructors)
@@ -5223,7 +5217,6 @@ public:
         }
         UnionExp ue1;
         Expression e1 = interpret(&ue1, e.e1, istate);
-        assert(e1);
         if (exceptionOrCant(e1))
             return;
         if (e1.op != EXP.string_ && e1.op != EXP.arrayLiteral && e1.op != EXP.slice && e1.op != EXP.null_)
@@ -5276,7 +5269,6 @@ public:
             return;
         }
         Expression e1 = interpret(pue, e.e1, istate);
-        assert(e1);
         if (exceptionOrCant(e1))
             return;
         if (e1.op != EXP.arrayLiteral && e1.op != EXP.int64 && e1.op != EXP.float64)
@@ -5302,7 +5294,6 @@ public:
             printf("%s VectorArrayExp::interpret() %s\n", e.loc.toChars(), e.toChars());
         }
         Expression e1 = interpret(pue, e.e1, istate);
-        assert(e1);
         if (exceptionOrCant(e1))
             return;
         if (auto ve = e1.isVectorExp())
@@ -5322,7 +5313,6 @@ public:
             printf("%s DelegatePtrExp::interpret() %s\n", e.loc.toChars(), e.toChars());
         }
         Expression e1 = interpret(pue, e.e1, istate);
-        assert(e1);
         if (exceptionOrCant(e1))
             return;
         eSink.error(e.loc, "`%s` cannot be evaluated at compile time", e.toErrMsg());
@@ -5336,7 +5326,6 @@ public:
             printf("%s DelegateFuncptrExp::interpret() %s\n", e.loc.toChars(), e.toChars());
         }
         Expression e1 = interpret(pue, e.e1, istate);
-        assert(e1);
         if (exceptionOrCant(e1))
             return;
         eSink.error(e.loc, "`%s` cannot be evaluated at compile time", e.toErrMsg());
@@ -5606,9 +5595,7 @@ public:
                 result = CTFEExp.cantexp;
                 return;
             }
-            assert(agg.op == EXP.arrayLiteral || agg.op == EXP.string_);
             dinteger_t len = ArrayLength(Type.tsize_t, agg).exp().toInteger();
-            //Type *pointee = ((TypePointer *)agg.type)->next;
             if (sliceBoundsCheck(0, len, ilwr, iupr))
             {
                 eSink.error(e.loc, "pointer slice `[%lld..%lld]` exceeds allocated memory block `[0..%lld]`", ilwr, iupr, len);
@@ -6375,7 +6362,6 @@ public:
             {
                 if (auto t = isType(ex.isTypeidExp().obj))
                 {
-                    import dmd.typesem : toDsymbol;
                     auto sym = t.toDsymbol(null);
                     if (auto ident = (sym ? sym.ident : null))
                     {
@@ -6420,12 +6406,6 @@ public:
         }
 
         result = (*se.elements)[i];
-        if (!result)
-        {
-            eSink.error(e.loc, "internal compiler error: null field `%s`", v.toErrMsg());
-            result = CTFEExp.cantexp;
-            return;
-        }
         if (auto vie = result.isVoidInitExp())
         {
             const s = vie.var.toChars();
