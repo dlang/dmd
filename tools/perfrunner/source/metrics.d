@@ -4,7 +4,7 @@ import std.algorithm : count, min;
 import std.conv : to;
 import std.datetime.stopwatch : AutoStart, StopWatch;
 import std.file : copy, exists, getSize, remove;
-import std.path : buildPath;
+import std.path : buildPath, dirName;
 import std.regex : ctRegex, matchFirst;
 
 import std.process : Config, execute;
@@ -28,6 +28,7 @@ immutable MetricDef[] initials = [
     MetricDef("compile_phobos_codegen_instr", "compile Phobos codegen (instr)", "count", "cachegrind"),
     MetricDef("compile_vibed_instr",          "compile vibe.d (instr)",         "count", "cachegrind"),
     MetricDef("compile_ctregex_instr",        "compile ctRegex tests (instr)",  "count", "cachegrind"),
+    MetricDef("compile_aaenum_instr",         "compile enum AA lookups (instr)", "count", "cachegrind"),
     MetricDef("dmd_binary_size",              "dmd binary size (stripped)",     "bytes", "stat"),
     MetricDef("hello_binary_size",            "hello binary size (stripped)",   "bytes", "stat"),
     MetricDef("phobos_lib_size",              "Phobos -lib archive size",       "bytes", "stat"),
@@ -36,6 +37,7 @@ immutable MetricDef[] initials = [
     MetricDef("phobos_max_rss",               "peak RSS (compile Phobos)",      "kb",    "time -v"),
     MetricDef("vibed_max_rss",                "peak RSS (compile vibe.d)",      "kb",    "time -v"),
     MetricDef("ctregex_max_rss",              "peak RSS (compile ctRegex tests)", "kb",  "time -v"),
+    MetricDef("aaenum_max_rss",               "peak RSS (compile enum AA lookups)", "kb", "time -v"),
     MetricDef("hello_page_faults",            "page faults (compile hello.d)",  "faults", "time -v"),
     MetricDef("phobos_page_faults",           "page faults (compile Phobos)",   "faults", "time -v"),
     MetricDef("vibed_page_faults",            "page faults (compile vibe.d)",   "faults", "time -v"),
@@ -71,6 +73,8 @@ long[string] measure(string dmd, string workload, string phobos,
     auto vibedTime = timeV(dmd, vibeFlags, vibed, tmp, tag ~ "-vibed");
     auto ctregex = buildPath(phobos, ctregexTests);
     auto ctregexTime = timeV(dmd, ctregexFlags, ctregex, tmp, tag ~ "-ctregex");
+    auto aaenum = buildPath(workload.dirName, "aaenum.d");
+    auto aaenumTime = timeV(dmd, [], aaenum, tmp, tag ~ "-aaenum");
     auto phobosLib = buildLib(dmd, phobosFlags, stdPackage, tmp, tag ~ "-phobos");
     return [
         "compile_hello_debug_instr":    instructions(dmd, [], workload, tmp, tag ~ "-dbg"),
@@ -79,6 +83,7 @@ long[string] measure(string dmd, string workload, string phobos,
         "compile_phobos_codegen_instr": phobosInstr - phobosFrontend,
         "compile_vibed_instr":          instructions(dmd, vibeFlags, vibed, tmp, tag ~ "-vibed"),
         "compile_ctregex_instr":        instructions(dmd, ctregexFlags, ctregex, tmp, tag ~ "-ctregex"),
+        "compile_aaenum_instr":         instructions(dmd, [], aaenum, tmp, tag ~ "-aaenum"),
         "dmd_binary_size":              strippedSize(dmd, buildPath(tmp, tag ~ "-dmd")),
         "hello_binary_size":            helloSize(dmd, workload, tmp, tag),
         "phobos_lib_size":              getSize(phobosLib),
@@ -87,6 +92,7 @@ long[string] measure(string dmd, string workload, string phobos,
         "phobos_max_rss":               parseMaxRss(phobosTime),
         "vibed_max_rss":                parseMaxRss(vibedTime),
         "ctregex_max_rss":              parseMaxRss(ctregexTime),
+        "aaenum_max_rss":               parseMaxRss(aaenumTime),
         "hello_page_faults":            parsePageFaults(helloTime),
         "phobos_page_faults":           parsePageFaults(phobosTime),
         "vibed_page_faults":            parsePageFaults(vibedTime),
