@@ -6225,7 +6225,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         result = e;
     }
 
-    void tryLowerAALiteral(AssocArrayLiteralExp aaExp)
+    void tryLowerAALiteral(AssocArrayLiteralExp aaExp, bool checkOnly)
     {
         auto hookId = Id._d_assocarrayliteralTX;
         if (!verifyHookExist(aaExp.loc, *sc, hookId, "initializing associative arrays", Id.object))
@@ -6239,6 +6239,15 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         auto valtype = aaType.nextOf().substWildTo(MODFlags.const_);
         auto tiargs = new Objects(keytype, valtype);
         hookFunc = new DotTemplateInstanceExp(aaExp.loc, hookFunc, hookId, tiargs);
+        if (checkOnly)
+        {
+            // Check that the hook can be called here, its attributes do not depend on the elements.
+            auto arguments = new Expressions(new NullExp(aaExp.loc, keytype.arrayOf()),
+                                             new NullExp(aaExp.loc, valtype.arrayOf()));
+            new CallExp(aaExp.loc, hookFunc, arguments).expressionSemantic(sc);
+            return;
+        }
+
         Expression ekv;
         auto keys = aaExp.keys;
         auto values = aaExp.values;
@@ -6282,8 +6291,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         {
             // already done, but we might have missed generating type info
             semanticTypeInfo(sc, e.type);
-            if (!e.lowering)
-                tryLowerAALiteral(e);
+            if (!e.lowering && sc.needsCodegen())
+                tryLowerAALiteral(e, false);
             result = e;
             return;
         }
@@ -6310,7 +6319,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         e.type = new TypeAArray(tvalue, tkey);
         e.type = e.type.typeSemantic(e.loc, sc);
 
-        tryLowerAALiteral(e);
+        // The interpreter does not need the lowering.
+        tryLowerAALiteral(e, !sc.needsCodegen());
         semanticTypeInfo(sc, e.type);
 
         if (checkAssocArrayLiteralEscape(*sc, e, false))
@@ -19193,6 +19203,20 @@ Expression getConstInitializer(VarDeclaration vd, bool needFullType = true)
     Expression e = vd._init.initializerToExpression(null, needFullType ? vd.type : null, global.errorSink);
     global.gag = oldgag;
     return e;
+}
+
+/*******************************************
+ * Lower an AA literal for static data, which is built at compile time.
+ * The literal was checked when analyzed, so the checks of a runtime call are not done.
+ */
+void lowerAALiteralForCTFE(AssocArrayLiteralExp aaExp, Scope* sc)
+{
+    auto sc2 = sc.push();
+    sc2.ctfe = true;
+    sc2.varDecl = null;
+    scope v = new ExpressionSemanticVisitor(sc2);
+    v.tryLowerAALiteral(aaExp, false);
+    sc2.pop();
 }
 
 /*******************************************
