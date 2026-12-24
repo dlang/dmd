@@ -1127,6 +1127,19 @@ private final class DsymbolPrettyPrintVisitor : Visitor
             buf.writenl();
             return;
         }
+        bool keepBraces = false;
+        if (d.decl.length == 1)
+        {
+            auto inner = (*d.decl)[0];
+            const outerIsLinkage = d.dsym == DSYM.linkDeclaration ||
+                d.dsym == DSYM.cppNamespaceDeclaration || d.dsym == DSYM.cppMangleDeclaration;
+            const innerIsLinkage = inner.dsym == DSYM.linkDeclaration ||
+                inner.dsym == DSYM.cppNamespaceDeclaration || inner.dsym == DSYM.cppMangleDeclaration;
+            keepBraces =
+                (d.dsym == DSYM.alignDeclaration && inner.dsym == DSYM.alignDeclaration) ||
+                (outerIsLinkage && innerIsLinkage &&
+                    (d.dsym == DSYM.linkDeclaration || inner.dsym == DSYM.linkDeclaration));
+        }
         if (d.decl.length == 0 || (hgs.hdrgen && d.decl.length == 1 &&
             ((*d.decl)[0].isUnitTestDeclaration() || (*d.decl)[0].isInvariantDeclaration())))
         {
@@ -1134,7 +1147,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
             // and https://github.com/dlang/dmd/issues/24492: these aren't printed in headers
             buf.put("{}");
         }
-        else if (d.decl.length == 1)
+        else if (d.decl.length == 1 && !keepBraces)
         {
             toCBuffer((*d.decl)[0], *buf, *hgs);
             return;
