@@ -830,6 +830,17 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         return false;
     }
 
+    // Whether `s` is skipped while looking for the goto target `istate.start`
+    bool skipped(Statement s)
+    {
+        if (!istate.start)
+            return false;
+        if (istate.start != s)
+            return true;
+        istate.start = null;
+        return false;
+    }
+
     /******************************** Statement ***************************/
 
     void visitDefaultCase(Statement s)
@@ -838,12 +849,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s Statement::interpret() %s\n", s.loc.toChars(), s.toChars());
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
 
         eSink.error(s.loc, "statement `%s` cannot be interpreted at compile time", s.toErrMsg());
         result = CTFEExp.cantexp;
@@ -855,12 +862,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s ExpStatement::interpret(%s)\n", s.loc.toChars(), s.exp ? s.exp.toChars() : "");
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
         if (s.exp && s.exp.hasCode)
             incUsageCtfe(istate, s.loc);
 
@@ -1002,12 +1005,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s ReturnStatement::interpret(%s)\n", s.loc.toChars(), s.exp ? s.exp.toChars() : "");
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
 
         if (!s.exp)
         {
@@ -1075,12 +1074,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
             printf("%s BreakStatement::interpret()\n", s.loc.toChars());
         }
         incUsageCtfe(istate, s.loc);
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
 
         istate.gotoTarget = findGotoTarget(istate, s.ident);
         result = CTFEExp.breakexp;
@@ -1093,12 +1088,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
             printf("%s ContinueStatement::interpret()\n", s.loc.toChars());
         }
         incUsageCtfe(istate, s.loc);
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
 
         istate.gotoTarget = findGotoTarget(istate, s.ident);
         result = CTFEExp.continueexp;
@@ -1368,12 +1359,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s GotoStatement::interpret()\n", s.loc.toChars());
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
         incUsageCtfe(istate, s.loc);
 
         assert(s.label && s.label.statement);
@@ -1387,12 +1374,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s GotoCaseStatement::interpret()\n", s.loc.toChars());
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
         incUsageCtfe(istate, s.loc);
 
         assert(s.cs);
@@ -1406,12 +1389,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s GotoDefaultStatement::interpret()\n", s.loc.toChars());
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
         incUsageCtfe(istate, s.loc);
 
         assert(s.sw && s.sw.sdefault);
@@ -1596,12 +1575,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s ThrowStatement::interpret()\n", s.loc.toChars());
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
 
         interpretThrow(result, s.exp, s.loc, istate);
     }
@@ -1681,12 +1656,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("%s AsmStatement::interpret()\n", s.loc.toChars());
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
         eSink.error(s.loc, "`asm` statements cannot be interpreted at compile time");
         result = CTFEExp.cantexp;
     }
@@ -1707,12 +1678,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         {
             printf("ImportStatement::interpret()\n");
         }
-        if (istate.start)
-        {
-            if (istate.start != s)
-                return;
-            istate.start = null;
-        }
+        if (skipped(s))
+            return;
     }
 
     if (!s)
