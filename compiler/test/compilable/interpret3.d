@@ -8227,3 +8227,34 @@ bool testAADupKeys()
     return true;
 }
 static assert(testAADupKeys());
+
+/************************************************/
+// Reading AA literals in CTFE, with scalar or string entries, which are
+// looked up directly, and with others, which are interpreted first
+
+enum int[string] aaReadDup = ["a": 1, "b": 2, "a": 3];
+enum int[][string] aaReadArrays = ["a": [1, 2]];
+
+int aaReadBump(ref int c) { return ++c; }
+
+bool testAARead()
+{
+    // Direct: the last duplicate wins, keys built at compile time match
+    string a = "a";
+    assert(aaReadDup[a] == 3);
+    assert(aaReadDup[['b']] == 2);
+
+    // Interpreted: array values, side effects, struct keys
+    auto x = aaReadArrays[a];
+    x[0] = 42;
+    assert(aaReadArrays[a][0] == 1);
+
+    int counter;
+    assert(["a": aaReadBump(counter), "b": 2][a] == 1);
+    assert(counter == 1);
+
+    auto st = SDupKey(1);
+    assert([SDupKey(1): 1, SDupKey(2): 2][st] == 1);
+    return true;
+}
+static assert(testAARead());
