@@ -7255,9 +7255,48 @@ private Expression interpret_aaIn(UnionExp* pue, InterState* istate, Expression 
     return pue.exp();
 }
 
+/* Read a value from an AA literal that CTFE doesn't own yet, without
+ * interpreting the whole literal, which copies it.
+ * Only done if all keys are integers or strings and all values are scalars
+ * or strings, as interpreting those can't fail or have side effects.
+ * Returns: null if the literal isn't that simple or the key is missing
+ */
+private Expression readAALiteral(UnionExp* pue, InterState* istate, Expression aa, Expression key)
+{
+    auto ale = aa.isAssocArrayLiteralExp();
+    if (!ale || ale.ownedByCtfe >= OwnedBy.ctfe)
+        return null;
+    foreach (i, k; *ale.keys)
+    {
+        auto v = (*ale.values)[i];
+        if (!k.isIntegerExp() && !k.isStringExp() || v.isConst() != 1 && !v.isStringExp() && !v.isNullExp())
+            return null;
+    }
+
+    Expression ekey = interpretRegion(key, istate);
+    if (exceptionOrCantInterpret(ekey))
+        return ekey;
+    size_t idx;
+    Expression value = findKeyInAA(aa.loc, ale, ekey, &idx);
+    if (!value)
+        return null;
+    value = interpretRegion(value, istate);
+    if (exceptionOrCantInterpret(value))
+        return value;
+
+    // Point into an AA holding only the entry read.
+    auto entry = ctfeEmplaceExp!AssocArrayLiteralExp(aa.loc, new Expressions(ekey), new Expressions(value));
+    entry.type = aa.type;
+    entry.ownedByCtfe = OwnedBy.ctfe;
+    return pointerToAAValue(pue, aa, entry, 0);
+}
+
 // signature is V* _d_aaGetRvalueX(V[K] aa, K key)
 private Expression interpret_aaGetRvalueX(UnionExp* pue, InterState* istate, Expression aa, Expression key)
 {
+    if (auto e = readAALiteral(pue, istate, aa, key))
+        return e;
+
     Expression e1 = interpret(aa, istate);
     if (exceptionOrCantInterpret(e1))
         return e1;
