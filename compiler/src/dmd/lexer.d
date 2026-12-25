@@ -301,6 +301,44 @@ class Lexer
     }
 
     /***********************
+     * Skip whitespace, identifiers and operators in code that only needs its braces matched.
+     * Stops at anything that needs `scan`, such as literals and comments.
+     */
+    final void skipPlainTokens()
+    {
+        while (1)
+        {
+            switch (*p)
+            {
+            case 'a': .. case 'z':
+            case 'A': .. case 'Z':
+                const(char)* q = p + 1;
+                while (isidchar(*q))
+                    q++;
+                if (*q == '"' || *q == '`' || *q == '{' || *q & 0x80)
+                    return; // may be the prefix of a string literal
+                p = q;
+                continue;
+            case '\n':
+                if (tokenizeNewlines)
+                    return;
+                p++;
+                endOfLine();
+                continue;
+            case '.':
+                if (!isAlphaASCII(p[1]))
+                    return;
+                goto case;
+            case ' ', '(', ')', '[', ']', ';', ',', '=', '!', '<', '>', '*', '+', '-', '&', '|', '~', '?', ':', '@':
+                p++;
+                continue;
+            default:
+                return;
+            }
+        }
+    }
+
+    /***********************
      * Look ahead at next token's value.
      */
     final TOK peekNext()
@@ -1989,6 +2027,7 @@ class Lexer
         while (1)
         {
             Token tok;
+            skipPlainTokens();
             scan(&tok);
             switch (tok.value)
             {
