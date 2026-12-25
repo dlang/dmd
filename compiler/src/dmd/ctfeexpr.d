@@ -706,14 +706,9 @@ Expression pointerDifference(UnionExp* pue, Loc loc, Type type, Expression e1, E
     dinteger_t ofs1, ofs2;
     Expression agg1 = getAggregateFromPointer(e1, &ofs1);
     Expression agg2 = getAggregateFromPointer(e2, &ofs2);
-    if (agg1 == agg2)
-    {
-        Type pointee = agg1.type.nextOf();
-        const sz = pointee.size();
-        emplaceExp!(IntegerExp)(pue, loc, (ofs1 - ofs2) * sz, type);
-    }
-    else if (agg1.op == EXP.string_ && agg2.op == EXP.string_ &&
-             agg1.isStringExp().peekString().ptr == agg2.isStringExp().peekString().ptr)
+    if (agg1 == agg2 ||
+        agg1.op == EXP.string_ && agg2.op == EXP.string_ &&
+        agg1.isStringExp().peekString().ptr == agg2.isStringExp().peekString().ptr)
     {
         Type pointee = agg1.type.nextOf();
         const sz = pointee.size();
@@ -835,82 +830,22 @@ Expression pointerArithmetic(UnionExp* pue, Loc loc, EXP op, Type type, Expressi
 // -1 if comparison is illegal because they point to non-comparable memory blocks
 int comparePointers(EXP op, Expression agg1, dinteger_t ofs1, Expression agg2, dinteger_t ofs2)
 {
+    const isEqual = op == EXP.equal || op == EXP.identity;
+    const isNotEqual = op == EXP.notEqual || op == EXP.notIdentity;
     if (pointToSameMemoryBlock(agg1, agg2))
     {
-        int n;
-        switch (op)
-        {
-        case EXP.lessThan:
-            n = (ofs1 < ofs2);
-            break;
-        case EXP.lessOrEqual:
-            n = (ofs1 <= ofs2);
-            break;
-        case EXP.greaterThan:
-            n = (ofs1 > ofs2);
-            break;
-        case EXP.greaterOrEqual:
-            n = (ofs1 >= ofs2);
-            break;
-        case EXP.identity:
-        case EXP.equal:
-            n = (ofs1 == ofs2);
-            break;
-        case EXP.notIdentity:
-        case EXP.notEqual:
-            n = (ofs1 != ofs2);
-            break;
-        default:
-            assert(0);
-        }
-        return n;
+        if (isEqual || isNotEqual)
+            return (ofs1 == ofs2) != isNotEqual;
+        return intUnsignedCmp(op, ofs1, ofs2);
     }
     const null1 = (agg1.op == EXP.null_);
     const null2 = (agg2.op == EXP.null_);
-    int cmp;
+    if (isEqual || isNotEqual)
+        return (null1 && null2) != isNotEqual;
+    // null is less than any other pointer
     if (null1 || null2)
-    {
-        switch (op)
-        {
-        case EXP.lessThan:
-            cmp = null1 && !null2;
-            break;
-        case EXP.greaterThan:
-            cmp = !null1 && null2;
-            break;
-        case EXP.lessOrEqual:
-            cmp = null1;
-            break;
-        case EXP.greaterOrEqual:
-            cmp = null2;
-            break;
-        case EXP.identity:
-        case EXP.equal:
-        case EXP.notIdentity: // 'cmp' gets inverted below
-        case EXP.notEqual:
-            cmp = (null1 == null2);
-            break;
-        default:
-            assert(0);
-        }
-    }
-    else
-    {
-        switch (op)
-        {
-        case EXP.identity:
-        case EXP.equal:
-        case EXP.notIdentity: // 'cmp' gets inverted below
-        case EXP.notEqual:
-            cmp = 0;
-            break;
-        default:
-            return -1; // memory blocks are different
-        }
-    }
-    if (op == EXP.notIdentity || op == EXP.notEqual)
-        cmp ^= 1;
-    return cmp;
+        return intUnsignedCmp(op, !null1, !null2);
+    return -1; // memory blocks are different
 }
 
 // True if conversion from type 'from' to 'to' involves a reinterpret_cast
