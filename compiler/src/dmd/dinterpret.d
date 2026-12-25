@@ -841,6 +841,18 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         return false;
     }
 
+    // If break/continue `e` is for a statement enclosing `s`, make it the result
+    bool jumpsOut(Expression e, Statement s)
+    {
+        if (istate.gotoTarget && istate.gotoTarget != s)
+        {
+            result = e;
+            return true;
+        }
+        istate.gotoTarget = null;
+        return false;
+    }
+
     /******************************** Statement ***************************/
 
     void visitDefaultCase(Statement s)
@@ -925,23 +937,13 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
                 return;
             if (e.op == EXP.break_)
             {
-                if (istate.gotoTarget && istate.gotoTarget != s)
-                {
-                    result = e; // break at a higher level
-                    return;
-                }
-                istate.gotoTarget = null;
-                result = null;
+                jumpsOut(e, s);
                 return;
             }
             if (e.op == EXP.continue_)
             {
-                if (istate.gotoTarget && istate.gotoTarget != s)
-                {
-                    result = e; // continue at a higher level
+                if (jumpsOut(e, s))
                     return;
-                }
-                istate.gotoTarget = null;
                 continue;
             }
 
@@ -1124,22 +1126,14 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
                 return;
             if (e && e.op == EXP.break_)
             {
-                if (istate.gotoTarget && istate.gotoTarget != s)
-                {
-                    result = e; // break at a higher level
+                if (jumpsOut(e, s))
                     return;
-                }
-                istate.gotoTarget = null;
                 break;
             }
             if (e && e.op == EXP.continue_)
             {
-                if (istate.gotoTarget && istate.gotoTarget != s)
-                {
-                    result = e; // continue at a higher level
+                if (jumpsOut(e, s))
                     return;
-                }
-                istate.gotoTarget = null;
                 e = null;
             }
             if (e)
@@ -1203,22 +1197,14 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
                 return;
             if (e && e.op == EXP.break_)
             {
-                if (istate.gotoTarget && istate.gotoTarget != s)
-                {
-                    result = e; // break at a higher level
+                if (jumpsOut(e, s))
                     return;
-                }
-                istate.gotoTarget = null;
                 break;
             }
             if (e && e.op == EXP.continue_)
             {
-                if (istate.gotoTarget && istate.gotoTarget != s)
-                {
-                    result = e; // continue at a higher level
+                if (jumpsOut(e, s))
                     return;
-                }
-                istate.gotoTarget = null;
                 e = null;
             }
             if (e)
@@ -1265,12 +1251,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
                 return;
             if (e && e.op == EXP.break_)
             {
-                if (istate.gotoTarget && istate.gotoTarget != s)
-                {
-                    result = e; // break at a higher level
+                if (jumpsOut(e, s))
                     return;
-                }
-                istate.gotoTarget = null;
                 e = null;
             }
             result = e;
@@ -1316,12 +1298,8 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         assert(!istate.start); // jump must not fail
         if (e && e.op == EXP.break_)
         {
-            if (istate.gotoTarget && istate.gotoTarget != s)
-            {
-                result = e; // break at a higher level
+            if (jumpsOut(e, s))
                 return;
-            }
-            istate.gotoTarget = null;
             e = null;
         }
         result = e;
