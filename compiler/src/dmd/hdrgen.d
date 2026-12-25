@@ -1588,7 +1588,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         }
         if (VarDeclaration vd = onemember.isVarDeclaration())
         {
-            if (d.constraint)
+            if (d.constraint || !vd._init)
                 return false;
             if (stcToBuffer(*buf, vd.storage_class))
                 buf.put(' ');
