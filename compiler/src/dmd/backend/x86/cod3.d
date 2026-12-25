@@ -2026,6 +2026,8 @@ void doswitch(ref CGstate cg, ref CodeBuilder cdb, block* b)
         goto Lifthen;
     else if (config.flags3 & CFG3ibt)
         goto Lifthen;           // no jump table for ENDBR
+    else if (I64 && sz == 8 && vmin != cast(int)vmin)
+        goto Lifthen;           // vmin does not fit in SUB reg,imm32
     else if (cast(targ_ullong)(vmax - vmin) <= ncases * 3)
         goto Ljmptab;           // >= 33% of the table is case values, rest is default
     else
@@ -2126,6 +2128,8 @@ void doswitch(ref CGstate cg, ref CodeBuilder cdb, block* b)
         if (vmin)                       // if there is a minimum
         {
             cdb.genc2(0x81,modregrm(3,5,reg),cast(targ_size_t)vmin); // SUB reg,vmin
+            if (I64 && sz == 8)
+                code_orrex(cdb.last(), REX_W);
             if (dword)
             {   cdb.genc2(0x81,modregrm(3,3,reg2),cast(targ_size_t)MSREG(vmin)); // SBB reg2,vmin
                 genjmp(cdb,JNE,FL.block,b.Bsucc[0]); // JNE default
