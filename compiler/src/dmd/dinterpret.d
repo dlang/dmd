@@ -7446,9 +7446,15 @@ private Expression foreachApplyUtf(UnionExp* pue, InterState* istate, Expression
 
     Expression eresult = null; // ded-store to prevent spurious warning
 
-    // Buffers for encoding
-    char[4] utf8buf = void;
-    wchar[2] utf16buf = void;
+    // Buffer for encoding
+    union U
+    {
+        char[4] c;
+        wchar[2] w;
+        dchar d;
+    }
+    U buf = void;
+    const sz = cast(int) charType.size();
 
     size_t start = rvs ? len : 0;
     size_t end = rvs ? 0 : len;
@@ -7534,22 +7540,8 @@ private Expression foreachApplyUtf(UnionExp* pue, InterState* istate, Expression
 
         // Step 2: encode the dchar in the target encoding
 
-        int charlen = 1; // How many codepoints are involved?
-        switch (charType.size())
-        {
-        case 1:
-            charlen = utf_codeLengthChar(rawvalue);
-            utf_encodeChar(&utf8buf[0], rawvalue);
-            break;
-        case 2:
-            charlen = utf_codeLengthWchar(rawvalue);
-            utf_encodeWchar(&utf16buf[0], rawvalue);
-            break;
-        case 4:
-            break;
-        default:
-            assert(0);
-        }
+        const charlen = utf_codeLength(sz, rawvalue); // How many codepoints are involved?
+        utf_encode(sz, &buf, rawvalue);
         if (rvs)
             currentIndex = indx;
 
@@ -7559,28 +7551,10 @@ private Expression foreachApplyUtf(UnionExp* pue, InterState* istate, Expression
         if (numParams == 2)
             args[0] = ctfeEmplaceExp!IntegerExp(deleg.loc, currentIndex, indexType);
 
-        Expression val = null;
-
         foreach (k; 0 .. charlen)
         {
-            dchar codepoint;
-            switch (charType.size())
-            {
-            case 1:
-                codepoint = utf8buf[k];
-                break;
-            case 2:
-                codepoint = utf16buf[k];
-                break;
-            case 4:
-                codepoint = rawvalue;
-                break;
-            default:
-                assert(0);
-            }
-            val = ctfeEmplaceExp!IntegerExp(str.loc, codepoint, charType);
-
-            args[numParams - 1] = val;
+            const dchar codepoint = sz == 1 ? buf.c[k] : sz == 2 ? buf.w[k] : buf.d;
+            args[numParams - 1] = ctfeEmplaceExp!IntegerExp(str.loc, codepoint, charType);
 
             UnionExp ue = void;
             eresult = interpretFunction(&ue, fd, istate, &args, pthis);
