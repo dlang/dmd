@@ -19732,6 +19732,15 @@ extern(D) void prepare(StaticForeach sfe, Scope* sc)
     {
         sc = sc.startCTFE();
         sfe.aggrfe.aggr = sfe.aggrfe.aggr.expressionSemantic(sc);
+
+        auto ad = isAggregate(sfe.aggrfe.aggr.type);
+        if (ad && ad.aliasthis)
+        {
+            auto aggr = sfe.aggrfe.aggr;
+            Dsymbol sapply;
+            if (inferForeachAggregate(sc, sfe.aggrfe.op == TOK.foreach_, aggr, sapply) && aggr.isTupleExp())
+                sfe.aggrfe.aggr = aggr.ctfeInterpret();
+        }
         sc = sc.endCTFE();
     }
 

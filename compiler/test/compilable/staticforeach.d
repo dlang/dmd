@@ -878,3 +878,9 @@ void issue22007()
     foreach (size_t a, int b; array) {}
     static foreach (size_t a, int b; array) { }
 }
+
+// https://github.com/dlang/dmd/issues/21325
+static foreach (i, e; tuple(1, "a"))
+{
+    static assert(i == 0 ? e == 1 : e == "a");
+}
