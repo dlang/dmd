@@ -2868,7 +2868,7 @@ Lagain:
                 eSink.error(loc, "circular initialization of %s `%s`", v.kind(), v.toPrettyChars());
                 return ErrorExp.get();
             }
-            e = v.expandInitializer(loc);
+            e = v.expandInitializer(loc, sc);
             v.inuse++;
             e = e.expressionSemantic(sc);
             v.inuse--;
@@ -6573,7 +6573,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                         return setError();
                     }
                     v.checkDeprecated(exp.loc, sc);
-                    auto e = v.expandInitializer(exp.loc);
+                    auto e = v.expandInitializer(exp.loc, sc);
                     ti.inuse++;
                     e = e.expressionSemantic(sc);
                     ti.inuse--;
@@ -16310,7 +16310,7 @@ Expression dotIdSemanticProp(DotIdExp exp, Scope* sc, bool gag)
                         eSink.error(exp.loc, "circular initialization of %s `%s`", v.kind(), v.toPrettyChars());
                         return ErrorExp.get();
                     }
-                    auto e = v.expandInitializer(exp.loc);
+                    auto e = v.expandInitializer(exp.loc, sc);
                     v.inuse++;
                     e = e.expressionSemantic(sc);
                     v.inuse--;
@@ -19245,7 +19245,7 @@ private bool hasAALiteralExp(Expression e)
 /*******************************************
  * Helper function for the expansion of manifest constant.
  */
-private Expression expandInitializer(VarDeclaration vd, Loc loc)
+private Expression expandInitializer(VarDeclaration vd, Loc loc, Scope* sc)
 {
     assert((vd.storage_class & STC.manifest) && vd._init);
 
@@ -19257,7 +19257,7 @@ private Expression expandInitializer(VarDeclaration vd, Loc loc)
         return ErrorExp.get();
     }
 
-    if (hasAALiteralExp(e))
+    if (sc.needsCodegen() && hasAALiteralExp(e))
         e = e.syntaxCopy(); // need to redo lowering as it contains temporary variables that must be renamed
     else
         e = e.copy();
