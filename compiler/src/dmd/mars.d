@@ -1444,7 +1444,7 @@ bool parseCommandLine(const ref Strings arguments, const size_t argc, out Param 
                 switch (mode)
                 {
                     case "silent":
-                        /* already set above */
+                        params.cxxhdr.fullOutput = false;
                         break;
                     case "verbose":
                         params.cxxhdr.fullOutput = true;
