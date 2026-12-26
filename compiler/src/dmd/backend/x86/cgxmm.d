@@ -1298,6 +1298,11 @@ static if (0)
         const reg = allocreg(cdb,retregs, e.Ety);
         code_newreg(&cs, reg - XMM0);
         cs.Iop = op;
+
+        // Use VEX.L=1 for 32-byte loads because the legacy encoding loads only 16 bytes.
+        if (tysize(ty1) == 32)
+            checkSetVex(&cs, ty1);
+
         cdb.gen(&cs);
     }
     else if (n == 3 || n == 4)

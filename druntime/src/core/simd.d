@@ -524,6 +524,31 @@ version (D_SIMD)
         cast(void)__simd_sto(XMM.STOUPS, d, a);
     }
 
+    static if (is(void32))
+    {
+        // These are private to limit their scope to the XMM opcodes used by
+        // loadUnaligned and storeUnaligned for 32-byte vectors.  Their
+        // access modifiers can be changed as their scope and usage broaden.
+
+        private void32 __simd(XMM opcode, void32 op1);
+        private void32 __simd_sto(XMM opcode, void32 op1, void32 op2);
+
+        // Converting floating-point vectors to void32 can spill them to the stack.
+        private void32 __simd_sto(XMM opcode, void32 op1, double4 op2);
+        private void32 __simd_sto(XMM opcode, void32 op1, float8 op2);
+
+        unittest
+        {
+            void32 b;
+            float8 f8 = 1;
+            double4 d4 = 1;
+
+            cast(void)__simd_sto(XMM.STODQU, b, b);
+            cast(void)__simd_sto(XMM.STOUPS, b, f8);
+            cast(void)__simd_sto(XMM.STOUPD, b, d4);
+        }
+    }
+
     /* The following use overloading to ensure correct typing.
     * Compile with inlining on for best performance.
     */
@@ -570,9 +595,14 @@ version (D_SIMD)
 
     private void __prefetch(const(void*) address, ubyte encoding);
 
+    import core.internal.traits : Unqual;
+
+    private enum isUnalignedVector(V) =
+        is(V == __vector) && is(V == Unqual!V) && (V.sizeof == 16 || V.sizeof == 32);
+
     /*************************************
     * Load unaligned vector from address.
-    * This is a compiler intrinsic.
+    * Supports 16-byte vectors and, with AVX, 32-byte vectors.
     * Params:
     *    p = pointer to vector
     * Returns:
@@ -580,48 +610,45 @@ version (D_SIMD)
     */
 
     V loadUnaligned(V)(const V* p)
-        if (is(V == void16) ||
-            is(V == byte16) ||
-            is(V == ubyte16) ||
-            is(V == short8) ||
-            is(V == ushort8) ||
-            is(V == int4) ||
-            is(V == uint4) ||
-            is(V == long2) ||
-            is(V == ulong2) ||
-            is(V == double2) ||
-            is(V == float4))
+        if (isUnalignedVector!V)
     {
         pragma(inline, true);
         static if (is(V == double2))
             return cast(V)__simd(XMM.LODUPD, *cast(const void16*)p);
         else static if (is(V == float4))
             return cast(V)__simd(XMM.LODUPS, *cast(const void16*)p);
-        else
+        else static if (V.sizeof == 16)
             return cast(V)__simd(XMM.LODDQU, *cast(const void16*)p);
+        else static if (is(V == double4))
+            return cast(V)__simd(XMM.LODUPD, *cast(const void32*)p);
+        else static if (is(V == float8))
+            return cast(V)__simd(XMM.LODUPS, *cast(const void32*)p);
+        else
+            return cast(V)__simd(XMM.LODDQU, *cast(const void32*)p);
     }
 
     @system
     unittest
     {
         // Memory to load into the vector:
-        // Should have enough data to test all 16-byte alignments, and still
-        // have room for a 16-byte vector
-        ubyte[32] data;
+        // Should have enough data to test all alignments and still
+        // have room for the widest vector
+        enum size = is(void32) ? 32 : 16;
+        ubyte[2 * size] data;
         foreach (i; 0..data.length)
         {
-            data[i] = cast(ubyte)i;
+            data[i] = cast(ubyte)(i + 1);
         }
 
-        // to test all alignments from 1 ~ 16
-        foreach (i; 0..16)
+        // to test all alignments
+        foreach (i; 0..size)
         {
             ubyte* d = &data[i];
 
             void test(T)()
             {
                 // load the data
-                T v = loadUnaligned(cast(T*)d);
+                T v = loadUnaligned(cast(const T*)d);
 
                 // check that the data was loaded correctly
                 ubyte* ptrToV = cast(ubyte*)&v;
@@ -642,12 +669,27 @@ version (D_SIMD)
             test!ulong2();
             test!double2();
             test!float4();
+
+            static if (is(void32))
+            {
+                test!void32();
+                test!byte32();
+                test!ubyte32();
+                test!short16();
+                test!ushort16();
+                test!int8();
+                test!uint8();
+                test!long4();
+                test!ulong4();
+                test!double4();
+                test!float8();
+            }
         }
     }
 
     /*************************************
     * Store vector to unaligned address.
-    * This is a compiler intrinsic.
+    * Supports 16-byte vectors and, with AVX, 32-byte vectors.
     * Params:
     *    p = pointer to vector
     *    value = value to store
@@ -656,37 +698,34 @@ version (D_SIMD)
     */
 
     V storeUnaligned(V)(V* p, V value)
-        if (is(V == void16) ||
-            is(V == byte16) ||
-            is(V == ubyte16) ||
-            is(V == short8) ||
-            is(V == ushort8) ||
-            is(V == int4) ||
-            is(V == uint4) ||
-            is(V == long2) ||
-            is(V == ulong2) ||
-            is(V == double2) ||
-            is(V == float4))
+        if (isUnalignedVector!V)
     {
         pragma(inline, true);
         static if (is(V == double2))
             return cast(V)__simd_sto(XMM.STOUPD, *cast(void16*)p, value);
         else static if (is(V == float4))
             return cast(V)__simd_sto(XMM.STOUPS, *cast(void16*)p, value);
-        else
+        else static if (V.sizeof == 16)
             return cast(V)__simd_sto(XMM.STODQU, *cast(void16*)p, value);
+        else static if (is(V == double4))
+            return cast(V)__simd_sto(XMM.STOUPD, *cast(void32*)p, value);
+        else static if (is(V == float8))
+            return cast(V)__simd_sto(XMM.STOUPS, *cast(void32*)p, value);
+        else
+            return cast(V)__simd_sto(XMM.STODQU, *cast(void32*)p, value);
     }
 
     @system
     unittest
     {
         // Memory to store the vector to:
-        // Should have enough data to test all 16-byte alignments, and still
-        // have room for a 16-byte vector
-        ubyte[32] data;
+        // Should have enough data to test all alignments and still
+        // have room for the widest vector
+        enum size = is(void32) ? 32 : 16;
+        ubyte[2 * size + 1] data;
 
-        // to test all alignments from 1 ~ 16
-        foreach (i; 0..16)
+        // to test all alignments with a guard byte on each side of the store
+        foreach (i; 1..size + 1)
         {
             ubyte* d = &data[i];
 
@@ -698,16 +737,22 @@ version (D_SIMD)
                 ubyte* ptrToV = cast(ubyte*)&v;
                 foreach (j; 0..T.sizeof)
                 {
-                    ptrToV[j] = cast(ubyte)j;
+                    ptrToV[j] = cast(ubyte)(j + 1);
                 }
 
                 // store `v` to location pointed to by `d`
-                storeUnaligned(cast(T*)d, v);
+                data[] = 0;
+                ubyte[data.length] expected;
+                expected[i..i + T.sizeof] = ptrToV[0..T.sizeof];
+                T stored = storeUnaligned(cast(T*)d, v);
 
                 // check that the data was stored correctly
+                assert(data == expected);
+
+                ubyte* ptrToStored = cast(ubyte*)&stored;
                 foreach (j; 0..T.sizeof)
                 {
-                    assert(ptrToV[j] == d[j]);
+                    assert(ptrToStored[j] == ptrToV[j]);
                 }
             }
 
@@ -722,6 +767,21 @@ version (D_SIMD)
             test!ulong2();
             test!double2();
             test!float4();
+
+            static if (is(void32))
+            {
+                test!void32();
+                test!byte32();
+                test!ubyte32();
+                test!short16();
+                test!ushort16();
+                test!int8();
+                test!uint8();
+                test!long4();
+                test!ulong4();
+                test!double4();
+                test!float8();
+            }
         }
     }
 }

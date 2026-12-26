@@ -5898,7 +5898,8 @@ elem* callfunc(Loc loc,
     objc.setupMethodSelector(fd, &esel);
     objc.setupEp(esel, &ep, left_to_right);
 
-    const retmethod = retStyle(tf, fd && fd.needThis());
+    // Intrinsics produce a value directly, without a hidden return pointer.
+    const retmethod = op == NotIntrinsic ? retStyle(tf, fd && fd.needThis()) : RET.regs;
     if (retmethod == RET.stack)
     {
         if (!ehidden)
