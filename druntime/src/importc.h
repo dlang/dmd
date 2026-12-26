@@ -228,6 +228,10 @@ typedef struct {} __SVFloat64_t;
 #undef __SIZEOF_INT128__
 #endif
 
+#if __linux__
+#undef __SIZEOF_INT128__
+#endif
+
 #if __ANDROID__
 #undef __SIZEOF_INT128__
 #define __GNUC_VA_LIST
