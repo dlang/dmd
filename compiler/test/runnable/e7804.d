@@ -158,7 +158,7 @@ void main()
 struct Foo19708 {}
 struct Bar19708 {}
 template Baz19708(T) { struct Baz19708{T t;} }
-int symbol19708;
+void symbol19708();
 
 @Foo19708 @Bar19708 @Baz19708 @symbol19708 int bar19708;
 
