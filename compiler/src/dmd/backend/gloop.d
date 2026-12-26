@@ -2892,6 +2892,8 @@ private void elimbasivs(ref GlobalOptimizer go, ref BlockOpt bo, ref Loop l)
             if (fl.c1.Eoper == OPconst)
             {
                 const c1 = cast(ulong) el_tolong(fl.c1);
+                if (!c1)
+                    continue;
                 const sz = tysize(ty);
                 if (sz <= long.sizeof)
                 {
