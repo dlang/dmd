@@ -72,12 +72,12 @@ const(char)* cppThunkMangleItanium(FuncDeclaration fd, int offset)
 }
 
 /***********************************************************
- * dinterpret.d
+ * ctfe.d
  */
 Expression ctfeInterpret(Expression e)
 {
-    import dmd.dinterpret;
-    return dmd.dinterpret.ctfeInterpret(e);
+    import dmd.ctfe;
+    return dmd.ctfe.ctfeInterpret(e);
 }
 
 /***********************************************************

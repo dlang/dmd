@@ -25,6 +25,7 @@ import dmd.attrib;
 import dmd.attribsem;
 import dmd.clone;
 import dmd.cond;
+import dmd.ctfe;
 import dmd.timetrace;
 import dmd.dcast;
 import dmd.dclass;
@@ -32,7 +33,6 @@ import dmd.declaration;
 import dmd.denum;
 import dmd.deps;
 import dmd.dimport;
-import dmd.dinterpret;
 import dmd.dmodule;
 import dmd.dscope;
 import dmd.dstruct;
@@ -9695,7 +9695,6 @@ private void lowerUnpack(UnpackDeclaration upd, Scope* sc)
     if (needctfe)
     {
         sc = sc.endCTFE();
-        import dmd.dinterpret;
         upd._init = upd._init.ctfeInterpret();
     }
 
