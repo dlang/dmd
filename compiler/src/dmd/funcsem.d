@@ -3463,6 +3463,9 @@ extern (D) int getLevel(FuncDeclaration fd1, FuncDeclaration fd2, int intypeof)
         {
             if (!thisfd.isNested() && !thisfd.vthis && !intypeof)
                 return LevelError;
+            if (auto fld = thisfd.isFuncLiteralDeclaration())
+                if (fld.isMember2() && !fld.isThis() && !intypeof)
+                    return LevelError;
         }
         else
         {

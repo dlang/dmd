@@ -766,6 +766,40 @@ void issue22282()
 }
 
 /************************************************/
+// https://github.com/dlang/dmd/issues/21627
+
+void issue21627()
+{
+    static struct Y
+    {
+        void delegate() z;
+    }
+
+    static struct X
+    {
+        @Y({}) string x;
+    }
+
+    X x;
+    __traits(getAttributes, x.x)[0].z();
+
+    static struct Y2
+    {
+        int delegate(int) z;
+    }
+
+    static struct X2
+    {
+        @Y2((int v) => v + 1) string x;
+        static Y2 a = Y2((int v) => v + 1);
+    }
+
+    X2 x2;
+    assert(__traits(getAttributes, x2.x)[0].z(41) == 42);
+    assert(X2.a.z(41) == 42);
+}
+
+/************************************************/
 
 int main()
 {
@@ -790,6 +824,7 @@ int main()
     test19();
     test20();
     issue22282();
+    issue21627();
 
     printf("Success\n");
     return 0;
