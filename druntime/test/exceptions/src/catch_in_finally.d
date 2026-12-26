@@ -179,12 +179,43 @@ void test5()
     assert(result == "abcd");
 }
 
+// https://github.com/dlang/dmd/issues/23739
+// Errors reuse the same static buffer, chaining them must not create a cycle.
+void test6()
+{
+    static void fail(int[] arr) { arr[0] = 1; }
+
+    try
+    {
+        scope (exit) fail(null);
+        fail(null);
+    }
+    catch (Error e)
+    {
+        assert(!e.next);
+    }
+
+    try
+    {
+        scope (exit) fail(null);
+        scope (exit) fail(null);
+        throw new Exception("a");
+    }
+    catch (Throwable t)
+    {
+        size_t length;
+        foreach (e; t)
+            assert(++length <= 2);
+    }
+}
+
 void main() {
     test1();
     test2();
     test3();
     test4();
     test5();
+    test6();
     // C stdio owns this shared global; this test only needs the current handle.
     fprintf(cast(FILE*) stderr, "success.\n");
 }
