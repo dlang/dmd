@@ -562,6 +562,8 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
                     int braces = 0;
                     while (1)
                     {
+                        if (!token.next)
+                            skipPlainTokens();
                         nextToken();
                         switch (token.value)
                         {
