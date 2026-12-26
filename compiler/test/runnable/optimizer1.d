@@ -533,8 +533,6 @@ void test24309c()
 /***********************************************/
 // https://github.com/dlang/dmd/issues/24325
 
-static if (0)
-{
 long f_24325c(byte p)
 {
     long v = p;
@@ -548,6 +546,10 @@ void test24325c()
     assert(f_24325c(-38) == 0xFFF);
 }
 
+/***********************************************/
+// https://github.com/dlang/dmd/issues/24334
+static if (0)
+{
 version (D_SIMD)
 {
     void test24334()
@@ -1101,7 +1103,7 @@ void main()
     test24332();
     test24333();
     test24309c();
-    //test24325c();
+    test24325c();
     //version (D_SIMD) test24334();
     version (D_AVX2)
     {
