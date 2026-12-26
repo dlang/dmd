@@ -131,6 +131,7 @@ private
     enum CMzerosecond = 0x8;
     enum CMdigitsecond = 0x10;
     enum CMsinglechar = 0x20;
+    enum CMskippedblock = 0x40;
 }
 
 ///
@@ -169,6 +170,13 @@ bool issinglechar(const char c)
     return (cmtable[c] & CMsinglechar) != 0;
 }
 
+/// Is `c` neither a brace nor able to start a literal, comment or special token sequence?
+pragma(inline, true) // LDC won't inline it across modules
+bool isSkippedBlockChar(const char c)
+{
+    return (cmtable[c] & CMskippedblock) != 0;
+}
+
 ///
 bool c_isxdigit(const int c)
 {
@@ -190,6 +198,13 @@ bool isAlphaASCII(const dchar c)
 {
     return (( c >= 'a' && c <= 'z') ||
         ( c >= 'A' && c <= 'Z'));
+}
+
+/// Is `c` in the range `' '` to `'~'`?
+pragma(inline, true) // LDC won't inline it across modules
+bool isPrintableASCII(const char c)
+{
+    return c >= ' ' && c <= '~';
 }
 
 extern(D) private:
@@ -268,6 +283,21 @@ static immutable cmtable = ()
             default:
                 if (!(c & 0x80))
                     table[c] |= CMsinglechar;
+                break;
+        }
+
+        switch (c)
+        {
+            case 'a': .. case 'z':
+            case 'A': .. case 'Z':
+            case ' ': case '\t': case '\v': case '\f':
+            case '(': case ')': case '[': case ']': case '?':
+            case ',': case ';': case ':': case '$': case '@':
+            case '*': case '%': case '&': case '|': case '-': case '+':
+            case '<': case '>': case '!': case '=': case '~': case '^':
+                table[c] |= CMskippedblock;
+                break;
+            default:
                 break;
         }
     }
