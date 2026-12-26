@@ -4650,6 +4650,19 @@ private bool functionParameters(Loc loc, Scope* sc,
             Type targ = arg.type;               // keep original type for isCopyable() because alias this
                                                 // resolution may hide an uncopyable type
 
+            // Check for shared access before the implicit conversion, which drops `shared`.
+            // `alias this` is an exception: it may convert by calling a method, so check the result.
+            // Slicing a static array only takes its address.
+            auto argStruct = targ.toBasetype().isTypeStruct();
+            const viaAliasThis = argStruct && argStruct.sym.aliasthis &&
+                isAggregate(p.type) !is argStruct.sym;
+            const isSliced = targ.toBasetype().isTypeSArray() && p.type.toBasetype().isTypeDArray();
+            if (!p.isReference() && !viaAliasThis && arg.checkSharedAccess(sc, isSliced))
+            {
+                err = true;
+                continue;
+            }
+
             if (!(p.isLazy() && p.type.ty == Tvoid))
             {
                 Type tprm = p.type.hasWild()
@@ -4804,7 +4817,7 @@ private bool functionParameters(Loc loc, Scope* sc,
                     }
                 }
             }
-            if (!p.isReference())
+            if (!p.isReference() && viaAliasThis)
                 err |= arg.checkSharedAccess(sc);
 
             arg = arg.optimize(WANTvalue, p.isReference());
@@ -12646,7 +12659,11 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
         if (exp.op == EXP.assign)  // skip EXP.blit and EXP.construct, which are initializations
         {
-            exp.e1.checkSharedAccess(sc);
+            // Assigning to a struct or class may be a call to `opAssign`, those are checked
+            // below once that is ruled out. An AA element may be inserted first, so always check it.
+            auto ie = exp.e1.isIndexExp();
+            if ((t1.ty != Tstruct && t1.ty != Tclass) || (ie && ie.e1.type.isTypeAArray()))
+                exp.e1.checkSharedAccess(sc);
             checkUnsafeAccess(sc, exp.e1, false, true);
         }
 
@@ -12937,6 +12954,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             {
                 if (Expression e = exp.isAssignExp().opOverloadAssign(sc, aliasThisStop))
                     return setOpOverloadAssign(e);
+                exp.e1.checkSharedAccess(sc);
             }
             else
                 assert(exp.op == EXP.blit);
@@ -12955,6 +12973,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                 if (Expression e = exp.isAssignExp().opOverloadAssign(sc, aliasThisStop))
                     return setOpOverloadAssign(e);
             }
+            if (exp.op == EXP.assign)
+                exp.e1.checkSharedAccess(sc);
             if (exp.e2.checkValue())
                 return setError();
         }
@@ -17163,6 +17183,40 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
 
     //printf("checkSharedAccess() `%s` returnRef: %d\n", e.toErrMsg(), returnRef);
 
+    // The body of a `foreach` over `opApply` belongs to the function it is written in
+    auto func = sc.getEnclosingFunction();
+
+    // Whether `e` is stored in the object `this` refers to, and can be accessed.
+    // Forming a reference (`allowRef`) does not access the value. Otherwise, no other
+    // thread may use the object: it's locked, not published yet, or being destroyed.
+    bool isAccessibleField(Expression e, bool allowRef)
+    {
+        if (!allowRef && !(func && (func.isSynchronized() || func.isCtorDeclaration() ||
+                                    func.isPostBlitDeclaration() || func.isDtorDeclaration())))
+            return false;
+
+        while (true)
+        {
+            // Stop at indirections, they lead to a different object
+            if (auto dve = e.isDotVarExp())
+            {
+                e = dve.e1;
+                if (e.isThisExp() || e.isSuperExp())
+                    return true;
+                if (!e.type.toBasetype().isTypeStruct())
+                    return false;
+            }
+            else if (auto ie = e.isIndexExp())
+            {
+                e = ie.e1;
+                if (!e.type.toBasetype().isTypeSArray())
+                    return false;
+            }
+            else
+                return false;
+        }
+    }
+
     bool check(Expression e, bool allowRef)
     {
         bool sharedError(Expression e)
@@ -17191,7 +17245,7 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
                 // In a shared constructor, accessing the current
                 // `this` is safe for nested allocation.
                 // See test_nosharedaccess_ctor_nested_new.d
-                if (!(sc.func && sc.func.isCtorDeclaration() && sc.func.type.isShared() &&
+                if (!(func && func.isCtorDeclaration() && func.type.isShared() &&
                       e.thisexp.isThisExp()))
                     check(e.thisexp, false);
             }
@@ -17209,7 +17263,7 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
             // https://issues.dlang.org/show_bug.cgi?id=22626
             // Synchronized functions don't need to use core.atomic
             // when accessing `this`.
-            if (sc.func && sc.func.isSynchronized())
+            if (func && func.isSynchronized())
             {
                 if (e.var.isThisDeclaration())
                     return false;
@@ -17241,17 +17295,11 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
             //printf("dotvarexp = %s\n", e.toErrMsg());
             if (e.type.isShared())
             {
-                if (e.e1.isThisExp())
-                {
-                    // https://issues.dlang.org/show_bug.cgi?id=22626
-                    if (sc.func && sc.func.isSynchronized())
-                        return false;
-
-                    // https://issues.dlang.org/show_bug.cgi?id=23790
-                    // https://github.com/dlang/dmd/issues/23233
-                    if (e.e1.type.isTypeStruct() || e.e1.type.isTypeClass())
-                        return false;
-                }
+                // https://issues.dlang.org/show_bug.cgi?id=22626
+                // https://issues.dlang.org/show_bug.cgi?id=23790
+                // https://github.com/dlang/dmd/issues/23233
+                if (isAccessibleField(e, allowRef))
+                    return false;
 
                 auto fd = e.var.isFuncDeclaration();
                 const sharedFunc = fd && fd.type.isShared;
@@ -17277,6 +17325,9 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
 
         bool visitIndex(IndexExp e)
         {
+            if (isAccessibleField(e, allowRef))
+                return false;
+
             if (!allowRef && e.type.isShared())
                 return sharedError(e);
 
