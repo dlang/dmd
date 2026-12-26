@@ -2969,6 +2969,7 @@ Expression castTo(Expression e, Scope* sc, Type t, Type att = null)
             ae.type = t;
             ae.lowering = null; // we need a different lowering
             ae.loweringCtfe = null;
+            ae.keysUnique = false;  // casting might have changed equality of keys
             ae.expressionSemantic(sc);
             return ae;
         }
@@ -3303,6 +3304,7 @@ Expression inferExpType(Expression e, Type t)
 
         Type ti = taa.index;
         Type tv = taa.nextOf();
+        aale.keysUnique = false;
         for (size_t i = 0; i < aale.keys.length; i++)
         {
             if (Expression e = (*aale.keys)[i])
