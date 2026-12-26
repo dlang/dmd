@@ -1173,6 +1173,9 @@ public:
             ce.keys = arrayExpressionDoInline(e.keys);
             ce.values = arrayExpressionDoInline(e.values);
             ce.lowering = doInlineAs!Expression(e.lowering, ids);
+            // be conservative: inlining might change exact evaluation order
+            // for slightly different results, e.g. for floating point values
+            ce.keysUnique = false;
             result = ce;
 
             semanticTypeInfo(null, e.type);

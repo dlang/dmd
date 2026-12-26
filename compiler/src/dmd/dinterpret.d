@@ -2747,21 +2747,26 @@ public:
 
         /* Remove duplicate keys, the last one wins
          */
-        if (auto overridden = findOverriddenKeys(e.loc, keysx))
+        if (!e.keysUnique)
         {
-            auto newKeys = new Expressions();
-            auto newValues = new Expressions();
-            newKeys.reserve(keysx.length);
-            newValues.reserve(keysx.length);
-            foreach (i, ekey; *keysx)
+            if (auto overridden = findOverriddenKeys(e.loc, keysx))
             {
-                if (overridden[i])
-                    continue;
-                newKeys.push(ekey);
-                newValues.push((*valuesx)[i]);
+                auto newKeys = new Expressions();
+                auto newValues = new Expressions();
+                newKeys.reserve(keysx.length);
+                newValues.reserve(keysx.length);
+                foreach (i, ekey; *keysx)
+                {
+                    if (overridden[i])
+                        continue;
+                    newKeys.push(ekey);
+                    newValues.push((*valuesx)[i]);
+                }
+                keysx = newKeys;
+                valuesx = newValues;
             }
-            keysx = newKeys;
-            valuesx = newValues;
+            else
+                e.keysUnique = true;
         }
 
         if (keysx !is e.keys ||
@@ -2774,6 +2779,7 @@ public:
             aae.lowering = e.lowering;
             aae.loweringCtfe = e.loweringCtfe;
             aae.ownedByCtfe = OwnedBy.ctfe;
+            aae.keysUnique = true;
             result = aae;
         }
         else
