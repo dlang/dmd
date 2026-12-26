@@ -4215,6 +4215,15 @@ final class CParser(AST) : Parser!AST
                     // skip possible static assert declarations
                     if (d.isStaticAssert()) continue;
 
+                    if (auto existing = d.isAlignDeclaration())
+                    {
+                        // the member's own alignment attribute still picks the value,
+                        // but the struct's own trailing packed/pack(N) licenses it to
+                        // go below the type's natural alignment, same as gcc
+                        existing.salign.setPack();
+                        continue;
+                    }
+
                     auto decls = new AST.Dsymbols(1);
                     (*decls)[0] = d;
                     d = new AST.AlignDeclaration(d.loc, tagSpecifier.packalign, decls);
@@ -4379,7 +4388,8 @@ final class CParser(AST) : Parser!AST
             {
                 if (specifier.lastAlignas)
                     error(specifier.lastAlignas.loc, "no alignment-specifier for bit field declaration"); // C11 6.7.5-2
-                auto s = new AST.BitFieldDeclaration(id.loc, dt, id.name, width);
+                AST.Dsymbol s = new AST.BitFieldDeclaration(id.loc, dt, id.name, width);
+                s = applySpecifier(s, specifier);
                 members.push(s);
             }
             else if (id.name)
