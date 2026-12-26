@@ -60,6 +60,7 @@ enum TF : ushort
     vla         = 0x80,   // TYarray: variable length array
     emptyexc    = 0x100,  // tyfunc(): empty exception specification
     character   = 0x200,  // TYuchar,TYushort: char or wchar, only used for symbolic debug info
+    denum       = 0x400,  // D enum: base type for ABI but Ttag points to enum Classsym for debug info
 }
 
 // Return true if type is a struct, class or union
@@ -519,9 +520,10 @@ type* type_enum(const(char)* name, type* tbase)
     Symbol* s = symbol_calloc(name[0 .. strlen(name)]);
     s.Sclass = SC.enum_;
     s.Senum = cast(enum_t*) mem_calloc(enum_t.sizeof);
-    s.Senum.SEflags |= SENforward;        // forward reference
 
-    type* t = type_allocn(TYenum, tbase);
+    type* t = type_alloc(tybasic(tbase.Tty));
+    t.Tflags = tbase.Tflags;
+    t.Tflags |= TF.denum;
     t.Ttag = cast(Classsym*)s;            // enum tag name
     t.Tcount++;
     s.Stype = t;

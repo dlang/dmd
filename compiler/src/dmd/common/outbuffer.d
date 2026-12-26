@@ -749,7 +749,7 @@ struct OutBuffer
         return extractData();
     }
 
-    void writesLEB128(int value) pure nothrow @safe
+    void writesLEB128(long value) pure nothrow @safe
     {
         while (1)
         {
@@ -767,6 +767,11 @@ struct OutBuffer
     }
 
     void writeuLEB128(uint value) pure nothrow @safe
+    {
+        writeuLEB128(ulong(value));
+    }
+
+    void writeuLEB128(ulong value) pure nothrow @safe
     {
         do
         {
