@@ -9109,9 +9109,22 @@ private extern(C++) class SetFieldOffsetVisitor : Visitor
         assert(sz != SIZE_INVALID && sz < uint.max);
         uint memsize = cast(uint)sz;                // size of member
         uint memalignsize = target.fieldalign(t);   // size of member for alignment purposes
+
+        // _Alignas, or a field's own attribute merged with a bare struct
+        // packed, is an explicit override and wins either way, same as
+        // gcc; a bare pack alone is already handled by placeField()'s own
+        // min formula
+        uint alignsize = memalignsize;
+        structalign_t placementAlign = vd.alignment;
+        if (!vd.alignment.isDefault() && (vd.alignment.fromCAlignAttribute() || vd.alignment.fromAlignas()))
+        {
+            alignsize = vd.alignment.get();
+            placementAlign = structalign_t.init;
+            placementAlign.set(alignsize);
+        }
         vd.offset = placeField(vd.loc,
             fieldState.offset,
-            memsize, memalignsize, vd.alignment,
+            memsize, alignsize, placementAlign,
             ad.structsize, ad.alignsize,
             isunion);
 
@@ -9162,15 +9175,17 @@ private extern(C++) class SetFieldOffsetVisitor : Visitor
         const isMicrosoftStyle = style == TargetC.BitFieldStyle.MS;
         const contributesToAggregateAlignment = target.c.contributesToAggregateAlignment(bfd);
 
-        // pack/_Alignas is an explicit override and wins either way, up or
-        // down; a plain align(N)/__attribute__((aligned(N))) may only raise
-        // the natural alignment, never lower it, same as gcc
-        const canShrinkBelowNatural = bfd.alignment.isPack() || bfd.alignment.fromAlignas();
-        const bfdAlignsize =
-            bfd.alignment.isDefault() ? memalignsize :
-            canShrinkBelowNatural
-                ? bfd.alignment.get()
-                : (memalignsize > bfd.alignment.get() ? memalignsize : bfd.alignment.get());
+        // same explicit-override rule as above; a plain align(N)/
+        // attribute(aligned(N)) alone may only raise alignment, never lower it
+        const bfdAlignsize = () {
+            if (bfd.alignment.isDefault())
+                return memalignsize;
+            if (bfd.alignment.fromCAlignAttribute() || bfd.alignment.fromAlignas())
+                return bfd.alignment.get();
+            if (bfd.alignment.isPack())
+                return memalignsize < bfd.alignment.get() ? memalignsize : bfd.alignment.get();
+            return memalignsize > bfd.alignment.get() ? memalignsize : bfd.alignment.get();
+        }();
 
         void startNewField()
         {
