@@ -6594,6 +6594,8 @@ Lagain:
         }
 
         case Tvector:
+            if (sz != 16) // _memsetSIMD takes a void16
+                goto default;
             r = RTLSYM.MEMSETSIMD;
             break;
 
