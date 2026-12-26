@@ -1040,7 +1040,9 @@ L1:
     if (e1.Eoper == OPadd && e1.E2.Eoper == OPconst &&
         (e2.Eoper == OPvar || !OTleaf(e2.Eoper)) &&
         tysize(e1.Ety) == tysize(e2.Ety) &&
-        tysize(e1.E2.Ety) == tysize(e2.Ety))
+        tysize(e1.E2.Ety) == tysize(e2.Ety) &&
+        !tyfloating(e1.Ety) // http://github.com/dlang/dmd/issues/24646
+       )
     {
         e.E2 = e1.E2;
         e1.E2 = e2;
