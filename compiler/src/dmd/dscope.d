@@ -210,6 +210,8 @@ extern (C++) struct Scope
     int idCounter;    /// disambiguator for `Identifier.generateIdWithLoc`, set per `static foreach` /
                       /// unrolled `foreach` iteration so generated identifiers are unique and stable
 
+    uint initialGaggedErrors; /// Number of errors suppressed before entering __traits(compiles) or is()
+
     extern (D) __gshared Scope* freelist;
 
     extern (D) static Scope* alloc()

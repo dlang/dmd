@@ -121,3 +121,32 @@ void test_statements_22356()
 
 enum e = 0;
 alias a = mixin("e");
+
+/**************************************************/
+// https://github.com/dlang/dmd/issues/19514
+
+// At the nesting limit, the innermost __traits(compiles) returns false.
+// That result is a valid expression, so the outer checks succeed.
+enum s19514 = "__traits(compiles, mixin(s19514))";
+static assert(__traits(compiles, mixin(s19514)));
+
+enum valid19514(T) = is(mixin("T")) && __traits(compiles, mixin("T.init"));
+
+// Expanding the right operand after the left fails would double the work at each level.
+enum expr19514 = "mixin(expr19514) + mixin(expr19514)";
+static assert(!__traits(compiles, [mixin(expr19514), valid19514!int]));
+
+// A failed outer check must not affect the cached result of a nested check.
+static assert(valid19514!int);
+
+// Flattening leaves a second recursive statement pending at each level.
+// Once the first statement fails, expanding the rest would take exponential time.
+enum stmt19514 = "mixin(stmt19514); mixin(stmt19514);";
+static assert(!__traits(compiles, { mixin(stmt19514); }));
+
+// Five nested checks per expansion used to exhaust the stack before the mixin limit.
+enum nested19514 = q{
+    __traits(compiles, __traits(compiles, __traits(compiles,
+        __traits(compiles, __traits(compiles, mixin(nested19514))))))
+};
+static assert(__traits(compiles, mixin(nested19514)));

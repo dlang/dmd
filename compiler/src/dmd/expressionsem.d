@@ -6014,8 +6014,12 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                 arguments.push(makeTemplateItem(Id.InterpolatedExpression, str));
                 const parseErrors = global.errors;
                 const bool doUnittests = global.params.parsingUnittestsRequired(sc._module.isRoot);
-                auto exprSl = SourceLoc(e.interpolatedSet.locs[idx]);
-                scope p = new Parser!ASTCodegen(sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+                // Without exprLoc, each interpolation would reset the nesting depth of recursive mixins.
+                const exprLoc = e.interpolatedSet.locs[idx];
+                scope p = new Parser!ASTCodegen(exprLoc, sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+                const exprSl = SourceLoc(exprLoc);
                 p.baseLoc.startLine = exprSl.line;
                 if (exprSl.column > 0)
                     p.baseLoc.startColumn = exprSl.column;
@@ -9265,6 +9269,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             Scope* sc2 = sc.copy().makeSpeculative(); // keep sc.flags
             sc2.fullinst = true;
             sc2.traitsCompiles = true;
+            sc2.initialGaggedErrors = global.gaggedErrors;
             Type t = dmd.typesem.trySemantic(e.targ, e.loc, sc2);
             sc2.pop();
             if (!t) // errors, so condition is false
@@ -9659,10 +9664,12 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         const len = buf.length;
         const str = buf.extractChars()[0 .. len];
         const bool doUnittests = global.params.parsingUnittestsRequired(sc._module.isRoot);
-        scope p = new Parser!ASTCodegen(sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
-        adjustLocForMixin(str, exp.loc, *p.baseLoc, global.params.mixinOut);
-        p.linnum = p.baseLoc.startLine;
-        p.nextToken();
+        scope p = new Parser!ASTCodegen(exp.loc, sc._module, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+        // Set the filename and starting line for diagnostics in the expanded mixin.
+        // On excessive recursive nesting, return `null` so the mixin visitor produces an error expression.
+        if (p.startMixin(sc, exp.loc))
+            return null;
         //printf("p.loc.linnum = %d\n", p.loc.linnum);
 
         Expression e = p.parseExpression();
