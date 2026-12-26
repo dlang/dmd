@@ -513,6 +513,11 @@ void toObjFile(Dsymbol ds, bool multiobj)
             }
             uint sz = cast(uint)sz64;
 
+            // Object file writers only align data up to 16 by default
+            const alignsize = vd.type.alignsize();
+            if (s.Salignment <= 0 && alignsize > 16)
+                s.Salignment = alignsize;
+
             Dsymbol parent = vd.toParent();
             s.Sclass = SC.global;
 

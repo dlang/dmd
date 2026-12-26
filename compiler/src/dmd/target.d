@@ -630,8 +630,12 @@ extern (C++) struct Target
      */
     extern (C++) uint fieldalign(Type type)
     {
-        import dmd.typesem : alignsize;
+        import dmd.typesem : alignsize, baseElemOf;
         const size = type.alignsize();
+
+        // Already computed from the alignment of its fields
+        if (type.baseElemOf().isTypeStruct())
+            return size;
 
         if ((isX86_64 || isAArch64 || os == Target.OS.OSX) && (size == 16 || size == 32))
             return size;
