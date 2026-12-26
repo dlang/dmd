@@ -2162,14 +2162,14 @@ public:
 
                 e = interpret(e, istate);
             }
-            else if (!(v.isDataseg() || v.storage_class & STC.manifest) && !v.isCTFE() && !istate)
+            else if (!istate && !(v.isDataseg() || v.storage_class & STC.manifest) && !v.isCTFE())
             {
                 eSink.error(loc, "variable `%s` cannot be read at compile time", v.toErrMsg());
                 return CTFEExp.cantexp;
             }
             else
             {
-                e = hasValue(v) ? getValue(v) : null;
+                e = v.ctfeAdrOnStack != VarDeclaration.AdrOnStackNone ? getValue(v) : null;
                 if (!e)
                 {
                     // Zero-length arrays don't have an initializer
