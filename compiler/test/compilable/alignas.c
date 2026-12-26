@@ -94,3 +94,20 @@ _Static_assert(_Alignof(struct S11) == 2, "alignof S11");
 struct __attribute__((packed)) S12 { char c; int x __attribute__((aligned(8))); };
 _Static_assert(sizeof(struct S12) == 16, "sizeof S12");
 _Static_assert(_Alignof(struct S12) == 8, "alignof S12");
+
+// _Alignas(8) and aligned(2) on the same declaration: the strictest of
+// multiple alignment specifiers wins, same as gcc (C11 6.7.5-6)
+_Alignas(8) __attribute__((aligned(2))) int S13;
+_Static_assert(_Alignof(S13) == 8, "alignof S13");
+
+// _Alignas(8) on a member, struct packed: unlike #pragma pack, a bare
+// struct-level packed attribute doesn't reduce an explicit _Alignas
+struct __attribute__((packed)) S14 { char c; _Alignas(8) int x; };
+_Static_assert(sizeof(struct S14) == 16, "sizeof S14");
+_Static_assert(_Alignof(struct S14) == 8, "alignof S14");
+
+// _Alignas(8) + aligned(2) combined on a member, struct packed: same as
+// S14, the combined (strictest) value still isn't reduced by packed
+struct __attribute__((packed)) S15 { char c; _Alignas(8) __attribute__((aligned(2))) int x; };
+_Static_assert(sizeof(struct S15) == 16, "sizeof S15");
+_Static_assert(_Alignof(struct S15) == 8, "alignof S15");

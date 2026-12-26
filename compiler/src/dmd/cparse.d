@@ -4221,6 +4221,8 @@ final class CParser(AST) : Parser!AST
                         // but the struct's own trailing packed/pack(N) licenses it to
                         // go below the type's natural alignment, same as gcc
                         existing.salign.setPack();
+                        // tag it as the member's own value, not a bare pack value
+                        existing.salign.setCAlignAttribute();
                         continue;
                     }
 
@@ -5144,22 +5146,24 @@ final class CParser(AST) : Parser!AST
             }
         }
 
-        if (specifier.alignAttrs)
+        if (specifier.alignAttrs || specifier.alignasExps)
         {
-            //printf("  applying attribute((aligned)) %s\n", (*specifier.alignAttrs)[0].toChars());
-            // Wrap declaration in an AlignDeclaration
+            //printf("  applying alignment specifiers\n");
+            // multiple alignment specifiers combine to their strictest
+            // value, same as gcc (C11 6.7.5-6)
+            AST.Expressions* exps = specifier.alignAttrs;
+            if (specifier.alignasExps)
+            {
+                if (exps)
+                    exps.pushSlice((*specifier.alignasExps)[]);
+                else
+                    exps = specifier.alignasExps;
+            }
             auto decls = new AST.Dsymbols(1);
             (*decls)[0] = s;
-            s = new AST.AlignDeclaration(s.loc, specifier.alignAttrs, decls);
-        }
-        if (specifier.alignasExps)
-        {
-            //printf("  applying _Alignas %s, packalign %d\n", (*specifier.alignasExps)[0].toChars(), cast(int)specifier.packalign);
-            // Wrap declaration in an AlignDeclaration
-            auto decls = new AST.Dsymbols(1);
-            (*decls)[0] = s;
-            auto ad = new AST.AlignDeclaration(s.loc, specifier.alignasExps, decls);
-            ad.salign.setAlignas();
+            auto ad = new AST.AlignDeclaration(s.loc, exps, decls);
+            if (specifier.alignasExps)
+                ad.salign.setAlignas();
             s = ad;
         }
         else if (!specifier.packalign.isDefault() && !specifier.packalign.isUnknown())
