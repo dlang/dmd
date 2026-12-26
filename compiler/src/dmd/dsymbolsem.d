@@ -2845,7 +2845,7 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
          * otherwise the scope overrrides.
          */
         import dmd.typesem : alignment;
-        if (dsym.alignment.isDefault())
+        if (dsym.alignment.isDefault() && !dsym.alignment.isPack())
             dsym.alignment = dsym.type.alignment(); // use type's alignment
 
         if (sc.inCfile && !dsym.alignment.isDefault())
@@ -9162,6 +9162,16 @@ private extern(C++) class SetFieldOffsetVisitor : Visitor
         const isMicrosoftStyle = style == TargetC.BitFieldStyle.MS;
         const contributesToAggregateAlignment = target.c.contributesToAggregateAlignment(bfd);
 
+        // pack/_Alignas is an explicit override and wins either way, up or
+        // down; a plain align(N)/__attribute__((aligned(N))) may only raise
+        // the natural alignment, never lower it, same as gcc
+        const canShrinkBelowNatural = bfd.alignment.isPack() || bfd.alignment.fromAlignas();
+        const bfdAlignsize =
+            bfd.alignment.isDefault() ? memalignsize :
+            canShrinkBelowNatural
+                ? bfd.alignment.get()
+                : (memalignsize > bfd.alignment.get() ? memalignsize : bfd.alignment.get());
+
         void startNewField()
         {
             if (log) printf("startNewField()\n");
@@ -9180,10 +9190,26 @@ private extern(C++) class SetFieldOffsetVisitor : Visitor
                     alignsize = 1;
             }
 
+            // placeField() bumps the aggregate alignment itself using its
+            // own alignment.actualAlignment(alignsize) call, unconditionally,
+            // regardless of bitfield style; feed it bfdAlignsize, already
+            // resolved against the pack/_Alignas shrink rules, for both
+            // arguments, instead of the bitfield-width-based alignsize above
+            // and the raw unresolved attribute, or a packed struct can cap an
+            // explicit attribute it isn't subject to, and a plain attribute
+            // can shrink below natural with nothing to stop it
+            structalign_t placementAlign = bfd.alignment;
+            if (!bfd.alignment.isDefault())
+            {
+                alignsize = bfdAlignsize;
+                placementAlign = structalign_t.init;
+                placementAlign.set(bfdAlignsize);
+            }
+
             uint dummy;
             bfd.offset = placeField(bfd.loc,
                 fieldState.offset,
-                memsize, alignsize, bfd.alignment,
+                memsize, alignsize, placementAlign,
                 ad.structsize,
                 contributesToAggregateAlignment ? ad.alignsize : dummy,
                 isunion);
@@ -9196,8 +9222,8 @@ private extern(C++) class SetFieldOffsetVisitor : Visitor
 
         if (ad.alignsize == 0)
             ad.alignsize = 1;
-        if (!isMicrosoftStyle && contributesToAggregateAlignment && ad.alignsize < memalignsize)
-            ad.alignsize = memalignsize;
+        if (!isMicrosoftStyle && contributesToAggregateAlignment && ad.alignsize < bfdAlignsize)
+            ad.alignsize = bfdAlignsize;
 
         if (bfd.fieldWidth == 0)
         {
@@ -9227,11 +9253,21 @@ private extern(C++) class SetFieldOffsetVisitor : Visitor
         }
         else if (!isMicrosoftStyle)
         {
+            // an explicit alignment attribute on this field governs where it
+            // starts; if continuing to pack into the in-flight unit wouldn't
+            // land on that boundary, close the unit and open a fresh,
+            // properly aligned one, same as gcc
+            if (!bfd.alignment.isDefault() &&
+                (fieldState.fieldOffset * 8 + fieldState.bitOffset) % (bfdAlignsize * 8) != 0)
+            {
+                if (log) printf("explicit alignment not satisfied by continuation\n");
+                startNewField();
+            }
             // If the bitfield spans more units of alignment than its type
             // and is at the alignment boundary, start a new field at the
             // next alignment boundary. This affects when offsetof reports
             // a higher number and bitoffsetof starts at zero again.
-            if (fieldState.bitOffset % (memalignsize * 8) == 0 &&
+            else if (fieldState.bitOffset % (memalignsize * 8) == 0 &&
                 fieldState.bitOffset + bfd.fieldWidth > memsize * 8)
             {
                 if (log) printf("more units of alignment than its type\n");
@@ -10909,8 +10945,23 @@ private extern(C++) class FinalizeSizeVisitor : Visitor
 
         // C: __attribute__((aligned(N))) and similar can only increase alignment,
         // not reduce it below the natural alignment. If N < sd.alignsize, ignore.
-        if (sd.alignment.fromCAlignAttribute() && sd.alignment.get() < sd.alignsize)
-            sd.alignment.setDefault();
+        // Likewise for a plain align(N) wrapping a struct that has bitfields:
+        // only pack/_Alignas may lower their natural alignment, same as a
+        // bitfield's own align attribute.
+        if (!sd.alignment.isDefault() && !sd.alignment.isPack() && !sd.alignment.fromAlignas()
+            && sd.alignment.get() < sd.alignsize)
+        {
+            bool mustNotShrink = sd.alignment.fromCAlignAttribute();
+            if (!mustNotShrink)
+                foreach (f; sd.fields)
+                    if (f.isBitFieldDeclaration())
+                    {
+                        mustNotShrink = true;
+                        break;
+                    }
+            if (mustNotShrink)
+                sd.alignment.setDefault();
+        }
 
         // Round struct size up to next alignsize boundary.
         // This will ensure that arrays of structs will get their internals
