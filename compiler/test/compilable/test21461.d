@@ -108,3 +108,13 @@ int[2] byValue()
     return s;
 }
 static assert(byValue() == [1, 1]);
+
+// https://github.com/dlang/dmd/issues/24811
+int[2] throws() { throw new Exception(""); }
+int throwingArg()
+{
+    try fromParam(throws());
+    catch (Exception) return 1;
+    return 0;
+}
+static assert(throwingArg() == 1);
