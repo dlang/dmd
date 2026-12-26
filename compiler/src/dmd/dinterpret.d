@@ -4156,33 +4156,8 @@ public:
         }
         else
         {
-            if (auto ale = e1.isArrayLiteralExp())
-            {
-                lowerbound = 0;
-                upperbound = ale.length;
-            }
-            else if (auto se = e1.isStringExp())
-            {
-                lowerbound = 0;
-                upperbound = se.length;
-            }
-            else if (e1.op == EXP.null_)
-            {
-                lowerbound = 0;
-                upperbound = 0;
-            }
-            else if (VectorExp ve = e1.isVectorExp())
-            {
-                // ve is not handled but a proper error message is returned
-                // this is to prevent https://issues.dlang.org/show_bug.cgi?id=20042
-                lowerbound = 0;
-                upperbound = ve.dim;
-            }
-            else
-                assert(0);
-
             aggregate = e1;
-            firstIndex = lowerbound;
+            upperbound = resolveArrayLength(e1);
         }
         if (upperbound == lowerbound)
             return newval;
