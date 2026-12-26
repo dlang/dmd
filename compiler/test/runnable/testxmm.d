@@ -2471,6 +2471,21 @@ void test23218()
 }
 
 /*****************************************/
+// https://github.com/dlang/dmd/issues/24804
+
+void test24804()
+{
+    static if (__traits(compiles, float8))
+    {
+        float8 pattern = [1, 2, 3, 4, 5, 6, 7, 8];
+        float8[2] dst = void;
+        dst[] = pattern;
+        foreach (ref v; dst)
+            assert(v.array == pattern.array);
+    }
+}
+
+/*****************************************/
 
 int main()
 {
@@ -2528,6 +2543,7 @@ int main()
     test21676();
     test23009();
     test23218();
+    test24804();
 
     return 0;
 }
