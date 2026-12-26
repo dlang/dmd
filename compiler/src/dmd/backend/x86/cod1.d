@@ -2046,6 +2046,7 @@ void initClibInfo(ref Symbol*[CLIB.MAX] clibsyms, ref ClibInfo[CLIB.MAX] clibinf
 private
 void getClibFunction(uint clib, ref Symbol* s, ref ClibInfo* cinfo, objfmt_t objfmt, exefmt_t exe)
 {
+    //debug printf("getClibFunction()\n");
     const uint ex_unix = (EX_LINUX   | EX_LINUX64   |
                           EX_OSX     | EX_OSX64     |
                           EX_FREEBSD | EX_FREEBSD64 |
