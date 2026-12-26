@@ -651,14 +651,23 @@ void test24351d()
 {
     assert(f_24351d(1e16, -1e16) == 0);
 }
-
-float f_24351e(float p) { return 1 + (p + 1); }
-
-void test24351e()
-{
-    assert(f_24351e(16777217.0f) == 16777216.0f);
 }
 
+
+/***********************************************/
+// https://github.com/dlang/dmd/issues/24647
+
+float f_24647(float p) { return 1 + (p + 1); }
+
+void test24647()
+{
+    assert(f_24647(16777217.0f) == 16777216.0f);
+}
+
+/***********************************************/
+
+static if (0)
+{
 bool g_24338(short p) { return cast(double)p < cast(double)p - 0; }
 }
 
@@ -1112,7 +1121,7 @@ void main()
     }
     test24309e();
     //test24351d();
-    //test24351e();
+    test24647();
     test24339();
     test24340();
     test24341();
