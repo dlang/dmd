@@ -3401,58 +3401,27 @@ public:
         }
     }
 
+    extern (D) private static immutable fp_t[EXP.max + 1] foldFunctions =
+    [
+        EXP.add: &Add, EXP.addAssign: &Add, EXP.plusPlus: &Add,
+        EXP.min: &Min, EXP.minAssign: &Min, EXP.minusMinus: &Min,
+        EXP.mul: &Mul, EXP.mulAssign: &Mul,
+        EXP.div: &Div, EXP.divAssign: &Div,
+        EXP.mod: &Mod, EXP.modAssign: &Mod,
+        EXP.leftShift: &Shl, EXP.leftShiftAssign: &Shl,
+        EXP.rightShift: &Shr, EXP.rightShiftAssign: &Shr,
+        EXP.unsignedRightShift: &Ushr, EXP.unsignedRightShiftAssign: &Ushr,
+        EXP.and: &And, EXP.andAssign: &And,
+        EXP.or: &Or, EXP.orAssign: &Or,
+        EXP.xor: &Xor, EXP.xorAssign: &Xor,
+        EXP.pow: &Pow, EXP.powAssign: &Pow,
+        EXP.concatenateAssign: &ctfeCat, EXP.concatenateElemAssign: &ctfeCat, EXP.concatenateDcharAssign: &ctfeCat,
+    ];
+
     override void visit(BinExp e)
     {
         switch (e.op)
         {
-        case EXP.add:
-            interpretCommon(e, &Add);
-            return;
-
-        case EXP.min:
-            interpretCommon(e, &Min);
-            return;
-
-        case EXP.mul:
-            interpretCommon(e, &Mul);
-            return;
-
-        case EXP.div:
-            interpretCommon(e, &Div);
-            return;
-
-        case EXP.mod:
-            interpretCommon(e, &Mod);
-            return;
-
-        case EXP.leftShift:
-            interpretCommon(e, &Shl);
-            return;
-
-        case EXP.rightShift:
-            interpretCommon(e, &Shr);
-            return;
-
-        case EXP.unsignedRightShift:
-            interpretCommon(e, &Ushr);
-            return;
-
-        case EXP.and:
-            interpretCommon(e, &And);
-            return;
-
-        case EXP.or:
-            interpretCommon(e, &Or);
-            return;
-
-        case EXP.xor:
-            interpretCommon(e, &Xor);
-            return;
-
-        case EXP.pow:
-            interpretCommon(e, &Pow);
-            return;
-
         case EXP.equal:
         case EXP.notEqual:
             if (auto lowering = e.isEqualExp().lowering)
@@ -3482,8 +3451,9 @@ public:
             return;
 
         default:
-            printf("be = '%s' %s at [%s]\n", EXPtoString(e.op).ptr, e.toChars(), e.loc.toChars());
-            assert(0);
+            assert(foldFunctions[e.op]);
+            interpretCommon(e, foldFunctions[e.op]);
+            return;
         }
     }
 
@@ -4453,65 +4423,8 @@ public:
 
     override void visit(BinAssignExp e)
     {
-        switch (e.op)
-        {
-        case EXP.addAssign:
-            interpretAssignCommon(e, &Add);
-            return;
-
-        case EXP.minAssign:
-            interpretAssignCommon(e, &Min);
-            return;
-
-        case EXP.concatenateAssign:
-        case EXP.concatenateElemAssign:
-        case EXP.concatenateDcharAssign:
-            interpretAssignCommon(e, &ctfeCat);
-            return;
-
-        case EXP.mulAssign:
-            interpretAssignCommon(e, &Mul);
-            return;
-
-        case EXP.divAssign:
-            interpretAssignCommon(e, &Div);
-            return;
-
-        case EXP.modAssign:
-            interpretAssignCommon(e, &Mod);
-            return;
-
-        case EXP.leftShiftAssign:
-            interpretAssignCommon(e, &Shl);
-            return;
-
-        case EXP.rightShiftAssign:
-            interpretAssignCommon(e, &Shr);
-            return;
-
-        case EXP.unsignedRightShiftAssign:
-            interpretAssignCommon(e, &Ushr);
-            return;
-
-        case EXP.andAssign:
-            interpretAssignCommon(e, &And);
-            return;
-
-        case EXP.orAssign:
-            interpretAssignCommon(e, &Or);
-            return;
-
-        case EXP.xorAssign:
-            interpretAssignCommon(e, &Xor);
-            return;
-
-        case EXP.powAssign:
-            interpretAssignCommon(e, &Pow);
-            return;
-
-        default:
-            assert(0);
-        }
+        assert(foldFunctions[e.op]);
+        interpretAssignCommon(e, foldFunctions[e.op]);
     }
 
     override void visit(PostExp e)
@@ -4520,10 +4433,7 @@ public:
         {
             printf("%s PostExp::interpret() %s\n", e.loc.toChars(), e.toChars());
         }
-        if (e.op == EXP.plusPlus)
-            interpretAssignCommon(e, &Add, 1);
-        else
-            interpretAssignCommon(e, &Min, 1);
+        interpretAssignCommon(e, foldFunctions[e.op], 1);
         debug (LOG)
         {
             if (CTFEExp.isCantExp(result))
