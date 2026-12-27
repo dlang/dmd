@@ -3685,9 +3685,7 @@ public:
                     || e.op == EXP.unsignedRightShiftAssign;
                 if (e.e1.op == EXP.cast_ && !isShiftAssign)
                 {
-                    oldval = ctfeCast(pue, e.loc, e.e1.type, e.e1.type, oldval);
-                    if (oldval == pue.exp())
-                        oldval = pue.copy();
+                    oldval = moveToRegion(pue, ctfeCast(pue, e.loc, e.e1.type, e.e1.type, oldval));
                 }
                 if (e.e1.type.toBasetype().ty == Tvector)
                 {
@@ -3707,7 +3705,8 @@ public:
                     }
                 }
 
-                newval = (*fp)(e.loc, isShiftAssign ? e.type : e.e1.type, oldval, newval).copy();
+                auto ue = (*fp)(e.loc, isShiftAssign ? e.type : e.e1.type, oldval, newval);
+                newval = moveToRegion(&ue, ue.exp());
             }
             else if (e.e2.type.isIntegral() &&
                      (e.op == EXP.addAssign ||
@@ -3715,9 +3714,7 @@ public:
                       e.op == EXP.plusPlus ||
                       e.op == EXP.minusMinus))
             {
-                newval = pointerArithmetic(pue, e.loc, e.op, e.type, oldval, newval).copy();
-                if (newval == pue.exp())
-                    newval = pue.copy();
+                newval = moveToRegion(pue, pointerArithmetic(pue, e.loc, e.op, e.type, oldval, newval));
             }
             else
             {
@@ -3742,12 +3739,9 @@ public:
              */
 
             // Determine the return value
-            result = ctfeCast(pue, e.loc, e.type, e.type, fp && post ? oldval : newval);
+            result = moveToRegion(pue, ctfeCast(pue, e.loc, e.type, e.type, fp && post ? oldval : newval));
             if (exceptionOrCant(result))
                 return;
-
-            if (result == pue.exp())
-                result = pue.copy();
 
             size_t oldlen = cast(size_t)oldval.toInteger();
             size_t newlen = cast(size_t)newval.toInteger();
@@ -3785,9 +3779,7 @@ public:
                 UnionExp utmp = void;
                 oldval = resolveSlice(oldval, &utmp);
 
-                newval = changeArrayLiteralLength(pue, e.loc, cast(TypeArray)t, oldval, oldlen, newlen);
-                if (newval == pue.exp())
-                    newval = pue.copy();
+                newval = moveToRegion(pue, changeArrayLiteralLength(pue, e.loc, cast(TypeArray)t, oldval, oldlen, newlen));
             }
 
             e1 = assignToLvalue(e, e1, newval, istate);
@@ -3809,11 +3801,9 @@ public:
                     tval = e.e2.type;
             }
 
-            newval = ctfeCast(pue, e.loc, tval, tval, newval);
+            newval = moveToRegion(pue, ctfeCast(pue, e.loc, tval, tval, newval));
             if (exceptionOrCant(newval))
                 return;
-            if (newval == pue.exp())
-                newval = pue.copy();
             if (auto dve = e1.isDotVarExp())
                 if (auto bf = dve.var.isBitFieldDeclaration())
                     newval = truncateBitField(newval, bf);
@@ -3821,12 +3811,10 @@ public:
             // Determine the return value
             if (goal == CTFEGoal.LValue) // https://issues.dlang.org/show_bug.cgi?id=14371
                 result = e1;
+            else if (fp && post)
+                result = moveToRegion(pue, ctfeCast(pue, e.loc, tval, tval, oldval));
             else
-            {
-                result = ctfeCast(pue, e.loc, tval, tval, fp && post ? oldval : newval);
-                if (result == pue.exp())
-                    result = pue.copy();
-            }
+                result = newval;
             if (exceptionOrCant(result))
                 return;
         }
@@ -4909,9 +4897,7 @@ public:
         {
             if (goal != CTFEGoal.LValue) // Peel off CTFE reference if it's unnecessary
             {
-                if (result == pue.exp())
-                    result = pue.copy();
-                result = interpret(pue, result, istate);
+                result = interpret(pue, moveToRegion(pue, result), istate);
             }
         }
         if (!exceptionOrCantInterpret(result))
@@ -5364,8 +5350,7 @@ public:
             result = CTFEExp.cantexp;
             return;
         }
-        if (result == pue.exp())
-            result = result.copy();
+        result = moveToRegion(pue, result);
     }
 
     override void visit(SliceExp e)
@@ -6357,12 +6342,17 @@ Expression interpret(Expression e, InterState* istate, CTFEGoal goal = CTFEGoal.
 Expression interpretRegion(Expression e, InterState* istate, CTFEGoal goal = CTFEGoal.RValue)
 {
     UnionExp ue = void;
-    auto result = interpret(&ue, e, istate, goal);
-    auto uexp = ue.exp();
-    if (result != uexp)
-        return result;
+    return moveToRegion(&ue, interpret(&ue, e, istate, goal));
+}
+
+/// If `e` is in the temporary `pue`, copy it to the region so that `pue` can be reused
+private Expression moveToRegion(UnionExp* pue, Expression e)
+{
+    auto uexp = pue.exp();
+    if (e != uexp)
+        return e;
     if (mem.isGCEnabled)
-        return ue.copy();
+        return pue.copy();
 
     // mimicking UnionExp.copy, but with region allocation
     switch (uexp.op)
