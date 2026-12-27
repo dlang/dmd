@@ -7,7 +7,7 @@
   Source: $(DRUNTIMESRC core/_internal/_array/_operations.d)
 */
 module core.internal.array.operations;
-import core.internal.traits : Filter, staticMap, Unqual;
+import core.internal.traits : AliasSeq, Filter, staticMap, Unqual;
 
 version (GNU) version = GNU_OR_LDC;
 version (LDC) version = GNU_OR_LDC;
@@ -47,26 +47,23 @@ T[] arrayOp(T : T[], Args...)(T[] res, Filter!(isType, Args) args) @trusted
     }
 
     size_t pos;
-    static if (vectorizeable!(T[], Args))
+    foreach (width; AliasSeq!(32, 16))
     {
-        alias vec = .vec!T;
-        alias load = .load!(T, vec.length);
-        alias store = .store!(T, vec.length);
-
-        // Given that there are at most as many scalars broadcast as there are
-        // operations in any `ary[] = ary[] op const op const`, it should always be
-        // worthwhile to choose vector operations.
-        if (!__ctfe && res.length >= vec.length)
+        static if (vectorizeable!(width, T[], Args))
         {
-            mixin(initScalarVecs!Args);
-
-            auto n = res.length / vec.length;
-            do
+            alias vec = .vec!(T, width);
+            if (auto n = __ctfe ? 0 : (res.length - pos) / vec.length)
             {
-                mixin(vectorExp!Args ~ ";");
-                pos += vec.length;
+                mixin(initScalarVecs!Args);
+
+                do
+                {
+                    auto dst = cast(vec*) &res[pos];
+                    mixin(vectorExp!Args ~ ";");
+                    pos += vec.length;
+                }
+                while (--n);
             }
-            while (--n);
         }
     }
     for (; pos < res.length; ++pos)
@@ -83,40 +80,7 @@ version (DigitalMars)
 {
     import core.simd;
 
-    template vec(T)
-    {
-        enum regsz = 16; // SSE2
-        enum N = regsz / T.sizeof;
-        alias vec = __vector(T[N]);
-    }
-
-    void store(T, size_t N)(T* p, const scope __vector(T[N]) val)
-    {
-        pragma(inline, true);
-        alias vec = __vector(T[N]);
-
-        static if (is(T == float))
-            cast(void) __simd_sto(XMM.STOUPS, *cast(vec*) p, val);
-        else static if (is(T == double))
-            cast(void) __simd_sto(XMM.STOUPD, *cast(vec*) p, val);
-        else
-            cast(void) __simd_sto(XMM.STODQU, *cast(vec*) p, val);
-    }
-
-    const(__vector(T[N])) load(T, size_t N)(const scope T* p)
-    {
-        import core.simd;
-
-        pragma(inline, true);
-        alias vec = __vector(T[N]);
-
-        static if (is(T == float))
-            return cast(typeof(return)) __simd(XMM.LODUPS, *cast(const vec*) p);
-        else static if (is(T == double))
-            return cast(typeof(return)) __simd(XMM.LODUPD, *cast(const vec*) p);
-        else
-            return cast(typeof(return)) __simd(XMM.LODDQU, *cast(const vec*) p);
-    }
+    alias vec(T, size_t width) = __vector(T[width / T.sizeof]);
 
     __vector(T[N]) binop(string op, T, size_t N)(const scope __vector(T[N]) a, const scope __vector(T[N]) b)
     {
@@ -157,7 +121,8 @@ template typeCheck(bool fail, T, Args...)
     {
         alias UT = Args[idx - 1];
         enum op = Args[idx][1 .. $];
-        static if (is(typeof((UT a) => mixin(op ~ "cast(int) a")) RT == return))
+        enum expr = op ~ (is(UT == __vector) ? "a" : "cast(int) a");
+        static if (is(typeof((UT a) => mixin(expr)) RT == return))
             alias typeCheck = typeCheck!(fail, T, Args[0 .. idx - 1], RT, Args[idx + 1 .. $]);
         else static if (fail)
             static assert(0, "Unary `" ~ op ~ "` not supported for type `" ~ UT.stringof ~ "`.");
@@ -218,17 +183,21 @@ template typeCheck(bool fail, T, ResultType)
 version (GNU_OR_LDC)
 {
     // leave it to the auto-vectorizer
-    enum vectorizeable(E : E[], Args...) = false;
+    enum vectorizeable(size_t width, E : E[], Args...) = false;
 }
 else
 {
     // check whether arrayOp is vectorizable
-    template vectorizeable(E : E[], Args...)
+    template vectorizeable(size_t width, E : E[], Args...)
     {
-        static if (is(vec!E))
+        static if (is(vec!(E, width) V))
         {
+            alias toVecType(U : U[]) = vec!(U, width);
+            alias toVecType(U) = vec!(U, width);
+            alias toVecType(alias op) = op;
+
             // type check with vector types
-            enum vectorizeable = is(typeCheck!(false, vec!E, staticMap!(toVecType, Args)));
+            enum vectorizeable = is(typeCheck!(false, V, staticMap!(toVecType, Args)));
         }
         else
             enum vectorizeable = false;
@@ -236,12 +205,25 @@ else
 
     version (X86_64) unittest
     {
-        static assert(vectorizeable!(double[], const(double)[], double[], "+", "="));
-        static assert(!vectorizeable!(double[], const(ulong)[], double[], "+", "="));
+        static assert(vectorizeable!(16, double[], const(double)[], double[], "+", "="));
+        static assert(vectorizeable!(16, ubyte[], const(ubyte)[], "u~", ubyte, "+", "^="));
         // Vector type are (atm.) not implicitly convertible and would require
         // lots of SIMD intrinsics. Therefor leave mixed type array ops to
         // GDC/LDC's auto-vectorizers.
-        static assert(!vectorizeable!(double[], const(uint)[], uint, "+", "="));
+        static assert(!vectorizeable!(16, double[], const(ulong)[], double[], "+", "="));
+        static assert(!vectorizeable!(16, double[], const(uint)[], uint, "+", "="));
+
+        // At 32 bytes, AVX supports floating-point arithmetic, while the
+        // integer addition and bitwise operations require AVX2.
+        version (D_AVX)
+        {
+            static assert(vectorizeable!(32, double[], const(double)[], double[], "+", "="));
+            static assert(vectorizeable!(32, double[], const(double)[], "u-", "="));
+        }
+        version (D_AVX2)
+            static assert(vectorizeable!(32, ubyte[], const(ubyte)[], "u~", ubyte, "+", "^="));
+        else
+            static assert(!vectorizeable!(32, ubyte[], const(ubyte)[], "u~", ubyte, "+", "^="));
     }
 }
 
@@ -340,7 +322,7 @@ enum initScalarVecs(Args...) =
 
 // Generate mixin expression to perform vector arrayOp loop expression, assumes
 // `pos` to be the current slice index, `args` to contain operand values, and
-// `res` the target slice.
+// `dst` to point to the destination vector.
 enum vectorExp(Args...) =
 () {
     size_t scalarsIdx, argsIdx;
@@ -348,7 +330,7 @@ enum vectorExp(Args...) =
     foreach (arg; Args)
     {
         static if (is(arg == T[], T))
-            stack ~= "load(&args[" ~ argsIdx++.toString ~ "][pos])";
+            stack ~= "loadUnaligned(cast(const vec*) &args[" ~ argsIdx++.toString ~ "][pos])";
         else static if (is(arg))
         {
             ++argsIdx;
@@ -356,17 +338,16 @@ enum vectorExp(Args...) =
         }
         else static if (isUnaryOp(arg))
         {
-            auto op = arg[0] == 'u' ? arg[1 .. $] : arg;
             stack[$ - 1] = "unaop!\"" ~ arg ~ "\"(" ~ stack[$ - 1] ~ ")";
         }
         else static if (arg == "=")
         {
-            stack[$ - 1] = "store(&res[pos], " ~ stack[$ - 1] ~ ")";
+            stack[$ - 1] = "storeUnaligned(dst, " ~ stack[$ - 1] ~ ")";
         }
         else static if (isBinaryAssignOp(arg))
         {
-            stack[$ - 1] = "store(&res[pos], binop!\"" ~ arg[0 .. $ - 1]
-                ~ "\"(load(&res[pos]), " ~ stack[$ - 1] ~ "))";
+            stack[$ - 1] = "storeUnaligned(dst, binop!\"" ~ arg[0 .. $ - 1]
+                ~ "\"(loadUnaligned(dst), " ~ stack[$ - 1] ~ "))";
         }
         else static if (isBinaryOp(arg))
         {
@@ -411,10 +392,6 @@ template staticIndexOf(alias pred, haystack...)
 alias toElementType(E : E[]) = E;
 alias toElementType(S) = S;
 alias toElementType(alias op) = op;
-/// converts slice types to their element type, preserves anything else
-alias toVecType(E : E[]) = vec!E;
-alias toVecType(S) = vec!S;
-alias toVecType(alias op) = op;
 
 string toString(size_t num)
 {
@@ -538,6 +515,38 @@ unittest
         test!(T, "/")(8, 4, 2);
         test!(T, "%")(8, 6, 2);
     }
+}
+
+@nogc nothrow pure @safe unittest
+{
+    // On AVX2, 49 bytes exercise one 32-byte vector, one 16-byte vector
+    // and one scalar byte. A guard byte at each end catches stray writes.
+    // Starting at index 1 forces unaligned loads and stores.
+    align(32) ubyte[32 + 16 + 1 + 2] src, dst = 0xA5;
+
+    // Distinct values expose a repeated or skipped lane.
+    foreach (i, ref v; src)
+        v = cast(ubyte) i;
+
+    // Keep the scalar a ubyte so DMD can broadcast it to all lanes.
+    dst[1 .. $ - 1] ^= ~src[1 .. $ - 1] + cast(ubyte) 3;
+
+    assert(dst[0] == 0xA5 && dst[$ - 1] == 0xA5);
+    foreach (i, v; dst[1 .. $ - 1])
+        assert(v == cast(ubyte)(0xA5 ^ (~src[i + 1] + 3)));
+}
+
+@nogc nothrow pure @safe unittest
+{
+    // On AVX, four doubles fill a 32-byte vector, two fill a 16-byte
+    // vector and the last one exercises scalar negation.
+    double[7] a = [0.0, -0.0, double.nan, -double.nan, 1.5, -2.5, 3.5], b;
+    b[] = -a[];
+
+    // Use `is` to check the sign bit. `==` treats both zeros as equal
+    // and even identical NaNs as unequal.
+    foreach (i, v; a)
+        assert(b[i] is -v);
 }
 
 // test handling of v op= exp

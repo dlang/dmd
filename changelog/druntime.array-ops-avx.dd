@@ -1,0 +1,6 @@
+Array arithmetic and bitwise operations can now use 32-byte vectors
+
+On x86-64, DMD can use 32-byte vectors for floating-point array arithmetic
+such as `a[] = b[] + c[]` when targeting AVX (`-mcpu=avx`). Targeting AVX2
+(`-mcpu=avx2`) also enables 32-byte vectors for integer array arithmetic
+and bitwise operations such as `a[] ^= b[]`. No source changes are needed.
