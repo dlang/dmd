@@ -788,10 +788,10 @@ extern (C++) struct Target
         case EXP.negate:
             if (vecsize == 16)
             {
-                // float[4] negate needs SSE support ({V}SUBPS)
+                // float[4] negate needs SSE support ({V}XORPS)
                 if (elemty == TY.Tfloat32 && cpu >= CPU.sse)
                     return true;
-                // double[2] negate needs SSE2 support ({V}SUBPD)
+                // double[2] negate needs SSE2 support ({V}XORPD)
                 if (elemty == TY.Tfloat64 && cpu >= CPU.sse2)
                     return true;
                 // (u)byte[16]/short[8]/int[4]/long[2] negate needs SSE2 support ({V}PSUB[BWDQ])
@@ -800,7 +800,7 @@ extern (C++) struct Target
             }
             else if (vecsize == 32)
             {
-                // float[8]/double[4] negate needs AVX support (VSUBP[SD])
+                // float[8]/double[4] negate needs AVX support (VXORP[SD])
                 if (tvec.isFloating() && cpu >= CPU.avx)
                     return true;
                 // (u)byte[32]/short[16]/int[8]/long[4] negate needs AVX2 support (VPSUB[BWDQ])

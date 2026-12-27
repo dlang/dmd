@@ -1061,6 +1061,10 @@ private opcode_t xmmoperator(tym_t tym, OPER oper)
             switch (tym)
             {
                 // SIMD vector types
+                case TYfloat8:
+                case TYfloat4:  op = XORPS; break;
+                case TYdouble4:
+                case TYdouble2: op = XORPD; break;
                 case TYschar16:
                 case TYuchar16:
                 case TYshort8:

@@ -1563,27 +1563,26 @@ elem* toElem(Expression e, ref IRState irs)
     {
         elem* e = toElem(ne.e1, irs);
         Type tb1 = ne.e1.type.toBasetype();
+        const ty = totym(ne.type);
 
         assert(tb1.ty != Tarray && tb1.ty != Tsarray);
 
-        switch (tb1.ty)
+        if (tb1.ty != Tvector)
+            e = el_una(OPneg, ty, e);
+        else if (tb1.isFloating())
         {
-            case Tvector:
-            {
-                // rewrite (-e) as (0-e)
-                elem* ez = el_calloc();
-                ez.Eoper = OPconst;
-                ez.Ety = e.Ety;
-                foreach (ref v; ez.Vlong8)
-                    v = 0;
-                e = el_bin(OPmin, totym(ne.type), ez, e);
-                break;
-            }
-
-            default:
-                e = el_una(OPneg, totym(ne.type), e);
-                break;
+            // Only the sign bit is set in -0.0.
+            elem* mask = el_calloc();
+            mask.Eoper = OPconst;
+            mask.Ety = ty;
+            if (tb1.isTypeVector().elementType().ty == Tfloat32)
+                mask.Vfloat8[] = -0.0f;
+            else
+                mask.Vdouble4[] = -0.0;
+            e = el_bin(OPxor, ty, e, mask);
         }
+        else
+            e = el_bin(OPmin, ty, el_vectorConst(ty, 0), e);
 
         elem_setLoc(e,ne.loc);
         return e;
