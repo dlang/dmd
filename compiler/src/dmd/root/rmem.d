@@ -231,8 +231,8 @@ private void* _allocmemoryNoFree(size_t m_size, size_t alignment, size_t prebyte
 version (linux)
 private extern (C) int madvise(void* addr, size_t length, int advice) nothrow @nogc;
 
-/// Returns: a fresh chunk of `CHUNK_SIZE` bytes for the bump pointer allocator
-private void* allocChunk() nothrow @nogc
+/// Returns: a fresh chunk of `CHUNK_SIZE` bytes, on Linux backed by huge pages
+package void* allocChunk() nothrow @nogc
 {
     version (linux)
     {
