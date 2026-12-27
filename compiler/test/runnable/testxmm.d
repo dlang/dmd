@@ -2486,6 +2486,41 @@ void test24804()
 }
 
 /*****************************************/
+// https://github.com/dlang/dmd/issues/24818
+
+void test24818()
+{
+    static if (__traits(compiles, int8))
+    {
+        pragma(inline, false)
+        static void fail(int[] a)
+        {
+            int8 v;
+            foreach (i; a)
+                v[i] += a[a[i]];
+
+            throw new Exception("test");
+        }
+
+        static void callAndCatch()
+        {
+            try
+                fail([0]);
+            catch (Exception) {}
+        }
+
+        // A stale register value cannot match both iterations.
+        int count;
+        foreach (i; 0 .. 2)
+        {
+            callAndCatch();
+            assert(count == i);
+            ++count;
+        }
+    }
+}
+
+/*****************************************/
 
 int main()
 {
@@ -2544,6 +2579,7 @@ int main()
     test23009();
     test23218();
     test24804();
+    test24818();
 
     return 0;
 }

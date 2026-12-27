@@ -451,6 +451,38 @@ static if (1)
         CFA_state_current.regstates[dw_reg].offset = offset;
     }
 
+    /***********************************************
+     * After stack realignment the save slot is at (BP & -alignment) + offset.
+     * SP may have moved again by the time of the call.
+     * Params:
+     *      reg = machine register whose value was saved
+     *      offset = signed byte offset from the aligned frame base
+     *      alignment = stack alignment in bytes (a power of two)
+     */
+    public
+    void dwarf_CFA_aligned_offset(int reg, int offset, int alignment)
+    {
+        cfa_buf.writeByte(DW_CFA_expression);
+        cfa_buf.writeuLEB128(dwarf_regno(reg));
+        const lengthOffset = cfa_buf.length();
+        cfa_buf.writeByte(0); // expression length
+
+        cfa_buf.writeByte(cast(ubyte)(DW_OP_breg0 + dwarf_regno(BP)));
+        cfa_buf.writesLEB128(0);
+        cfa_buf.writeByte(DW_OP_consts);
+        cfa_buf.writesLEB128(-alignment);
+        cfa_buf.writeByte(DW_OP_and);
+        cfa_buf.writeByte(DW_OP_consts);
+        cfa_buf.writesLEB128(offset);
+        cfa_buf.writeByte(DW_OP_plus);
+
+        // Exclude the reserved length byte. A single ULEB128 byte holds only 7 data bits.
+        const length = cfa_buf.length() - lengthOffset - 1;
+        assert(length < 0x80);
+
+        cfa_buf.buf[lengthOffset] = cast(ubyte)length;
+    }
+
     /**************************************
      * Set total size of arguments pushed on the stack.
      * Params:
