@@ -42,7 +42,7 @@ import dmd.backend.el;
 import dmd.backend.global : REGSIZE, _align, mask;
 import dmd.backend.cg : localgot;
 import dmd.backend.debugprint : fl_str, oper_str, tym_str;
-import dmd.backend.dwarfdbginf : dwarf_CFA_offset, dwarf_CFA_set_loc, dwarf_emit_eh_frame;
+import dmd.backend.dwarfdbginf : dwarf_CFA_aligned_offset, dwarf_CFA_offset, dwarf_CFA_set_loc, dwarf_emit_eh_frame;
 import dmd.backend.evalu8 : boolres, iftrue;
 import dmd.backend.util2 : err_exit;
 import dmd.backend.obj;
@@ -3888,7 +3888,10 @@ void prolog_saveregs(ref CGstate cg, ref CodeBuilder cdb, regm_t topush, int cfa
                     code* c = cdb.finish();
                     pinholeopt(c, null);
                     dwarf_CFA_set_loc(calcblksize(c));  // address after save
-                    dwarf_CFA_offset(reg, cast(int)(gpoffset - cfa_offset));
+                    if (cg.enforcealign)
+                        dwarf_CFA_aligned_offset(reg, cast(int)gpoffset - cg.EBPtoESP, STACKALIGN);
+                    else
+                        dwarf_CFA_offset(reg, cast(int)(gpoffset - cfa_offset));
                     cdb.reset();
                     cdb.append(c);
                 }
@@ -3919,11 +3922,13 @@ void prolog_saveregs(ref CGstate cg, ref CodeBuilder cdb, regm_t topush, int cfa
                 if (config.fulltypes == CVDWARF_C || config.fulltypes == CVDWARF_D ||
                     config.ehmethod == EHmethod.EH_DWARF)
                 {   // Emit debug_frame data giving location of saved register
-                    // relative to 0[EBP]
                     code* c = cdb.finish();
                     pinholeopt(c, null);
                     dwarf_CFA_set_loc(calcblksize(c));  // address after PUSH reg
-                    dwarf_CFA_offset(reg, -cg.EBPtoESP - cfa_offset);
+                    if (cg.enforcealign)
+                        dwarf_CFA_aligned_offset(reg, -cg.EBPtoESP, STACKALIGN);
+                    else
+                        dwarf_CFA_offset(reg, -cg.EBPtoESP - cfa_offset);
                     cdb.reset();
                     cdb.append(c);
                 }
