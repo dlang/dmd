@@ -4070,6 +4070,9 @@ public:
             foreach (i, ref oldelem; *oldelems)
             {
                 Expression newelem = paintTypeOntoLiteral(elemtype, (*newelems)[i]);
+                // Elements are values, so the destination needs its own copy
+                newelem = copyLiteral(newelem).copy();
+                newelem.type = elemtype;
                 // https://issues.dlang.org/show_bug.cgi?id=9245
                 if (e.e2.isLvalue())
                 {
