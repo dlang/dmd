@@ -402,6 +402,10 @@ void test24325a()
 {
     assert(f_24325a(15) == 8);
 }
+}
+
+/*************************************************/
+// https://github.com/dlang/dmd/issues/24327
 
 byte f_24327()
 {
@@ -412,11 +416,22 @@ byte f_24327()
     return r;
 }
 
+byte f_24327_2()
+{
+    bool x = true;
+    byte a = 2;
+    byte r = x || a;
+    return r;
+}
+
 void test24327()
 {
     assert(f_24327() == 1);
+    assert(f_24327_2() == 1);
 }
-}
+
+/*************************************************/
+// https://github.com/dlang/dmd/issues/24325
 
 int f_24325b()
 {
@@ -1094,7 +1109,7 @@ void main()
     test24323();
     test24309d();
     //test24325a();
-    //test24327();
+    test24327();
     test24328();
     test24325b();
     //test24329();
