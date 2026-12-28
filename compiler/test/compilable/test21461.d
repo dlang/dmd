@@ -56,7 +56,16 @@ S[2] structElems()
     return t;
 }
 static assert(structElems() == [S(1), S(1)]);
-
+// https://github.com/dlang/dmd/issues/24812
+struct P { int x; this(this) { ++x; } }
+int assignStructs()
+{
+    P[2] s, t;
+    t = s;
+    t[0].x = 9;
+    return s[0].x;
+}
+static assert(assignStructs() == 0);
 // A static char array initialised from a string literal is a StringExp
 // rather than an ArrayLiteralExp, so it takes a different path.
 char[4] fromString()

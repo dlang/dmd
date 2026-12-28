@@ -4039,7 +4039,7 @@ public:
             Type elemtype = oldval.type.nextOf();
             foreach (i, ref oldelem; *oldelems)
             {
-                Expression newelem = paintTypeOntoLiteral(elemtype, (*newelems)[i]);
+                Expression newelem = paintTypeOntoLiteral(elemtype, copyLiteral((*newelems)[i]).copy());
                 // https://issues.dlang.org/show_bug.cgi?id=9245
                 if (e.e2.isLvalue())
                 {
