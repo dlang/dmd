@@ -1598,6 +1598,8 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
             eSink.error(fs.loc, "invalid range upper bound `%s`", fs.upr.toErrMsg());
             return setError();
         }
+        auto lwr = fs.lwr;
+        auto upr = fs.upr;
 
         if (fs.param.type)
         {
@@ -1653,6 +1655,8 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
         {
             return setError();
         }
+        if (lwr.readOperand(fs.lwr).checkSharedAccess(sc) || upr.readOperand(fs.upr).checkSharedAccess(sc))
+            return setError();
 
         /* Convert to a for loop:
          *  foreach (key; lwr .. upr) =>
@@ -1984,6 +1988,7 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
         bool conditionError = false;
         ss.condition = ss.condition.expressionSemantic(sc);
         ss.condition = resolveProperties(sc, ss.condition);
+        auto condition = ss.condition;
 
         Type att = null;
         TypeEnum te = null;
@@ -2024,7 +2029,7 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
                 break;
             }
         }
-        if (checkNonAssignmentArrayOp(ss.condition))
+        if (checkNonAssignmentArrayOp(ss.condition) || condition.readOperand(ss.condition).checkSharedAccess(sc))
             ss.condition = ErrorExp.get();
         ss.condition = ss.condition.optimize(WANTvalue);
         ss.condition = ss.condition.checkGC(sc);

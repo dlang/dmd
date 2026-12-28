@@ -1,0 +1,49 @@
+`-preview=nosharedaccess` now checks conditions and operands
+
+With `-preview=nosharedaccess`, reading `shared` data directly is an error.
+However, that was not checked when it is used as a condition or as an operand,
+unlike an initializer such as `bool b = c;`:
+
+---
+shared bool c;
+shared int x;
+
+void main()
+{
+    if (c) {}               // now an error, also `while`, `for`, `do`, `assert`, `?:`, `!`, `&&`, `||`
+    switch (x) { default: } // ditto
+    foreach (i; 0 .. x) {}  // ditto
+    auto a = x > 0;         // ditto
+    auto b = x + 1;         // ditto, also `-`, `*`, `/`, `%`, `^^`, `&`, `|`, `^`, `is`
+    int[] arr;
+    int y = arr ? x : 0;    // ditto
+    y += x;                 // ditto
+    auto d = arr[x];        // ditto, also `arr[x .. $]`
+    arr ~= x;               // ditto, also `arr ~ x`
+    auto e = x in [1: 2];   // ditto
+}
+---
+
+Use `core.atomic` or an explicit cast instead:
+
+---
+import core.atomic;
+
+if (atomicLoad(c)) {}
+auto a = atomicLoad(x) > 0;
+auto b = cast() x + 1;
+---
+
+On the other hand, the result of arithmetic is no longer an error if its operands
+can be accessed, even though its type may be `shared`:
+
+---
+synchronized class Sync
+{
+    private int k;
+    int f() { return k * k; } // was an error, now accepted
+}
+
+shared(int) get();
+int sum() { return get() + get(); } // ditto
+---
