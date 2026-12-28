@@ -2861,7 +2861,10 @@ private elem* eloror(elem* e, Goal goal)
         !(ty2 & (mTYvolatile | mTYshared)))
     {   /* Convert (e1 || e2) => (e1 | e2)      */
         e.Eoper = OPor;
-        e.Ety = ty1;
+        e.Ety =   (ty1 == ty2)    ? ty1
+                : (ty1 == TYbool) ? ty2
+                : (ty2 == TYbool) ? ty1
+                :  ty2;
         e = el_una(OPbool,t,e);
     }
     else if (OPTIMIZER &&
