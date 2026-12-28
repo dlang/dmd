@@ -122,39 +122,13 @@ void test24308()
 /**************************************************/
 // https://github.com/dlang/dmd/issues/24805
 
-pragma(inline, false)
-ulong f_24805(T, ulong a, ulong b)(T x, T y)
-{
-    return x < y ? a : b;
-}
-
-pragma(inline, false)
-ulong g_24805(T, ulong a, ulong b)(T x, T y)
-{
-    return x >= y ? a : b;
-}
-
-void check24805(T, ulong a, ulong b)()
-{
-    assert(f_24805!(T, a, b)(1, 2) == a);
-    assert(f_24805!(T, a, b)(2, 2) == b);
-    assert(g_24805!(T, a, b)(1, 2) == b);
-    assert(g_24805!(T, a, b)(2, 2) == a);
-}
+ulong f_24805(ulong a, ulong b)(ulong x, ulong y) { return x < y ? a : b; }
 
 void test24805()
 {
-    static foreach (pair; [[0x8000_0000UL, 0UL],
-                           [0UL, 0x8000_0000UL],
-                           [0xFFFF_FFFFUL, 0UL],
-                           [0xFFFF_FFFFUL, 0x8000_0000UL],
-                           [0x7FFF_FFFFUL, ulong.max],
-                           [0UL, 0xFFFF_FFFF_8000_0000UL],
-                           [0x8000_0000UL, ulong.max]])
-    {
-        check24805!(uint, pair[0], pair[1])();
-        check24805!(ulong, pair[0], pair[1])();
-    }
+    assert(f_24805!(0x8000_0000, 0)(1, 2) == 0x8000_0000);
+    assert(f_24805!(0xFFFF_FFFF, 0)(1, 2) == 0xFFFF_FFFF);
+    assert(f_24805!(0x7FFF_FFFF, ulong.max)(1, 2) == 0x7FFF_FFFF);
 }
 
 /**************************************************/

@@ -2393,25 +2393,16 @@ void cdcond(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                         break;
         }
 
-        // Both results fit in 32 bits; 32-bit operations zero-extend the result.
-        const bool zeroExtend = rex && v1 <= targ_ulong.max && v2 <= targ_ulong.max;
-        if (zeroExtend)
-        {
-            rex = 0;
-            grex = 0;
-        }
+        if (v1 <= targ_ulong.max && v2 <= targ_ulong.max)
+            rex = grex = 0;    // 32-bit operations zero-extend the result
 
         if (I64 && v1 != cast(targ_ullong)cast(targ_ulong)v1)
         {
             // only zero-extension from 32-bits is available for 'or'
         }
-        else if (I64 && !zeroExtend && cast(targ_llong)v2 != cast(targ_llong)cast(targ_long)v2)
+        else if (rex && (v2 != cast(targ_long)v2 || v1 - v2 != cast(targ_long)(v1 - v2)))
         {
-            // only sign-extension from 32-bits is available for 'add'
-        }
-        else if (rex && cast(targ_llong)(v1 - v2) != cast(targ_llong)cast(targ_long)(v1 - v2))
-        {
-            // 64-bit 'and' also sign-extends its immediate.
+            // only sign-extension from 32-bits is available for 'and' and 'add'
         }
         else
         {
