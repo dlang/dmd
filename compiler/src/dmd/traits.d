@@ -327,10 +327,79 @@ Expression semanticTraits(TraitsExp e, Scope* sc)
         printf("TraitsExp::semantic() %s\n", e.toChars());
     }
 
+    // Keep the large stack frame for other traits out of nested __traits(compiles).
+    if (e.ident == Id.compiles)
+    {
+        /* Determine if all the objects - types, expressions, or symbols -
+         * compile without error
+         */
+        if (!e.args || !e.args.length)
+            return IntegerExp.createBool(false);
+
+        foreach (o; *e.args)
+        {
+            const errors = global.startGagging();
+            Scope* sc2 = sc.push().makeSpeculative();
+            sc2.copyFlagsFrom(sc);
+            sc2.ctfe = false;
+            sc2.condition = false;
+            sc2.traitsCompiles = true;
+            sc2.initialGaggedErrors = errors;
+            sc2.fullinst = true;
+
+            bool err = false;
+
+            auto t = isType(o);
+            auto ex = isExpression(o);
+            if (t)
+            {
+                Dsymbol s;
+                t.resolve(e.loc, sc2, ex, t, s);
+                if (t)
+                {
+                    t.typeSemantic(e.loc, sc2);
+                    if (t.ty == Terror)
+                        err = true;
+                }
+                else if (s && s.errors)
+                    err = true;
+            }
+            if (ex)
+            {
+                ex = ex.expressionSemantic(sc2);
+                ex = resolvePropertiesOnly(sc2, ex);
+                ex = ex.optimize(WANTvalue);
+                if (sc2.func && sc2.func.type.isTypeFunction())
+                {
+                    const tf = sc2.func.type.isTypeFunction();
+                    err |= tf.isNothrow && canThrow(ex, sc2.func, null);
+                }
+                ex = ex.checkGC(sc2);
+                if (ex.op == EXP.error)
+                    err = true;
+            }
+
+            // Carefully detach the scope from the parent and throw it away as
+            // we only need it to evaluate the expression
+            // https://issues.dlang.org/show_bug.cgi?id=15428
+            sc2.detach();
+
+            if (global.endGagging(errors) || err)
+            {
+                return IntegerExp.createBool(false);
+            }
+        }
+        return IntegerExp.createBool(true);
+    }
+
+    return semanticOtherTraits(e, sc);
+}
+
+private Expression semanticOtherTraits(TraitsExp e, Scope* sc)
+{
     auto eSink = global.errorSink;
 
-    if (e.ident != Id.compiles &&
-        e.ident != Id.isSame &&
+    if (e.ident != Id.isSame &&
         e.ident != Id.identifier &&
         e.ident != Id.getProtection && e.ident != Id.getVisibility &&
         e.ident != Id.getAttributes)
@@ -1872,68 +1941,6 @@ Expression semanticTraits(TraitsExp e, Scope* sc)
         Expression ex = new TupleExp(e.loc, exps);
         ex = ex.expressionSemantic(sc);
         return ex;
-    }
-    if (e.ident == Id.compiles)
-    {
-        /* Determine if all the objects - types, expressions, or symbols -
-         * compile without error
-         */
-        if (!dim)
-            return False();
-
-        foreach (o; *e.args)
-        {
-            const errors = global.startGagging();
-            Scope* sc2 = sc.push().makeSpeculative();
-            sc2.copyFlagsFrom(sc);
-            sc2.ctfe = false;
-            sc2.condition = false;
-            sc2.traitsCompiles = true;
-            sc2.fullinst = true;
-
-            bool err = false;
-
-            auto t = isType(o);
-            auto ex = isExpression(o);
-            if (t)
-            {
-                Dsymbol s;
-                t.resolve(e.loc, sc2, ex, t, s);
-                if (t)
-                {
-                    t.typeSemantic(e.loc, sc2);
-                    if (t.ty == Terror)
-                        err = true;
-                }
-                else if (s && s.errors)
-                    err = true;
-            }
-            if (ex)
-            {
-                ex = ex.expressionSemantic(sc2);
-                ex = resolvePropertiesOnly(sc2, ex);
-                ex = ex.optimize(WANTvalue);
-                if (sc2.func && sc2.func.type.isTypeFunction())
-                {
-                    const tf = sc2.func.type.isTypeFunction();
-                    err |= tf.isNothrow && canThrow(ex, sc2.func, null);
-                }
-                ex = ex.checkGC(sc2);
-                if (ex.op == EXP.error)
-                    err = true;
-            }
-
-            // Carefully detach the scope from the parent and throw it away as
-            // we only need it to evaluate the expression
-            // https://issues.dlang.org/show_bug.cgi?id=15428
-            sc2.detach();
-
-            if (global.endGagging(errors) || err)
-            {
-                return False();
-            }
-        }
-        return True();
     }
     if (e.ident == Id.isSame)
     {

@@ -4049,10 +4049,12 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
         const str = buf.extractSlice()[0 .. len];
         auto mod = sc._module;
         const bool doUnittests = global.params.parsingUnittestsRequired(mod.isRoot);
-        scope p = new Parser!ASTCodegen(mod, str, false, global.errorSink, &global.compileEnv, doUnittests);
-        adjustLocForMixin(str, cd.loc, *p.baseLoc, global.params.mixinOut);
-        p.linnum = p.baseLoc.startLine;
-        p.nextToken();
+        scope p = new Parser!ASTCodegen(cd.loc, mod, str, false, global.errorSink, &global.compileEnv, doUnittests);
+
+        // Set the filename and starting line for diagnostics in the expanded mixin.
+        // On excessive recursive nesting, return `null`, leaving the mixin with no declarations to add.
+        if (p.startMixin(sc, cd.loc))
+            return null;
 
         auto d = p.parseDeclDefs(0);
         if (global.errors != errors)
@@ -7833,16 +7835,43 @@ private CallExp doAtomicOp(string op, Identifier var, Expression arg, Scope* sc)
 }
 
 /***************************************************
- * Set up loc for a parse of a mixin. Append the input text to the mixin.
+ * Start parsing a string mixin and optionally write its expansion.
+ * Params:
+ *      lexer = lexer for the generated source
+ *      sc = scope in which the mixin is expanded
+ *      loc = location for diagnostics and line numbering, which can differ from
+ *            the mixin's location during type resolution
+ * Returns:
+ *      true if the current speculative check failed or the nesting limit was exceeded
+ */
+package bool startMixin(scope Lexer lexer, Scope* sc, Loc loc)
+{
+    // Expanding sibling mixins after a failed check can cause exponential recursion.
+    if (global.gag && sc.traitsCompiles && global.gaggedErrors > sc.initialGaggedErrors)
+        return true;
+
+    auto baseLoc = lexer.baseLoc;
+    // On excessive recursive nesting, return `true` so the caller skips parsing this expansion.
+    if (baseLoc.depth > global.recursionLimit)
+    {
+        lexer.eSink.error(baseLoc.outermostParent(), "string mixin expansion exceeded nesting limit of %d", global.recursionLimit);
+        return true;
+    }
+
+    adjustLocForMixin(baseLoc.fileContents, loc, *baseLoc, global.params.mixinOut);
+    lexer.linnum = baseLoc.startLine;
+    lexer.nextToken();
+    return false;
+}
+
+/***************************************************
+ * Set up source locations for a string mixin and optionally write its expansion.
  * Params:
  *      input = mixin text
  *      loc = location of expansion
  *      baseLoc = location to adjust
  *      mixinOut = sink for mixin text data
- * Returns:
- *      adjusted loc suitable for Parser
  */
-
 void adjustLocForMixin(const(char)[] input, Loc loc, ref BaseLoc baseLoc, ref Output mixinOut)
 {
     if (mixinOut.doOutput)
@@ -7854,7 +7883,7 @@ void adjustLocForMixin(const(char)[] input, Loc loc, ref BaseLoc baseLoc, ref Ou
         return;
     }
 
-    SourceLoc sl = SourceLoc(loc);
+    const sl = SourceLoc(loc);
     if (sl.filename.length == 0)
     {
         // Rare case of compiler-generated mixin exp, e.g. __xtoHash
