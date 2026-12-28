@@ -175,13 +175,13 @@ immutable Ssindex[21] ssindex_array =
  * Try to use LEA instead of multiply/shift
  * Params:
  *      op = OPmul or OPshl
- *      product = the result of the LEA addressing mode
+ *      product = full multiplier or shift count
  * Returns:
  *      0 for no match,
  *      >0 for index into ssindex_array
  */
 @safe
-uint ssindex(OPER op, uint product)
+uint ssindex(OPER op, ulong product)
 {
     if (op == OPshl) // and so product is a shift count
     {
@@ -1008,7 +1008,7 @@ void getlvalue(ref CGstate cg,ref CodeBuilder cdb,ref code pcs,elem* e,regm_t ke
                 else if ((e11.Eoper == OPmul || e11.Eoper == OPshl) &&
                          !e11.Ecount &&
                          e11.E2.Eoper == OPconst &&
-                         (ssi = ssindex(e11.Eoper, e11.E2.Vuns)) != 0
+                         (ssi = ssindex(e11.Eoper, el_tolong(e11.E2))) != 0
                         )
                 {
                     regm_t scratchm;
