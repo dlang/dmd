@@ -23,9 +23,10 @@ import dmd.backend.cdef;
 import dmd.backend.code;
 import dmd.backend.x86.code_x86;
 import dmd.backend.codebuilder;
-import dmd.backend.mem;
+import dmd.backend.dout;
 import dmd.backend.el;
 import dmd.backend.global : error, mask;
+import dmd.backend.mem;
 import dmd.backend.oper;
 import dmd.backend.symbol;
 import dmd.backend.ty;
@@ -399,7 +400,7 @@ void xmmcnvt(ref CGstate cg,ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
 
     /* There are no ops for integer <. float/real conversions
      * but there are instructions for them. In order to use these
-     * try to fuse chained conversions. Be careful not to loose
+     * try to fuse chained conversions. Be careful not to lose
      * precision for real to long.
      */
     elem* e1 = e.E1;
@@ -522,7 +523,211 @@ void xmmcnvt(ref CGstate cg,ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
 }
 
 /********************************
- * Generate code for op=
+ * Generate code for conversion using SSE2 instructions.
+ *
+ *      OPu64_d (I64)
+ */
+@trusted
+void xmmu64_dForI64(ref CGstate cg,ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
+{
+    //printf("xmmu64_d: %p, %s\n", e, regm_str(pretregs));
+    /* Do the equivalent of:
+        double u64_d(long u)
+        {
+            return u >= 0
+                     ? cast(double)u
+                     : cast(double)(cast(long)(cast(ulong)u >> 1) | (u & 1)) * 2.0;
+        }
+       Which is:
+        test     RAX, RAX
+        js       L1
+        cvtsi2sd XMM0,RAX
+        jmp      L2
+
+   L1:  mov      RCX, RAX
+        and      EAX, 1
+        shr      RCX, 1
+        or       RCX, RAX
+        cvtsi2sd XMM0,RCX
+        addsd    XMM0,XMM0
+   L2:  nop
+
+       Or:
+        movq      XMM0, RAX
+        punpckldq XMM0, [dd 0x43300000, 0x45300000, 0, 0] (align 16)
+        subpd     XMM0, [dq 0x4330000000000000, 0x4530000000000000] (align 16)
+        movhlps   XMM1, XMM0
+        addsd     XMM0, XMM1
+       Or:
+        vmovq      XMM0, RAX
+        vpunpckldq XMM0, XMM0, [dd 0x43300000, 0x45300000, 0, 0] (align 16)
+        vsubpd     XMM0, XMM0, [dq 0x4330000000000000, 0x4530000000000000] (align 16)
+        vunpckhpd  XMM1, XMM0, XMM0
+        vaddsd     XMM0, XMM0, XMM1
+       With AVX-512F we could do just:
+        vcvtusi2sd XMM0, XMM0, RAX
+     */
+    assert(I64);
+    elem* e1 = e.E1;
+    regm_t regs = ALLREGS;
+    codelem(cg,cdb,e1,regs,false);
+    reg_t reg = findreg(regs);
+
+    uint grex = REX_W << 16;
+
+    regm_t regcxs = ALLREGS & ~regs;
+    reg_t regcx = allocreg(cdb,regcxs,TYulong);
+
+    gentstreg(cdb,reg);                                 // TEST RAX,RAX
+    code_orrex(cdb.last(), REX_W);
+
+    code* cnop1 = gennop(null);
+    genjmp(cdb,JS,FL.code,cast(block*)cnop1);           // JS L1
+
+    regm_t xregs = pretregs & XMMREGS;
+    if (!xregs)
+        xregs = XMMREGS;
+    reg_t xreg = allocreg(cdb,xregs,TYdouble);
+    assert(isXMMreg(xreg));
+    xreg -= XMM0;
+    cdb.gen2(CVTSI2SD, grex | modregxrmx(3,xreg,reg));   // CVTSI2SD XMM0,RAX
+
+    code* cnop2 = gennop(null);
+    genjmp(cdb,JMP,FL.code,cast(block*)cnop2);           // JMP L2
+
+    cdb.append(cnop1);                                   // L1:
+
+    genmovreg(cdb,regcx,reg);                            // MOV RCX,RAX
+    code_orrex(cdb.last(), REX_W);
+
+    cdb.genc2(0x81,grex | modregrmx(3,4,reg),1);         // AND EAX,1
+
+    cdb.genc2(0xC1,grex | modregrmx(3,5,regcx),1);       // SHR RCX,1
+
+    genregs(cdb,0x0B,regcx,reg);                         // OR RCX,RAX
+    code_orrex(cdb.last(), REX_W);
+
+    cdb.gen2(CVTSI2SD, grex | modregxrmx(3,xreg,regcx)); // CVTSI2SD XMM0,RCX
+
+    cdb.gen2(ADDSD,modregxrmx(3,xreg-XMM0,xreg-XMM0));
+    checkSetVex(cdb.last(), TYdouble);                   // ADDSD XMM0,XMM0
+
+    cdb.append(cnop2);                                   // L2:
+
+    regm_t retregs = xregs;
+    if (pretregs != retregs)
+        fixresult(cg,cdb,e,retregs,pretregs);
+}
+
+/********************************
+ * Generate code for conversion using SSE2 instructions.
+ *
+ *      OPu64_d (I32)
+ */
+@trusted
+void xmmu64_dForI32(ref CGstate cg,ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
+{
+    //printf("xmmu64_d: %p, %s\n", e, regm_str(pretregs));
+    /* Do the equivalent of:
+        double u64_d(long u)
+        {
+            return u >= 0
+                     ? cast(double)u
+                     : cast(double)(cast(long)(cast(ulong)u >> 1) | (u & 1)) * 2.0;
+        }
+       Which is:
+        movd      xmm0, eax |  replace pair with
+        movd      xmm1, edx |  movq xmm0,[mem]
+        punpckldq xmm0, xmm1
+        punpckldq xmm0, [magic1]
+        subpd     xmm0, [magic2]
+        movhlps   xmm1, xmm0 |  for SSE3 replace pair with haddpd XMM0,XMM0
+        addsd     xmm0, xmm1  |
+
+        SSE4.1
+
+        movd      XMM0, EAX
+        pinsrd    XMM0, EDX, 1
+        punpckldq XMM0, [magic1]
+        subpd     XMM0, [magic2]
+        haddpd    XMM0, XMM0
+     */
+    assert(I32);
+
+    elem* e1 = e.E1;
+    regm_t regs = ALLREGS;
+    codelem(cg,cdb,e1,regs,false);
+    reg_t regmsw = findregmsw(regs);
+    reg_t reglsw = findreglsw(regs);    // load e1 into [regmsw,reglsw]
+
+    regm_t xregs0 = pretregs & XMMREGS;
+    if (!xregs0)
+        xregs0 = XMMREGS;
+    reg_t xreg0 = allocreg(cdb,xregs0,TYdouble);        // result register
+    regm_t xregs1 = XMMREGS & ~mask(xreg0);
+    reg_t xreg1 = allocreg(cdb,xregs1,TYdouble);        // scratch register
+
+static if (0) // buggy
+{
+    uint[4]  magic1 = [0x4330_0000,0x4330_0000,0,0];
+    ulong[2] magic2 = [0x4330_0000_0000_0000, 0x4330_0000_0000_0000];
+    Symbol* smagic1 = out_readonly_sym(TYucent, cast(void[])magic1);
+    Symbol* smagic2 = out_readonly_sym(TYucent, cast(void[])magic2);
+
+    cdb.gen2(LODD,modregxrmx(3,xreg0-XMM0,reglsw));                   // MOVD      XMM0,EAX
+    cdb.gen2(LODD,modregxrmx(3,xreg1-XMM0,regmsw));                   // MOVD      XMM1,EDX
+    cdb.gen2(PUNPCKLDQ,modregxrmx(3,xreg0-XMM0,xreg1-XMM0));          // PUNPCKLDQ XMM0,XMM1
+    cdb.gencs1(PUNPCKLDQ,modregxrmx(0,xreg0-XMM0,BPRM),FL.data,smagic1);  // PUNPCKLDQ XMM0,[magic1]
+    cdb.last().Iflags = CF.off;
+    cdb.gencs1(SUBPD,    modregxrmx(0,xreg0-XMM0,BPRM),FL.data,smagic2);  // SUBPD     XMM0,[magic2]
+    cdb.last().Iflags = CF.off;
+    cdb.gen2(MOVHLPS,modregxrmx(3,xreg1-XMM0,xreg0-XMM0));            // MOVHLPS   XMM1,XMM0
+    cdb.gen2(ADDSD,modregxrmx(3,xreg0-XMM0,xreg1-XMM0));              // ADDSD     XMM0,XMM1
+}
+else
+{
+    /* code only version
+        movd      XMM0, EAX
+        movd      XMM1, EDX
+        mov       ECX,  43300000H
+        movd      XMM2, ECX
+        punpckldq XMM0, XMM2
+        psllq     XMM2, 32
+        subsd     XMM0, XMM2
+        mov       ECX,  45300000H
+        movd      XMM2, ECX
+        punpckldq XMM1, XMM2
+        psllq     XMM2, 32
+        subsd     XMM1, XMM2
+        addsd     XMM0, XMM1
+     */
+    regm_t xregs2 = XMMREGS & ~(mask(xreg0) | mask(xreg1));
+    reg_t xreg2 = allocreg(cdb,xregs2,TYdouble);         // scratch register
+
+    cdb.gen2(LODD,modregxrmx(3,xreg0-XMM0,reglsw));            // MOVD      XMM0,EAX
+    cdb.gen2(LODD,modregxrmx(3,xreg1-XMM0,regmsw));            // MOVD      XMM1,EDX
+
+    regm_t regcxm = ALLREGS & ~(regs);
+    reg_t regcx = allocreg(cdb,regcxm,TYint);            // scratch register
+
+    movregconst(cg,cdb,regcx,0x4330_0000,0);                   // MOV       ECX,43300000H
+    cdb.gen2(LODD,modregxrmx(3,xreg2-XMM0,regcx));             // MOVD      XMM2,ECX
+    cdb.gen2(PUNPCKLDQ,modregxrmx(3,xreg0-XMM0,xreg2-XMM0));   // PUNPCKLDQ XMM0,XMM2
+    cdb.genc2(0x660F73,modregrmx(3,6,xreg2-XMM0),32);          // PSLLQ     XMM2,32
+    cdb.gen2(SUBSD,modregxrmx(3,xreg0-XMM0,xreg2-XMM0));       // SUBSD     XMM0,XMM2
+    movregconst(cg,cdb,regcx,0x4530_0000,0);                   // MOV       ECX,45300000H
+    cdb.gen2(LODD,modregxrmx(3,xreg2-XMM0,regcx));             // MOVD      XMM2,ECX
+    cdb.gen2(PUNPCKLDQ,modregxrmx(3,xreg1-XMM0,xreg2-XMM0));   // PUNPCKLDQ XMM1,XMM2
+    cdb.genc2(0x660F73,modregrmx(3,6,xreg2-XMM0),32);          // PSLLQ     XMM2,32
+    cdb.gen2(SUBSD,modregxrmx(3,xreg1-XMM0,xreg2-XMM0));       // SUBSD     XMM1,XMM2
+    cdb.gen2(ADDSD,modregxrmx(3,xreg0-XMM0,xreg1-XMM0));       // ADDSD     XMM0,XMM1
+}
+    regm_t retregs = mask(xreg0);
+    if (pretregs != retregs)
+        fixresult(cg,cdb,e,retregs,pretregs);
+}
+
+/***************************************************
  */
 @trusted
 void xmmopass(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
