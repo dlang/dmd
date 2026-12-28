@@ -5387,9 +5387,7 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
                         {
                             OutBuffer buf;
                             AST.stcToBuffer(buf, remStc);
-                            // @@@DEPRECATED_2.103@@@
-                            // Deprecated in 2020-07, can be made an error in 2.103
-                            eSink.deprecation(token.loc, "storage class `%s` has no effect in type aliases", buf.peekChars());
+                            eSink.error(token.loc, "storage class `%s` has no effect in type aliases", buf.peekChars());
                         }
                     }
 
