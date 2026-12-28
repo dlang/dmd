@@ -199,6 +199,7 @@ UnionExp copyLiteralImpl(Expression e)
         r.lowering = aae.lowering;
         r.loweringCtfe = aae.loweringCtfe;
         r.ownedByCtfe = OwnedBy.ctfe;
+        r.keysUnique = aae.keysUnique;
         return ue;
     }
     if (auto sle = e.isStructLiteralExp())
@@ -386,9 +387,11 @@ private UnionExp paintTypeOntoLiteralCopy(Type type, Expression lit)
         // TODO: we should be creating a reference to this AAExp, not
         // just a ref to the keys and values.
         OwnedBy wasOwned = aae.ownedByCtfe;
+        const keysUnique = aae.keysUnique;
         emplaceExp!(AssocArrayLiteralExp)(&ue, lit.loc, aae.keys, aae.values);
         aae = ue.exp().isAssocArrayLiteralExp();
         aae.ownedByCtfe = wasOwned;
+        aae.keysUnique = keysUnique;
     }
     else
     {

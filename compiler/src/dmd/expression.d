@@ -1404,6 +1404,7 @@ extern (C++) final class ArrayLiteralExp : Expression
 extern (C++) final class AssocArrayLiteralExp : Expression
 {
     OwnedBy ownedByCtfe = OwnedBy.code;
+    bool keysUnique;         // if false, keys have duplicates or it is unknown
 
     Expressions* keys;
     Expressions* values;
@@ -1421,7 +1422,9 @@ extern (C++) final class AssocArrayLiteralExp : Expression
 
     override AssocArrayLiteralExp syntaxCopy()
     {
-        return new AssocArrayLiteralExp(loc, arraySyntaxCopy(keys), arraySyntaxCopy(values));
+        auto e = new AssocArrayLiteralExp(loc, arraySyntaxCopy(keys), arraySyntaxCopy(values));
+        e.keysUnique = keysUnique;
+        return e;
     }
 
     override void accept(Visitor v)

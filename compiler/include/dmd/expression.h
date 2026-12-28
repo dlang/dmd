@@ -387,6 +387,7 @@ class AssocArrayLiteralExp final : public Expression
 {
 public:
     OwnedBy ownedByCtfe;
+    d_bool keysUnique;
     Expressions *keys;
     Expressions *values;
     Expression* lowering;
