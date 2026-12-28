@@ -947,6 +947,23 @@ void test24351g()
 }
 
 /****************************************************/
+// https://github.com/dlang/dmd/issues/24642
+
+byte f24642(long a)
+{
+    static long nz(long x) { return x == 0 || x ? 3 : x; }
+
+    long v = cast(ubyte)ror(0xFFu, 1u);
+    byte b = cast(byte)(nz(a) * (v % nz(v)));
+    return b;
+}
+
+void test24642()
+{
+    assert(f24642(1234) == 3);
+}
+
+/****************************************************/
 // https://github.com/dlang/dmd/issues/24643
 
 float f_24643(int v) { return cast(ulong)v - v; }
@@ -1154,6 +1171,7 @@ void main()
     test24346();
     test24351a();
     //test24351g();
+    test24642();
     test24643();
     test24644();
     //test24351f();
