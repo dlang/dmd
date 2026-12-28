@@ -1138,6 +1138,11 @@ void templateInstanceSemantic(TemplateInstance tempinst, Scope* sc, ArgumentList
     if (global.params.v.templates)
         TemplateStats.incUnique(tempdecl, tempinst);
 
+    if (errinst)
+    {
+        assert(errinst.errors);
+        tempdecl.removeInstance(errinst);
+    }
     TemplateInstance tempdecl_instance_idx = tempdecl.addInstance(tempinst);
 
     //getIdent();
@@ -1395,23 +1400,6 @@ Laftersemantic:
             tempinst.symtab = null;
         }
     }
-    else if (errinst)
-    {
-        /* https://issues.dlang.org/show_bug.cgi?id=14541
-        * If the previous gagged instance had failed by
-        * circular references, currrent "error reproduction instantiation"
-        * might succeed, because of the difference of instantiated context.
-        * On such case, the cached error instance needs to be overridden by the
-        * succeeded instance.
-        */
-        //printf("replaceInstance()\n");
-        assert(errinst.errors);
-        auto ti1 = TemplateInstanceBox(errinst);
-        (cast(TemplateInstance[TemplateInstanceBox])tempdecl.instances).remove(ti1);
-
-        auto ti2 = TemplateInstanceBox(tempinst);
-        (*(cast(TemplateInstance[TemplateInstanceBox]*) &tempdecl.instances))[ti2] = tempinst;
-    }
 
     static if (LOG)
     {
@@ -1443,6 +1431,7 @@ void templateInstanceSemantic3(TemplateInstance tempinst, Scope* sc, Scope* sc2)
         if (sc.isDeprecated() && isDRuntimeHook(tempinst.name))
             global.errorSink.useDeprecated = DiagnosticReporting.off;
 
+        const olderrors = global.errors;
         {
             timeTraceBeginEvent(TimeTraceEventType.sema1TemplateInstanceSema3);
             tempinst.trySemantic3(sc2);
@@ -1452,10 +1441,28 @@ void templateInstanceSemantic3(TemplateInstance tempinst, Scope* sc, Scope* sc2)
 
         global.errorSink.useDeprecated = saveUseDeprecated;
 
+        static void markEnclosingErrors(TemplateInstance ti)
+        {
+            for (auto t = ti; t; t = t.tnext)
+            {
+                auto parent = t.tinst;
+                if (parent && parent.inst && parent.inst.gagged && !parent.inst.errors)
+                {
+                    parent.inst.errors = true;
+                    markEnclosingErrors(parent.inst);
+                }
+            }
+        }
+
         for (size_t i = 0; i < deferred.length; i++)
         {
+            if (tempinst.gagged && global.errors != olderrors)
+                break;
             //printf("+ run deferred semantic3 on %s\n", deferred[i].toChars());
+            const deferredErrors = global.errors;
             deferred[i].semantic3(null);
+            if (tempinst.gagged && global.errors != deferredErrors)
+                markEnclosingErrors(deferred[i]);
         }
 
         tempinst.deferred = null;
