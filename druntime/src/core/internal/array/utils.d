@@ -150,17 +150,68 @@ uint __typeAttrs(T)(void *copyAttrsFrom = null)
 
     alias BlkAttr = GC.BlkAttr;
 
+    enum uint finalizeAttr = (is(T == struct) && __traits(needsDestruction, T)) ? BlkAttr.FINALIZE : 0;
+
     if (copyAttrsFrom)
     {
         // try to copy attrs from the given block
         auto info = GC.query(copyAttrsFrom);
         if (info.base)
-            return info.attr | GC.convertAlignmentToBlkAttr(T.alignof);
+            return (info.attr & ~(BlkAttr.APPENDABLE | BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL))
+                | finalizeAttr
+                | GC.convertAlignmentToBlkAttr(T.alignof);
     }
 
     enum uint attrs = GC.convertAlignmentToBlkAttr(T.alignof)
         | (!hasIndirections!T ? BlkAttr.NO_SCAN : 0)
-        | (is(T == struct) && __traits(needsDestruction, T) ? BlkAttr.FINALIZE : 0);
+        | finalizeAttr;
 
     return attrs;
+}
+
+// https://github.com/dlang/dmd/pull/24468
+@system unittest
+{
+    static struct S
+    {
+        long x = 1;
+        ~this() {}
+    }
+
+    static struct Pod
+    {
+        long x = 1;
+    }
+
+    // Reallocating a cast slice of a destructible struct array must not keep FINALIZE
+    {
+        S[] s = new S[](2);
+        assert((__typeAttrs!ubyte(s.ptr) & (BlkAttr.APPENDABLE | BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL)) == 0);
+        ubyte[] u = cast(ubyte[]) s;
+        u.length = 4096;
+        assert((GC.query(u.ptr).attr & (BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL)) == 0);
+
+        u = cast(ubyte[]) new S[](2);
+        u ~= new ubyte[](4096);
+        assert((GC.query(u.ptr).attr & (BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL)) == 0);
+
+        u = cast(ubyte[]) new S[](2);
+        u.reserve(4096);
+        assert((GC.query(u.ptr).attr & (BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL)) == 0);
+
+        Pod[] p = cast(Pod[]) new S[](2);
+        p.length = 512;
+        assert((GC.query(p.ptr).attr & (BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL)) == 0);
+    }
+
+    // Reallocating a cast slice of a non-destructible array as a destructible struct array must set FINALIZE
+    {
+        ubyte[] u = new ubyte[](S.sizeof * 2);
+        S[] s = cast(S[]) u;
+        s.length = 512;
+        assert((GC.query(s.ptr).attr & (BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL)) ==
+            (BlkAttr.FINALIZE | BlkAttr.STRUCTFINAL));
+    }
+
+    GC.collect();
 }
