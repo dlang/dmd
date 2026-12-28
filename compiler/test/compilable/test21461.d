@@ -63,6 +63,9 @@ int assignStructs()
     P[2] s, t;
     t = s;
     t[0].x = 9;
+    P[2]* p = &t;
+    *p = s;
+    t[0].x = 9;
     return s[0].x;
 }
 static assert(assignStructs() == 0);

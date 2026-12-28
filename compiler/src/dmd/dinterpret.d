@@ -4320,7 +4320,7 @@ public:
                 foreach (j, newelem; *newelems)
                 {
                     newelem = paintTypeOntoLiteral(elemtype, newelem);
-                    if (elemtype.toBasetype().ty == Tsarray || elemtype.toBasetype().ty == Tvector)
+                    if (elemtype.toBasetype().ty == Tsarray || elemtype.toBasetype().ty == Tstruct || elemtype.toBasetype().ty == Tvector)
                         newelem = copyLiteral(newelem).copy();
                     if (needsPostblit)
                     {
