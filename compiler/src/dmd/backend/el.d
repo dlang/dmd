@@ -2236,6 +2236,17 @@ bool el_allbits(const elem* e,int bit)
 
         case 8: break;
 
+        case 16:
+                long valuelo = e.Vcent.lo;
+                long valuehi = e.Vcent.hi;
+                switch (bit)
+                {
+                    case  0: return valuelo == 0   && valuehi == 0;
+                    case  1: return valuelo == 1   && valuehi == 0;
+                    case -1: return valuelo == -1L && valuehi == -1L;
+                    default: assert(0);
+                }
+
         default:
                 assert(0);
     }
