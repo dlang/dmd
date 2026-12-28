@@ -4907,7 +4907,7 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
         if (save != LINK.d)
         {
             const(char)* s = isShared ? "shared " : "";
-            eSink.deprecation(sd.loc, "`%sstatic` %s can only be of D linkage", s, what);
+            eSink.error(sd.loc, "`%sstatic` %s can only be of D linkage", s, what);
             // Just correct it
             sc.linkage = LINK.d;
         }

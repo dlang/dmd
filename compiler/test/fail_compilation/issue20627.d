@@ -1,19 +1,18 @@
 /**
-REQUIRED_ARGS: -de
 TEST_OUTPUT:
 ---
-fail_compilation/issue20627.d(38): Deprecation: `shared static` constructor can only be of D linkage
-fail_compilation/issue20627.d(39): Deprecation: `shared static` destructor can only be of D linkage
-fail_compilation/issue20627.d(40): Deprecation: `static` constructor can only be of D linkage
-fail_compilation/issue20627.d(41): Deprecation: `static` destructor can only be of D linkage
-fail_compilation/issue20627.d(55): Deprecation: `shared static` constructor can only be of D linkage
-fail_compilation/issue20627.d(56): Deprecation: `shared static` destructor can only be of D linkage
-fail_compilation/issue20627.d(57): Deprecation: `static` constructor can only be of D linkage
-fail_compilation/issue20627.d(58): Deprecation: `static` destructor can only be of D linkage
-fail_compilation/issue20627.d(63): Deprecation: `shared static` constructor can only be of D linkage
-fail_compilation/issue20627.d(64): Deprecation: `shared static` destructor can only be of D linkage
-fail_compilation/issue20627.d(65): Deprecation: `static` constructor can only be of D linkage
-fail_compilation/issue20627.d(66): Deprecation: `static` destructor can only be of D linkage
+fail_compilation/issue20627.d(37): Error: `shared static` constructor can only be of D linkage
+fail_compilation/issue20627.d(38): Error: `shared static` destructor can only be of D linkage
+fail_compilation/issue20627.d(39): Error: `static` constructor can only be of D linkage
+fail_compilation/issue20627.d(40): Error: `static` destructor can only be of D linkage
+fail_compilation/issue20627.d(54): Error: `shared static` constructor can only be of D linkage
+fail_compilation/issue20627.d(55): Error: `shared static` destructor can only be of D linkage
+fail_compilation/issue20627.d(56): Error: `static` constructor can only be of D linkage
+fail_compilation/issue20627.d(57): Error: `static` destructor can only be of D linkage
+fail_compilation/issue20627.d(62): Error: `shared static` constructor can only be of D linkage
+fail_compilation/issue20627.d(63): Error: `shared static` destructor can only be of D linkage
+fail_compilation/issue20627.d(64): Error: `static` constructor can only be of D linkage
+fail_compilation/issue20627.d(65): Error: `static` destructor can only be of D linkage
 ---
 */
 
