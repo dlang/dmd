@@ -58,3 +58,25 @@ float test24777c(ref Vec3* p, int i)
     bool b = true;
     return addX(i * 8, b ? *++p : *p);
 }
+
+/*******************************/
+// https://github.com/dlang/dmd/issues/24636
+
+void consume(int);
+
+struct S24636
+{
+    int a, b, c;
+}
+
+int f24636(S24636)
+{
+    while (0) {} // Leave inlining to the backend.
+    return 0;
+}
+
+void test24636()
+{
+    // The outer call keeps the optimizer from removing the struct copy.
+    consume(f24636(S24636.init));
+}
