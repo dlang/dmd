@@ -2972,15 +2972,6 @@ bool FuncParamRegs_alloc(ref CGstate cg, ref FuncParamRegs fpr, type* t, tym_t t
         ty2 = TYdouble;
     }
 
-    // Collapse single-element arrays to their element type, except for
-    // volatile parameters and SysV x86-64 (only Win64 or 32-bit platforms).
-    if (tybasic(ty) == TYarray && tybasic(t.Tty) == TYarray && t.Tdim == 1 && !(t.Tty & mTYvolatile)
-        && type_size(t.Tnext) > 1 && (I32 || config.exe == EX_WIN64))
-    {
-        t = t.Tnext;
-        ty = t.Tty;
-    }
-
     if (tybasic(ty) == TYstruct && type_zeroSize(t, fpr.tyf))
         return false;               // don't allocate into registers
 
