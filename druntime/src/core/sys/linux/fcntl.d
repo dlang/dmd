@@ -1,3 +1,6 @@
+/**
+ * Source: $(DRUNTIMESRC core/sys/linux/fcntl.d)
+ */
 module core.sys.linux.fcntl;
 
 public import core.sys.posix.fcntl;

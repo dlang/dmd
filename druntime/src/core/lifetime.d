@@ -1,3 +1,6 @@
+/**
+ * Source: $(DRUNTIMESRC core/lifetime.d)
+ */
 module core.lifetime;
 
 import core.internal.attributes : betterC;

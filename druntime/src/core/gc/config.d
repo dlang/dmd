@@ -3,6 +3,7 @@
 *
 * Copyright: Copyright Digital Mars 2016
 * License:   $(HTTP www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
+* Source:    $(DRUNTIMESRC core/gc/config.d)
 */
 
 module core.gc.config;

@@ -1,6 +1,7 @@
 /**
  * License: $(HTTPS www.boost.org/LICENSE_1_0.txt, Boost License 1.0)
  * Authors: Walter Bright
+ * Source:  $(DRUNTIMESRC core/sys/windows/stat.d)
  */
 
 module core.sys.windows.stat;
