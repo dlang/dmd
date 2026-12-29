@@ -24,16 +24,24 @@ int[3] s;
 ---------
 )
 
-        $(P Static arrays have a length fixed at compile time.
+        $(P Static arrays have a length which is fixed at compile time.
+        The length is specified within square brackets, and it can be any compile-time
+        expression.
         )
 
-        $(P A static array dimension can be written as $(D $) in a declaration
+        $(PANEL A static array dimension can be written as $(D $) in a declaration
         with an initializer. In that case, the compiler infers the dimension
         from the initializer.
-        )
 
         $(P If type inference is used (e.g. with $(D auto)), the $(D $) can be used
         to infer the dimension while the element type is inferred from the initializer.
+        )
+
+        $(P In $(RELATIVE_LINK2 rectangular-arrays, multidimensional static arrays),
+        inference starts from the
+        outermost static array dimension. Any inner static array dimension
+        written as $(D $) must also be inferable from the initializer shape,
+        otherwise it is an error.
         )
 
 $(SPEC_RUNNABLE_EXAMPLE_COMPILE
@@ -51,11 +59,6 @@ auto[$][$] c = [[1, 2], [3, 4]];
 static assert(is(typeof(c) == int[2][2]));
 ---------
 )
-
-        $(P In multidimensional static arrays, inference starts from the
-        outermost static-array dimension. Any inner static-array dimension
-        written as $(D $) must also be inferable from the initializer shape,
-        otherwise it is an error.
         )
 
         $(P The total size of a static array cannot exceed 16Mb.
@@ -632,11 +635,11 @@ double[][] matrix;
 ---------
 )
 
-        $(P declares matrix as an array of pointers to arrays. (Dynamic arrays are implemented as
-        pointers to the array data.) Since the arrays can have varying sizes (being dynamically
+        $(P declares `matrix` as a dynamic array of dynamic arrays (a dynamic array has a
+        pointer to the array data). Since the arrays can have varying sizes (being dynamically
         sized), this is sometimes called "jagged" arrays. Even worse for optimizing the code, the
         array rows can sometimes point to each other! Fortunately, D static arrays, while using
-        the same syntax, are implemented as a fixed rectangular layout in a contiguous block of
+        similar syntax, are implemented as a fixed rectangular layout in a contiguous block of
         memory:
         )
 
@@ -665,6 +668,8 @@ import std.stdio : writeln;
 void main()
 {
     double[6][3] matrix = 0;
+    static assert(matrix.sizeof == 3 * 6 * double.sizeof);
+
     matrix[2][5] = 3.14; // Assignment to bottom right element.
     writeln(matrix); // [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 3.14]]
 
