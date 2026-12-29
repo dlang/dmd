@@ -49,6 +49,7 @@ void main()
     testStringKey();
     test17641();
     issue24714();
+    issue24851();
 }
 
 void testKeysValues1()
@@ -1182,4 +1183,17 @@ void issue24714()
     ak = [K(1): 1, K(2): 2];
     assert(ak.require(K(3), { ak.clear(); return 5; }()) == 5);
     assert(ak.length == 1 && ak[K(3)] == 5);
+}
+
+// https://github.com/dlang/dmd/issues/24851
+void issue24851()
+{
+    int[int] memo;
+
+    int fib(int n)
+    {
+        return n < 2 ? n : memo.require(n, fib(n - 1) + fib(n - 2));
+    }
+
+    assert(fib(30) == 832040); // never returns
 }
