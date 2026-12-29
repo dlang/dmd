@@ -49,6 +49,7 @@ void main()
     testStringKey();
     test17641();
     issue24714();
+    issue24851();
 }
 
 void testKeysValues1()
@@ -1192,3 +1193,16 @@ size_t test24847(int a, int b)
 
 static assert(test24847(1, 2) == 2);
 static assert(test24847(3, 3) == 1); // fails, length is 2
+
+// https://github.com/dlang/dmd/issues/24851
+void issue24851()
+{
+    int[int] memo;
+
+    int fib(int n)
+    {
+        return n < 2 ? n : memo.require(n, fib(n - 1) + fib(n - 2));
+    }
+
+    assert(fib(30) == 832040); // never returns
+}
