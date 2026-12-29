@@ -598,12 +598,6 @@ void Expression_toDt(Expression e, ref DtBuilder dtb)
     void visitFunc(FuncExp e)
     {
         //printf("FuncExp.toDt() %d\n", e.op);
-        if (e.fd.tok == TOK.reserved && e.type.ty == Tpointer)
-        {
-            // change to non-nested
-            e.fd.tok = TOK.function_;
-            e.fd.vthis = null;
-        }
         Symbol* s = toSymbol(e.fd);
         toObjFile(e.fd, false);
         if (e.type.ty == Tdelegate)

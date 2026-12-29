@@ -7610,20 +7610,18 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         {
             exp.type = new TypePointer(exp.fd.type);
             exp.type = exp.type.typeSemantic(exp.loc, sc);
-            //type = fd.type.pointerTo();
 
-            /* A lambda expression deduced to function pointer might become
-                * to a delegate literal implicitly.
-                *
-                *   auto foo(void function() fp) { return 1; }
-                *   assert(foo({}) == 1);
-                *
-                * So, should keep fd.tok == TOK.reserve if fd.treq == NULL.
-                */
             if (exp.fd.treq && exp.fd.treq.ty == Tpointer)
             {
                 // change to non-nested
                 exp.fd.tok = TOK.function_;
+                exp.fd.vthis = null;
+            }
+            else if (exp.fd.tok == TOK.reserved)
+            {
+                // Drop vthis immediately so contextless lambdas always use the
+                // function ABI; keep tok == TOK.reserved so aliases and hdrgen
+                // still know the lambda was written unqualified.
                 exp.fd.vthis = null;
             }
         }
@@ -16895,12 +16893,22 @@ MATCH matchType(FuncExp funcExp, Type to, Scope* sc, FuncExp* presult, ErrorSink
 
         if (presult)
         {
-            (*presult) = cast(FuncExp)funcExp.copy();
-            (*presult).type = to;
+            if (tok == TOK.reserved && type.ty == Tpointer && to.ty == Tdelegate)
+            {
+                auto fe = wrapFunctionLiteralAsDelegate(funcExp, tfx, to, sc);
+                if (!fe)
+                    return MATCH.nomatch;
+                (*presult) = fe;
+            }
+            else
+            {
+                (*presult) = cast(FuncExp)funcExp.copy();
+                (*presult).type = to;
 
-            // https://issues.dlang.org/show_bug.cgi?id=12508
-            // Tweak function body for covariant returns.
-            (*presult).fd.modifyReturns(sc, tof.next);
+                // https://issues.dlang.org/show_bug.cgi?id=12508
+                // Tweak function body for covariant returns.
+                (*presult).fd.modifyReturns(sc, tof.next);
+            }
         }
     }
     else
@@ -16910,6 +16918,80 @@ MATCH matchType(FuncExp funcExp, Type to, Scope* sc, FuncExp* presult, ErrorSink
             funcExp.toErrMsg(), ts[0], ts[1]);
     }
     return m;
+}
+
+/**
+ * Synthesize a module-level delegate wrapper forwarding to a contextless
+ * function literal so both `function` and `delegate` ABIs stay independent.
+ */
+private FuncExp wrapFunctionLiteralAsDelegate(FuncExp funcExp, TypeFunction tfx, Type to, Scope* sc)
+{
+    import dmd.statement : ExpStatement, ReturnStatement, Statement;
+
+    const loc = funcExp.loc;
+    auto fd = funcExp.fd;
+    auto fdtf = fd.type.isTypeFunction();
+
+    auto params = new Parameters();
+    auto args = new Expressions();
+    params.reserve(fdtf.parameterList.length);
+    args.reserve(fdtf.parameterList.length);
+
+    bool hasRvalueMove = false;
+    foreach (i, p; fdtf.parameterList)
+    {
+        auto pid = p.ident ? p.ident : Identifier.generateId("__param", i);
+        params.push(new Parameter(p.loc, p.storageClass, p.type, pid, null, null, null));
+
+        Expression arg = new IdentifierExp(loc, pid);
+        if (!(p.storageClass & (STC.ref_ | STC.out_ | STC.lazy_ | STC.in_)) && !p.type.isCopyable())
+        {
+            arg.rvalue = true;
+            hasRvalueMove = true;
+        }
+        args.push(arg);
+    }
+
+    auto dgtf = new TypeFunction(ParameterList(params, fdtf.parameterList.varargs), tfx.next, tfx.linkage, STC.none);
+    dgtf.mod = tfx.mod;
+    dgtf.trust = (hasRvalueMove && tfx.trust == TRUST.safe) ? TRUST.trusted : tfx.trust;
+    dgtf.isNothrow = tfx.isNothrow;
+    dgtf.isNogc = tfx.isNogc;
+    dgtf.purity = tfx.purity;
+    dgtf.isProperty = tfx.isProperty;
+    dgtf.isRef = tfx.isRef;
+    dgtf.isInOutParam = tfx.isInOutParam;
+    dgtf.isInOutQual = tfx.isInOutQual;
+    dgtf.isReturn = tfx.isReturn;
+    dgtf.isScopeQual = tfx.isScopeQual;
+    dgtf.isReturnScope = tfx.isReturnScope;
+
+    auto dgfd = new FuncLiteralDeclaration(loc, fd.endloc, dgtf, TOK.delegate_, null);
+    Expression call = new CallExp(loc, funcExp.copy(), args);
+    dgfd.fbody = tfx.next.ty == Tvoid
+        ? cast(Statement) new ExpStatement(loc, call)
+        : new ReturnStatement(loc, call);
+
+    auto mod = sc ? sc._module : fd.getModule();
+    Scope* scw = (sc ? sc : mod._scope).push(mod);
+    scw.parent = mod;
+    scw.func = null;
+    scw.ctfe = false;
+    scw.intypeof = 0;
+    scw.stc = STC.none;
+    scw.linkage = tfx.linkage;
+    scw.inlining = null;
+    scw.userAttribDecl = null;
+    scw.inCfile = false;
+    Expression dgfe = (new FuncExp(loc, dgfd)).expressionSemantic(scw);
+    scw.pop();
+
+    if (auto fe = dgfe.isFuncExp())
+    {
+        fe.type = to;
+        return fe;
+    }
+    return null;
 }
 
 private bool checkScalar(Expression e)

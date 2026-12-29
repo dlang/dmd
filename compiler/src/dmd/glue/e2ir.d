@@ -721,12 +721,6 @@ elem* toElem(Expression e, ref IRState irs)
 
         if (FuncLiteralDeclaration fld = se.var.isFuncLiteralDeclaration())
         {
-            if (fld.tok == TOK.reserved)
-            {
-                // change to non-nested
-                fld.tok = TOK.function_;
-                fld.vthis = null;
-            }
             if (!fld.deferToObj)
             {
                 fld.deferToObj = true;
@@ -975,12 +969,6 @@ elem* toElem(Expression e, ref IRState irs)
         //printf("FuncExp.toElem() %s\n", fe.toChars());
         FuncLiteralDeclaration fld = fe.fd;
 
-        if (fld.tok == TOK.reserved && fe.type.ty == Tpointer)
-        {
-            // change to non-nested
-            fld.tok = TOK.function_;
-            fld.vthis = null;
-        }
         if (!fld.deferToObj)
         {
             fld.deferToObj = true;
