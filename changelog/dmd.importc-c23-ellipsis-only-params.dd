@@ -1,0 +1,12 @@
+ImportC accepts `f(...)` with no named parameter before the ellipsis
+
+C23 permits a function's parameter-type-list to consist of a bare
+ellipsis, so a variadic function no longer needs a named parameter
+before `...`. ImportC now accepts both forms:
+
+-------
+int f(...);
+int g(int x, ...);
+-------
+
+The `f(int, ...)` form continues to work as before.
