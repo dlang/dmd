@@ -258,6 +258,7 @@ enum CTFEGoal : int
 {
     RValue,     /// Must return an Rvalue (== CTFE value)
     LValue,     /// Must return an Lvalue (== CTFE reference)
+    RConst,     /// Must return an Rvalue, but can assume it is not modified, e.g. an AA key
     Nothing,    /// The return value is not required
 }
 
@@ -2598,7 +2599,8 @@ public:
             ale.ownedByCtfe = OwnedBy.ctfe;
             result = ale;
         }
-        else if ((cast(TypeNext)e.type).next.mod & (MODFlags.const_ | MODFlags.immutable_))
+        else if ((cast(TypeNext)e.type).next.mod & (MODFlags.const_ | MODFlags.immutable_)
+                 || goal == CTFEGoal.RConst)
         {
             // If it's immutable, we don't need to dup it
             result = e;
@@ -2717,7 +2719,7 @@ public:
         {
             auto evalue = (*valuesx)[i];
 
-            auto ek = interpretRegion(ekey, istate);
+            auto ek = interpretRegion(ekey, istate, CTFEGoal.RConst);
             if (exceptionOrCant(ek))
                 return;
             auto ev = interpretRegion(evalue, istate);
@@ -2748,7 +2750,7 @@ public:
 
         /* Remove duplicate keys, the last one wins
          */
-        if (!e.keysUnique)
+        if (!e.keysUnique || keysx !is e.keys)
         {
             if (auto overridden = findOverriddenKeys(e.loc, keysx))
             {
@@ -2766,7 +2768,7 @@ public:
                 keysx = newKeys;
                 valuesx = newValues;
             }
-            else
+            else if (keysx is e.keys)
                 e.keysUnique = true;
         }
 
@@ -2782,6 +2784,12 @@ public:
             aae.ownedByCtfe = OwnedBy.ctfe;
             aae.keysUnique = true;
             result = aae;
+        }
+        else if (e.type.mod & (MODFlags.const_ | MODFlags.immutable_) || goal == CTFEGoal.RConst)
+        {
+            // A const/immutable AA literal needs no copy: its keys and
+            // values were not changed above, so sharing `e` is safe.
+            result = e;
         }
         else
         {
@@ -2897,6 +2905,11 @@ public:
             sle.ownedByCtfe = OwnedBy.ctfe;
             sle.origin = e.origin;
             result = sle;
+        }
+        else if (goal == CTFEGoal.RConst)
+        {
+            // using e without copy not allowed for const/immutable struct as it can change fields in a ctor
+            result = e;
         }
         else
         {
@@ -3550,7 +3563,7 @@ public:
 
             // Get the value to return. Note that 'newval' is an Lvalue,
             // so if we need an Rvalue, we have to interpret again.
-            if (goal == CTFEGoal.RValue)
+            if (goal == CTFEGoal.RValue || goal == CTFEGoal.RConst)
                 result = interpretRegion(newval, istate);
             else
                 result = e1; // VarExp is a CTFE reference
