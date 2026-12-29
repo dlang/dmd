@@ -4030,11 +4030,11 @@ Type typeSemantic(Type type, Loc loc, Scope* sc)
                         }
                         else
                         {
-                            // Note that this deprecation will not trigger on `in ref` / `ref in`
+                            // Note that this will not trigger on `in ref` / `ref in`
                             // parameters, however the parser will trigger a deprecation on them.
-                            eSink.deprecation(loc, "using `in` parameters with `extern(%s)` functions is deprecated",
+                            eSink.error(loc, "cannot use `in` parameters with `extern(%s)` functions",
                                          linkageToChars(tf.linkage));
-                            eSink.deprecationSupplemental(loc, "parameter `%s` declared as `in` here", fparam.toChars());
+                            eSink.errorSupplemental(loc, "parameter `%s` declared as `in` here", fparam.toChars());
                         }
                         break;
                     }

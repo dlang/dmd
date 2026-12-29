@@ -1,0 +1,9 @@
+An error is now issued for an `in` parameter on a non-D linkage function
+
+`extern(C++)` already rejects this unless the parameter is `const scope ref`
+qualified; plain `extern(C)`/`extern(Windows)`/etc. functions treated it as a
+no-op `in` instead. This used to give a deprecation, it is now an error:
+
+-------
+extern(C) void fun1(in char* p); // Error: cannot use `in` parameters with `extern(C)` functions
+-------
