@@ -969,23 +969,11 @@ public:
         {
             //printf("NewExp.doInlineAs!%s(): %s\n", Result.stringof.ptr, e.toChars());
             auto ne = e.copy().isNewExp();
-            auto lowering = ne.lowering;
-            if (lowering)
-                if (auto ce = lowering.isCallExp())
-                    if (ce.f.ident == Id._d_newarrayT ||
-                        ce.f.ident == Id._d_newarraymTX ||
-                        ce.f.ident == Id._d_aaNew)
-                    {
-                        ne.lowering = doInlineAs!Expression(lowering, ids);
-                        goto LhasLowering;
-                    }
-
+            ne.lowering = doInlineAs!Expression(ne.lowering, ids);
             ne.placement = doInlineAs!Expression(e.placement, ids);
             ne.thisexp = doInlineAs!Expression(e.thisexp, ids);
             ne.argprefix = doInlineAs!Expression(e.argprefix, ids);
             ne.arguments = arrayExpressionDoInline(e.arguments);
-
-        LhasLowering:
             result = ne;
 
             semanticTypeInfo(null, e.type);
