@@ -5360,7 +5360,7 @@ private bool checkNestedFuncReference(FuncDeclaration fd, Scope* sc, Loc loc)
     //printf("FuncDeclaration::checkNestedFuncReference() %s\n", toPrettyChars());
     if (auto fld = fd.isFuncLiteralDeclaration())
     {
-        if (fld.tok == TOK.reserved)
+        if (fld.tok == TOK.reserved && fld.vthis)
         {
             fld.tok = TOK.function_;
             fld.vthis = null;

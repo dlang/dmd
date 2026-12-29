@@ -854,6 +854,14 @@ void issue24762()
         assert(d(41) == 42);
     }
 
+    // Aliased lambda called directly before converting to delegate
+    alias fl = (int v) => v + 1;
+    {
+        assert(fl(1) == 2);
+        int delegate(int) d = fl;
+        assert(d(1) == 2);
+    }
+
     // Non-copyable struct value parameter forwarding in @safe
     static struct NC
     {

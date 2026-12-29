@@ -5531,26 +5531,6 @@ bool TemplateInstance_semanticTiargs(Loc loc, Scope* sc, Objects* tiargs, int fl
                 sa = ea.isScopeExp().sds;
                 goto Ldsym;
             }
-            if (FuncExp fe = ea.isFuncExp())
-            {
-                /* A function literal, that is passed to template and
-                 * already semanticed as function pointer, never requires
-                 * outer frame. So convert it to global function is valid.
-                 */
-                if (fe.fd.tok == TOK.reserved && fe.type.ty == Tpointer)
-                {
-                    // change to non-nested
-                    fe.fd.tok = TOK.function_;
-                    fe.fd.vthis = null;
-                }
-                else if (fe.td)
-                {
-                    /* If template argument is a template lambda,
-                     * get template declaration itself. */
-                    //sa = fe.td;
-                    //goto Ldsym;
-                }
-            }
             if (ea.op == EXP.dotVariable && !(flags & 1))
             {
                 // translate expression to dsymbol.
