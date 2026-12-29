@@ -1336,3 +1336,37 @@ extern (C++)
 
 extern(C++) enum _LIBNAME = "library";
 extern(C++) enum _DEBUG = _LIBNAME.length && 'd' == _LIBNAME[$-1];
+
+// https://github.com/dlang/dmd/issues/20047
+extern (C++)
+{
+    struct Box20047(T) { T t; }
+    alias Identity20047(T) = T;
+    alias BoxOf20047(T) = Box20047!T;
+
+    Identity20047!T identity20047(T)(T val) { return val; }
+    BoxOf20047!T box20047(T)() { return BoxOf20047!T(); }
+
+    alias Rename20047 = Box20047;
+    alias Default20047(T, U = int) = Box20047!U;
+    alias Apply20047(alias X, T) = X!T;
+    alias Func20047(T) = T function(T*, ref T);
+    alias Array20047(T) = T[3]*;
+
+    void rename20047(T)(Rename20047!T) {}
+    void default20047(T)(Default20047!T) {}
+    void apply20047(alias X, T)(Apply20047!(X, T)) {}
+    void func20047(T)(Func20047!T, T*) {}
+    void array20047(T)(Array20047!T) {}
+
+    version (CppMangle_Itanium)
+    {
+        static assert(identity20047!int.mangleof == "_Z13identity20047IiET_S0_");
+        static assert(box20047!int.mangleof == "_Z8box20047IiE8Box20047IT_Ev");
+        static assert(rename20047!int.mangleof == "_Z11rename20047IiEv8Box20047IT_E");
+        static assert(default20047!int.mangleof == "_Z12default20047IiEv8Box20047IiE");
+        static assert(apply20047!(Box20047, int).mangleof == "_Z10apply20047I8Box20047iEvT_IT0_E");
+        static assert(func20047!int.mangleof == "_Z9func20047IiEvPFT_PS0_RS0_ES1_");
+        static assert(array20047!int.mangleof == "_Z10array20047IiEvPA3_T_");
+    }
+}
