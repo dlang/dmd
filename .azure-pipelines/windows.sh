@@ -10,10 +10,6 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 # Setup required tools
 ################################################################################
 
-# WORKAROUND: install a newer grep version
-# REASON: the preinstalled version is buggy (see also: https://github.com/dlang/dmd/pull/9398#issuecomment-468773638)
-install_grep
-
 if [ "$HOST_DMD_VERSION" == "LATEST" ]; then
     download "https://downloads.dlang.org/releases/LATEST" LATEST
     HOST_DMD_VERSION="$(cat LATEST)"
@@ -139,9 +135,9 @@ rm -rf test/shared/generated
 
 cd "$DMD_DIR/../phobos"
 if [ "$MODEL" = "64" ] ; then
-    cp "$DMD_DIR/tools/dmd2/windows/bin64/libcurl.dll" .
+    cp "$DMD_DIR/dmd2/windows/bin64/libcurl.dll" .
 else
-    cp "$DMD_DIR/tools/dmd2/windows/bin/libcurl.dll" .
+    cp "$DMD_DIR/dmd2/windows/bin/libcurl.dll" .
 fi
 "$GNU_MAKE" -j$N MODEL=$MODEL DMD="$DMD_BIN_PATH" CC="$CC" DMD_DIR="$DMD_DIR" unittest
 
