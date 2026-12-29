@@ -1,0 +1,17 @@
+An error is now issued for `@disable` on a function overriding a non-`@disable` base method
+
+A function marked `@disable` can't be called, so it can't actually satisfy
+the base class's contract, overload resolution would just fall through past
+it. This used to give a deprecation, it is now an error:
+
+-------
+class Base
+{
+    bool opEquals(Object o);
+}
+
+class Derived : Base
+{
+    @disable override bool opEquals(Object o); // Error: cannot be annotated with `@disable` because it is overriding a function in the base class
+}
+-------
