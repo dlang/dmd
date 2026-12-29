@@ -261,6 +261,12 @@ $(DOC_OUTPUT_DIR)/core_sys_freebsd_netinet_%.html : import/core/sys/freebsd/neti
 $(DOC_OUTPUT_DIR)/core_sys_freebsd_sys_%.html : import/core/sys/freebsd/sys/%.d $(DMD)
 	$(DMD) $(DDOCFLAGS) -os=freebsd -Df$@ project.ddoc $(DOCFMT) $<
 
+$(DOC_OUTPUT_DIR)/core_sys_hurd_%.html : import/core/sys/hurd/%.d $(DMD)
+	$(DMD) $(DDOCFLAGS) -os=hurd -Df$@ project.ddoc $(DOCFMT) $<
+
+$(DOC_OUTPUT_DIR)/core_sys_hurd_sys_%.html : import/core/sys/hurd/sys/%.d $(DMD)
+	$(DMD) $(DDOCFLAGS) -os=hurd -Df$@ project.ddoc $(DOCFMT) $<
+
 $(DOC_OUTPUT_DIR)/core_sys_linux_%.html : import/core/sys/linux/%.d $(DMD)
 	$(DMD) $(DDOCFLAGS) -os=linux -Df$@ project.ddoc $(DOCFMT) $<
 

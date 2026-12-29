@@ -356,6 +356,16 @@ DOCS=\
 	$(DOCDIR)\core_sys_solaris_sys_types.html \
 	$(DOCDIR)\core_sys_solaris_sys_elf_SPARC.html \
 	\
+	$(DOCDIR)\core_sys_hurd_config.html \
+	$(DOCDIR)\core_sys_hurd_dlfcn.html \
+	$(DOCDIR)\core_sys_hurd_elf.html \
+	$(DOCDIR)\core_sys_hurd_execinfo.html \
+	$(DOCDIR)\core_sys_hurd_errno.html \
+	$(DOCDIR)\core_sys_hurd_link.html \
+	$(DOCDIR)\core_sys_hurd_sys_types.html \
+	$(DOCDIR)\core_sys_hurd_time.html \
+	$(DOCDIR)\core_sys_hurd_unistd.html \
+	\
 	$(DOCDIR)\core_sys_windows_aclapi.html \
 	$(DOCDIR)\core_sys_windows_basetsd.html \
 	$(DOCDIR)\core_sys_windows_bcrypt.html \
