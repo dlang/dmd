@@ -207,7 +207,8 @@ private void* _allocmemoryNoFree(size_t m_size, size_t alignment, size_t prebyte
 {
     size_t pos = (heappos + prebytes + alignment - 1) & -alignment;
     // The layout of the code is selected so the most common case is straight through
-    if (pos + m_size <= CHUNK_SIZE)
+    // don't fill the chunk completely, older host compilers can write past the end of an object (#22381)
+    if (pos + m_size < CHUNK_SIZE)
     {
         heappos = pos + m_size;
         return heapp + pos;
