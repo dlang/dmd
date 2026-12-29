@@ -136,3 +136,41 @@ void test17906(int i)
     }
     catch (Exception e) {}
 }
+
+/*
+https://github.com/dlang/dmd/issues/20045
+
+TEST_OUTPUT:
+---
+fail_compilation/switch_fallthrough.d(158): Error: switch case fallthrough - use 'goto default;' if intended
+fail_compilation/switch_fallthrough.d(165): Error: switch case fallthrough - use 'goto case;' if intended
+fail_compilation/switch_fallthrough.d(174): Error: switch case fallthrough - use 'goto default;' if intended
+---
+*/
+void test20045(int i)
+{
+    switch (i)
+    {
+        while (i > 0)
+        {
+            case 1: --i;
+        }
+        default: break;
+    }
+
+    switch (i)
+    {
+        while (false)
+            default: ++i;
+        case 1: break;
+    }
+
+    switch (i)
+    {
+        if (i)
+            case 1: ++i;
+        else
+            case 0: {}
+        default: break;
+    }
+}

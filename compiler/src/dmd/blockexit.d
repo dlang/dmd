@@ -67,7 +67,18 @@ enum BE : int
  */
 int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
 {
+    Statement ignored;
+    return blockExit(s, func, eSink, ignored);
+}
+
+private int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink, ref Statement parentLastCase)
+{
         int result = BE.none;
+
+        // Tracks the last case/default body reachable via fallthrough, even through
+        // nested blocks and across intermediate non-case statements (e.g.
+        // static foreach loop variable declarations). https://github.com/dlang/dmd/issues/20242
+        Statement slastCase;
 
         void visitDefaultCase(Statement s)
         {
@@ -121,10 +132,6 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
             //printf("CompoundStatement.blockExit(%p) %d result = x%X\n", cs, cs.statements.length, result);
             result = BE.fallthru;
 
-            // Tracks the last case/default reachable via fallthrough. Updated via s.last() so
-            // it sees through compound blocks and skips intermediate non-case statements (e.g.
-            // static foreach loop variable declarations). https://github.com/dlang/dmd/issues/20242
-            Statement slastCase = null;
             foreach (s; cs.statements)
             {
                 if (!s)
@@ -132,33 +139,25 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
 
                 //printf("result = x%x\n", result);
                 //printf("s: %s\n", s.toChars());
-                if (result & BE.fallthru && slastCase && (s.isCaseStatement() || s.isDefaultStatement()))
+                if (slastCase && (s.isCaseStatement() || s.isDefaultStatement()))
                 {
-                    // Allow if last case/default was empty
-                    CaseStatement sc = slastCase.isCaseStatement();
-                    DefaultStatement sd = slastCase.isDefaultStatement();
-                    auto sl = (sc ? sc.statement : (sd ? sd.statement : null));
-
-                    if (sl && (!sl.hasCode() || sl.isErrorStatement()))
-                    {
-                    }
-                    else if (func && func.getModule().filetype != FileType.c)
+                    if (func && func.getModule().filetype != FileType.c && slastCase.hasCode())
                     {
                         const(char)* gototype = s.isCaseStatement() ? "case" : "default";
                         // https://issues.dlang.org/show_bug.cgi?id=22999
                         auto eSink = global.errorSink;
                         eSink.error(s.loc, "switch case fallthrough - use 'goto %s;' if intended", gototype);
                     }
+                    slastCase = null;
                 }
 
                 if ((result & BE.fallthru) || s.comeFrom())
                 {
                     result &= ~BE.fallthru;
-                    result |= blockExit(s, func, eSink);
+                    result |= blockExit(s, func, eSink, slastCase);
+                    if (!(result & BE.fallthru))
+                        slastCase = null;
                 }
-                auto sLast = s.last();
-                if (sLast && (sLast.isCaseStatement() || sLast.isDefaultStatement()))
-                    slastCase = sLast;
             }
         }
 
@@ -169,7 +168,7 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
             {
                 if (!s)
                     continue;
-                int r = blockExit(s, func, eSink);
+                int r = blockExit(s, func, eSink, slastCase);
                 result |= r & ~(BE.break_ | BE.continue_ | BE.fallthru);
                 if ((r & (BE.fallthru | BE.continue_ | BE.break_)) == 0)
                     result &= ~BE.fallthru;
@@ -179,7 +178,7 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
         void visitScope(ScopeStatement s)
         {
             //printf("ScopeStatement::blockExit(%p)\n", s.statement);
-            result = blockExit(s.statement, func, eSink);
+            result = blockExit(s.statement, func, eSink, slastCase);
         }
 
         void visitWhile(WhileStatement s)
@@ -192,7 +191,7 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
         {
             if (s._body)
             {
-                result = blockExit(s._body, func, eSink);
+                result = blockExit(s._body, func, eSink, slastCase);
                 if (result == BE.break_)
                 {
                     result = BE.fallthru;
@@ -213,12 +212,23 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
             result &= ~(BE.break_ | BE.continue_);
         }
 
+        void checkSkippedBranch(Statement s)
+        {
+            // A switch can jump directly into an otherwise unreachable branch.
+            if (s && s.comeFrom())
+            {
+                blockExit(s, null, null, slastCase);
+                if (slastCase && slastCase.hasCode())
+                    result |= BE.fallthru;
+            }
+        }
+
         void visitFor(ForStatement s)
         {
             result = BE.fallthru;
             if (s._init)
             {
-                result = blockExit(s._init, func, eSink);
+                result = blockExit(s._init, func, eSink, slastCase);
                 if (!(result & BE.fallthru))
                     return;
             }
@@ -230,13 +240,19 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
                 if (opt.hasValue(true))
                     result &= ~BE.fallthru;
                 else if (opt.hasValue(false))
+                {
+                    checkSkippedBranch(s._body);
                     return;
+                }
             }
             else
                 result &= ~BE.fallthru; // the body must do the exiting
             if (s._body)
             {
-                int r = blockExit(s._body, func, eSink);
+                int r = blockExit(s._body, func, eSink, slastCase);
+                // With no exit via the condition, fallthrough just repeats the loop.
+                if (!(result & BE.fallthru))
+                    slastCase = null;
                 if (r & (BE.break_ | BE.goto_))
                     result |= BE.fallthru;
                 result |= r & ~(BE.fallthru | BE.break_ | BE.continue_);
@@ -251,7 +267,7 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
             result |= canThrow(s.aggr, func, eSink);
 
             if (s._body)
-                result |= blockExit(s._body, func, eSink) & ~(BE.break_ | BE.continue_);
+                result |= blockExit(s._body, func, eSink, slastCase) & ~(BE.break_ | BE.continue_);
         }
 
         void visitForeachRange(ForeachRangeStatement s)
@@ -269,25 +285,27 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
             const opt = s.condition.toBool();
             if (opt.hasValue(true))
             {
-                result |= blockExit(s.ifbody, func, eSink);
+                result |= blockExit(s.ifbody, func, eSink, slastCase);
+                checkSkippedBranch(s.elsebody);
             }
             else if (opt.hasValue(false))
             {
-                result |= blockExit(s.elsebody, func, eSink);
+                result |= blockExit(s.elsebody, func, eSink, slastCase);
+                checkSkippedBranch(s.ifbody);
             }
             else
             {
-                result |= blockExit(s.ifbody, func, eSink);
-                result |= blockExit(s.elsebody, func, eSink);
+                result |= blockExit(s.ifbody, func, eSink, slastCase);
+                result |= blockExit(s.elsebody, func, eSink, slastCase);
             }
             //printf("IfStatement::blockExit(%p) = x%x\n", s, result);
         }
 
         void visitConditional(ConditionalStatement s)
         {
-            result = blockExit(s.ifbody, func, eSink);
+            result = blockExit(s.ifbody, func, eSink, slastCase);
             if (s.elsebody)
-                result |= blockExit(s.elsebody, func, eSink);
+                result |= blockExit(s.elsebody, func, eSink, slastCase);
         }
 
         void visitPragma(PragmaStatement s)
@@ -321,11 +339,13 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
         void visitCase(CaseStatement s)
         {
             result = blockExit(s.statement, func, eSink);
+            slastCase = s.statement;
         }
 
         void visitDefault(DefaultStatement s)
         {
             result = blockExit(s.statement, func, eSink);
+            slastCase = s.statement;
         }
 
         void visitGotoDefault(GotoDefaultStatement s)
@@ -364,20 +384,20 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
 
         void visitSynchronized(SynchronizedStatement s)
         {
-            result = blockExit(s._body, func, eSink);
+            result = blockExit(s._body, func, eSink, slastCase);
         }
 
         void visitWith(WithStatement s)
         {
             result = BE.none;
             result |= canThrow(s.exp, func, eSink);
-            result |= blockExit(s._body, func, eSink);
+            result |= blockExit(s._body, func, eSink, slastCase);
         }
 
         void visitTryCatch(TryCatchStatement s)
         {
             assert(s._body);
-            result = blockExit(s._body, func, null);
+            result = blockExit(s._body, func, null, slastCase);
 
             int catchresult = 0;
             foreach (c; *s.catches)
@@ -385,7 +405,7 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
                 if (c.type == Type.terror)
                     continue;
 
-                int cresult = blockExit(c.handler, func, eSink);
+                int cresult = blockExit(c.handler, func, eSink, slastCase);
 
                 /* If we're catching Object, then there is no throwing
                  */
@@ -418,12 +438,12 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
         {
             result = BE.fallthru;
             if (s._body)
-                result = blockExit(s._body, func, null);
+                result = blockExit(s._body, func, null, slastCase);
 
             // check finally body as well, it may throw (bug #4082)
             int finalresult = BE.fallthru;
             if (s.finalbody)
-                finalresult = blockExit(s.finalbody, func, null);
+                finalresult = blockExit(s.finalbody, func, null, slastCase);
 
             // If either body or finalbody halts
             if (result == BE.halt)
@@ -473,7 +493,7 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
         void visitLabel(LabelStatement s)
         {
             //printf("LabelStatement::blockExit(%p)\n", s);
-            result = blockExit(s.statement, func, eSink);
+            result = blockExit(s.statement, func, eSink, slastCase);
             if (s.breaks)
                 result |= BE.fallthru;
         }
@@ -502,6 +522,11 @@ int blockExit(Statement s, FuncDeclaration func, ErrorSink eSink)
         return BE.fallthru;
     mixin VisitStatement!void visit;
     visit.VisitStatement(s);
+
+    // An empty case in one branch must not hide a nonempty case in another.
+    if (slastCase && (result & BE.fallthru) && (!parentLastCase || slastCase.hasCode()))
+        parentLastCase = slastCase;
+
     return result;
 }
 
