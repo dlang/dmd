@@ -1,0 +1,11 @@
+An error is now issued for `abstract` on a function template
+
+A function template is never virtual, so marking one `abstract` never had
+any effect. This used to give a deprecation, it is now an error:
+
+-------
+class D : C
+{
+    abstract void g()(); // Error: a function template is not virtual so cannot be marked `abstract`
+}
+-------
