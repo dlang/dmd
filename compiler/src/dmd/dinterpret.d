@@ -2414,6 +2414,7 @@ public:
             {
                 // Zero-length arrays don't need an initializer
                 result = v.type.defaultInitLiteral(e.loc);
+                setValue(v, result);
             }
             else
             {

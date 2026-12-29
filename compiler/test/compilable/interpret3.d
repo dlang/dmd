@@ -8285,3 +8285,17 @@ struct SystemPostblit { int x; this(this) @system {} }
 
 // Static data is built at compile time, without calling the postblit at run time
 @safe immutable aaStaticSystemPostblit = [1: SystemPostblit(1), 2: SystemPostblit(2)];
+
+/************************************************/
+// https://github.com/dlang/dmd/issues/24807
+
+int test24807()
+{
+    int[0] a;
+    a[] = 1;
+    int[0]* p = &a;
+    (*p)[] = 2;
+    int[] s = a[];
+    return cast(int) s.length + 1;
+}
+static assert(test24807() == 1);
