@@ -117,6 +117,13 @@ bool needToCopyLiteral(const Expression expr) nothrow
     }
 }
 
+// True if a value of type `t` has its own elements, so assigning it must copy them
+bool isValueAggregate(Type t)
+{
+    const ty = t.toBasetype().ty;
+    return ty == Tstruct || ty == Tsarray || ty == Tvector;
+}
+
 // oldelems can have null elements when the ArrayLiteralExp uses 'basis'.
 // This preserves the sparse encoding; callers that need dense arrays
 // should use copyLiteralArrayExpand.
@@ -498,8 +505,7 @@ ArrayLiteralExp createBlockDuplicatedArrayLiteral(UnionExp* pue, Loc loc, Type t
     }
 
     // Buzilla 15681
-    const tb = elem.type.toBasetype();
-    const mustCopy = tb.ty == Tstruct || tb.ty == Tsarray || tb.ty == Tvector;
+    const mustCopy = isValueAggregate(elem.type);
 
     auto elements = new Expressions(dim);
     foreach (i, ref el; *elements)
@@ -1613,7 +1619,7 @@ Expression changeArrayLiteralLength(UnionExp* pue, Loc loc, TypeArray arrayType,
                 (*elements)[i] = ae[indxlo + i];
             }
         }
-        if (elemType.ty == Tstruct || elemType.ty == Tsarray || elemType.ty == Tvector)
+        if (isValueAggregate(elemType))
         {
             /* If it is an aggregate literal representing a value type,
              * we need to create a unique copy for each element

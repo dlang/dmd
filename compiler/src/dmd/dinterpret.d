@@ -1513,7 +1513,7 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         }
 
         TypeFunction tf = cast(TypeFunction)istate.fd.type;
-        if (ex && !tf.isRef && (ex.type.toBasetype().ty == Tstruct || ex.type.toBasetype().ty == Tsarray || ex.type.toBasetype().ty == Tvector))
+        if (ex && !tf.isRef && isValueAggregate(ex.type))
             ex = copyLiteral(ex).copy();
 
         Statement target = istate.gotoTarget;
@@ -2539,7 +2539,7 @@ public:
 
         Type tb = e.type.toBasetype();
         Type tn = tb.nextOf().toBasetype();
-        bool wantCopy = (tn.ty == Tsarray || tn.ty == Tstruct || tn.ty == Tvector);
+        const wantCopy = isValueAggregate(tn);
 
         auto basis = interpretRegion(e.basis, istate);
         if (exceptionOrCant(basis))
@@ -4077,7 +4077,7 @@ public:
             // Static arrays are value types: assigning one must deep-copy the
             // payload, otherwise both variables alias the same literal and
             // mutating one is visible through the other.
-            if (wantCopy || t1b.ty == Tsarray || t1b.ty == Tvector)
+            if (isValueAggregate(t1b))
                 newval = copyLiteral(newval).copy();
 
             if (t1b.ty == Tsarray && e.op == EXP.construct && e.e2.isLvalue())
