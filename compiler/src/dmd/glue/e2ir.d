@@ -7016,7 +7016,8 @@ elem* toElemCall(CallExp ce, ref IRState irs, elem* ehidden = null)
 elem* toElemStructLit(StructLiteralExp sle, ref IRState irs, EXP op, Symbol* sym, bool fillHoles)
 {
     //printf("[%s] StructLiteralExp.toElem() %s\n", sle.loc.toChars(), sle.toChars());
-    //printf("\tblit = %s, sym = %p fillHoles = %d\n", op == EXP.blit, sym, fillHoles);
+    //printf("\tblit = %d, sym = %p fillHoles = %d\n", op == EXP.blit, sym, fillHoles);
+    //printf("size: %d\n", sle.sd.structsize);
 
     Type forcetype = null;
     if (sle.stype)
@@ -7218,9 +7219,19 @@ elem* toElemStructLit(StructLiteralExp sle, ref IRState irs, EXP op, Symbol* sym
                 bitOffset -= advance * 8;
                 assert(bitOffset + bf.fieldWidth <= szbits);
             }
+
+            /* Shift field left in case the right side goes past the end of the struct
+             * http://github.com/dlang/dmd/issues/24638
+             */
+            int oversize = voffset + tysize(tym) - sle.sd.structsize;
+            if (oversize > 0)
+            {
+                voffset -= oversize;
+                bitOffset += oversize * 8;
+            }
             bitfieldArg = bf.fieldWidth * 256 + bitOffset;
 
-            //printf("2bitOffset %u fieldWidth %u bits %u\n", bitOffset, bf.fieldWidth, szbits);
+            //printf("2bitOffset %u fieldWidth %u bits %u voffset %u\n", bitOffset, bf.fieldWidth, szbits, voffset);
             assert(bitOffset + bf.fieldWidth <= szbits);
         }
 
