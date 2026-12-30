@@ -185,17 +185,18 @@ static assert(Error!( shared(const(int)***), shared(int*)** ));
 
 
 // class pointer
-static assert(is( X!( C*, B* ) == B* ));
+static assert(is( X!( C*, B* ) == const(B)* ));
 static assert(is( X!( const(C)*, B* ) == const(B)* ));
 static assert(Error!( shared(C)*, B* ));
+static assert(is( X!( shared(C)*, shared(B)* ) == shared(const(B))* ));
 static assert(is( X!( immutable(C)*, B* ) == const(B)* ));
 static assert(is( X!( immutable(C*), B* ) == const(B)* ));
 static assert(is( X!( C**, B** ) == const(B*)* )); // `B**`
 static assert(is( X!( B**, C** ) == const(B*)* )); // `B**`
 static assert(is( X!( C***, B*** ) == const(B**)* )); // `B***`
 
-static assert(is( X!( C*, I* ) == I* ));
-static assert(is( X!( I*, C* ) == I* ));
+static assert(Error!( C*, I* )); // `I` is not at offset 0 in `C`
+static assert(Error!( I*, C* ));
 static assert(Error!( C**, I** ));
 
 static assert(Error!( C*, D* )); // should work
