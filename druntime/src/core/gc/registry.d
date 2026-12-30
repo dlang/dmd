@@ -4,6 +4,7 @@
  * Copyright: Copyright Digital Mars 2016.
  * License:   $(WEB www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
  * Authors:   Martin Nowak
+ * Source:    $(DRUNTIMESRC core/gc/registry.d)
  */
 module core.gc.registry;
 
