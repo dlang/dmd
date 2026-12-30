@@ -1516,7 +1516,7 @@ L2:
                         funcdecl.toPrettyChars);
 
         if (funcdecl.isDeprecated && !(funcdecl.foverrides.length && funcdecl.foverrides[0].isDeprecated))
-            eSink.deprecation(funcdecl.loc,
+            eSink.error(funcdecl.loc,
                         "`%s` cannot be marked as `deprecated` because it is overriding a function in the base class",
                         funcdecl.toPrettyChars);
     }
