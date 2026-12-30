@@ -7089,7 +7089,7 @@ private Expression interpret_aaIn(UnionExp* pue, InterState* istate, Expression 
  * interpreting the whole literal, which copies it.
  * Only done if all keys are integers or strings and all values are scalars
  * or strings, as interpreting those can't fail or have side effects.
- * Returns: null if the literal isn't that simple or the key is missing
+ * Returns: null if the literal isn't that simple or CTFEExp.cantexp if the key is missing
  */
 private Expression readAALiteral(UnionExp* pue, InterState* istate, Expression aa, Expression key)
 {

@@ -4,7 +4,7 @@ fail_compilation/aa_ctfe_read.d(15): Error: key `k` not found in associative arr
 fail_compilation/aa_ctfe_read.d(16):        called from here: `readMissing()`
 fail_compilation/aa_ctfe_read.d(20): Error: `notCtfe` cannot be interpreted at compile time, because it has no available source code
 fail_compilation/aa_ctfe_read.d(21):        called from here: `readOther()`
-fail_compilation/aa_ctfe_read.d(29): Error: key `keys[cast(ulong)i++]` not found in associative array `["b":2]`
+fail_compilation/aa_ctfe_read.d(29): Error: key `keys[i++]` not found in associative array `["b":2]`
 fail_compilation/aa_ctfe_read.d(31):        called from here: `readOnce()`
 ---
 */
@@ -25,7 +25,7 @@ enum aaOnce = ["b": 2];
 int readOnce()
 {
     string[] keys = ["missing", "b"];
-    int i;
+    size_t i;
     return aaOnce[keys[i++]];
 }
 enum once = readOnce();
