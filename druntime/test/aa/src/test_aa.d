@@ -1185,6 +1185,15 @@ void issue24714()
     assert(ak.length == 1 && ak[K(3)] == 5);
 }
 
+size_t test24847(int a, int b)
+{
+    int[int] aa = [a: 1, b: 2];
+    return aa.length;
+}
+
+static assert(test24847(1, 2) == 2);
+static assert(test24847(3, 3) == 1); // fails, length is 2
+
 // https://github.com/dlang/dmd/issues/24851
 void issue24851()
 {
