@@ -1,0 +1,9 @@
+ImportC accepts digit separators in numeric literals
+
+C23 allows single quotes between the digits of integer and floating point literals:
+
+-------
+int million = 1'000'000;
+int mask = 0xFF'FF;
+double pi = 3.141'592;
+-------
