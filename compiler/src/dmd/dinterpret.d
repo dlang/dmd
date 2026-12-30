@@ -7089,7 +7089,7 @@ private Expression interpret_aaIn(UnionExp* pue, InterState* istate, Expression 
  * interpreting the whole literal, which copies it.
  * Only done if all keys are integers or strings and all values are scalars
  * or strings, as interpreting those can't fail or have side effects.
- * Returns: null if the literal isn't that simple or the key is missing
+ * Returns: null if the literal isn't that simple or CTFEExp.cantexp if the key is missing
  */
 private Expression readAALiteral(UnionExp* pue, InterState* istate, Expression aa, Expression key)
 {
@@ -7109,7 +7109,10 @@ private Expression readAALiteral(UnionExp* pue, InterState* istate, Expression a
     size_t idx;
     Expression value = findKeyInAA(aa.loc, ale, ekey, &idx);
     if (!value)
-        return null;
+    {
+        global.errorSink.error(aa.loc, "key `%s` (value `%s`) not found in associative array `%s`", key.toErrMsg(), ekey.toErrMsg(), aa.toErrMsg());
+        return CTFEExp.cantexp;
+    }
     value = interpretRegion(value, istate);
     if (exceptionOrCantInterpret(value))
         return value;
@@ -7145,7 +7148,7 @@ private Expression interpret_aaGetRvalueX(UnionExp* pue, InterState* istate, Exp
     Expression result = findKeyInAA(aa.loc, aalit, e2, &idx);
     if (!result)
     {
-        eSink.error(aa.loc, "key `%s` not found in associative array `%s`", key.toErrMsg(), aa.toErrMsg());
+        eSink.error(aa.loc, "key `%s` (value `%s`) not found in associative array `%s`", key.toErrMsg(), e2.toErrMsg(), aa.toErrMsg());
         return  CTFEExp.cantexp;
     }
 
