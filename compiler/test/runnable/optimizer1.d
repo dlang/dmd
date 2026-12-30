@@ -1081,6 +1081,17 @@ int test24354()
 }
 
 /****************************************************/
+// https://github.com/dlang/dmd/issues/24639
+
+__gshared ubyte g24639 = 2;
+void f24639() { g24639 |= 0xFFFF_FFFFUL; }
+void test24639()
+{
+    f24639();
+    assert(g24639 == 0xFF);
+}
+
+/****************************************************/
 // https://github.com/dlang/dmd/issues/24351
 
 static if (0)
@@ -1184,5 +1195,6 @@ void main()
     //test24351k();
     //assert(test24354() == 0);
     //test24351j();
+    test24639();
     //test24351l();
 }
