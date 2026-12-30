@@ -366,7 +366,7 @@ private UnionExp paintTypeOntoLiteralCopy(Type type, Expression lit)
         return ue;
     }
     // If it is a cast to inout, retain the original type of the referenced part.
-    if (type.hasWild())
+    if (type.hasWild() && lit.op != EXP.arrayLiteral)
     {
         emplaceExp!(UnionExp)(&ue, lit);
         ue.exp().type = type;
