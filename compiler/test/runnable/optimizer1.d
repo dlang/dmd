@@ -1120,6 +1120,20 @@ void test24351l()
 }
 }
 
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24638
+
+struct S24638 { byte a; long b : 3; }
+int f(S24638) { return 0; }
+void t24638() { f(S24638.init); }
+
+void test24638()
+{
+    int x = 1;
+    t24638();
+    assert(x == 1);
+}
+
 /**************************************************/
 
 void main()
@@ -1197,4 +1211,5 @@ void main()
     //test24351j();
     test24639();
     //test24351l();
+    test24638();
 }
