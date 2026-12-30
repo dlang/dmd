@@ -7109,7 +7109,10 @@ private Expression readAALiteral(UnionExp* pue, InterState* istate, Expression a
     size_t idx;
     Expression value = findKeyInAA(aa.loc, ale, ekey, &idx);
     if (!value)
-        return null;
+    {
+        global.errorSink.error(aa.loc, "key `%s` not found in associative array `%s`", key.toErrMsg(), aa.toErrMsg());
+        return CTFEExp.cantexp;
+    }
     value = interpretRegion(value, istate);
     if (exceptionOrCantInterpret(value))
         return value;
