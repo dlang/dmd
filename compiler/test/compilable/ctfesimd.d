@@ -108,4 +108,7 @@ version (D_SIMD)
     static assert((){ int4 a = 1; int4[2] x = a, y; y[] = x[]; x[0][0] = 5; return x[1][0] + y[0][0]; }() == 2);
     static assert((){ auto x = new int4[2]; x[0][0] = 5; x.length = 4; x[2][0] = 6; return x[1][0] + x[3][0]; }() == 0);
     static assert((){ int4 a = 1; int4 b = (){ try { return a; } finally { a[0] = 5; } }(); return b[0]; }() == 1);
+
+    // https://github.com/dlang/dmd/issues/24669
+    static assert((){ int4 v = e21823; v += 2; v += v; return v.array; }() == [6, 8, 10, 12]);
 }

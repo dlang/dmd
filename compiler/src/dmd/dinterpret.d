@@ -3706,12 +3706,6 @@ public:
                 {
                     oldval = moveToRegion(pue, ctfeCast(pue, e.loc, e.e1.type, e.e1.type, oldval));
                 }
-                if (e.e1.type.toBasetype().ty == Tvector)
-                {
-                    eSink.error(e.loc, "vector operation `%s` is not supported at compile time", e.toErrMsg());
-                    result = CTFEExp.cantexp;
-                    return;
-                }
                 if (e.op == EXP.leftShiftAssign || e.op == EXP.rightShiftAssign || e.op == EXP.unsignedRightShiftAssign)
                 {
                     const sinteger_t i2 = newval.toInteger();
@@ -3724,8 +3718,19 @@ public:
                     }
                 }
 
-                auto ue = (*fp)(e.loc, isShiftAssign ? e.type : e.e1.type, oldval, newval);
-                newval = moveToRegion(&ue, ue.exp());
+                if (e.e1.type.toBasetype().ty == Tvector)
+                {
+                    auto be = cast(BinExp)e.copy();
+                    be.e1 = oldval;
+                    be.e2 = newval;
+                    interpretCommon(be, fp);
+                    newval = moveToRegion(pue, result);
+                }
+                else
+                {
+                    auto ue = (*fp)(e.loc, isShiftAssign ? e.type : e.e1.type, oldval, newval);
+                    newval = moveToRegion(&ue, ue.exp());
+                }
             }
             else if (e.e2.type.isIntegral() &&
                      (e.op == EXP.addAssign ||
