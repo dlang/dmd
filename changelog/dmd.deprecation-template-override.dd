@@ -1,0 +1,11 @@
+An error is now issued for `override` on a function template
+
+A function template is never virtual, so marking one `override` never had
+any effect. This used to give a deprecation, it is now an error:
+
+-------
+class D : C
+{
+    override void f()() {} // Error: a function template is not virtual so cannot be marked `override`
+}
+-------
