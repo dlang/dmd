@@ -81,7 +81,6 @@ extern void* onVariableAssocArray;
 
 // Ignored variable dtoh_ignored.onVariableFunction because its type cannot be mapped to C++
 // Ignored variable dtoh_ignored.onVariableFunctionParam because its type cannot be mapped to C++
-// Ignored variable dtoh_ignored.onVariableDelegate because its type cannot be mapped to C++
 // Ignored function dtoh_ignored.myExit because its return type cannot be mapped to C++
 ---
 +/
@@ -139,8 +138,6 @@ __gshared ifloat[int] onVariableAssocArray;
 __gshared ifloat function() onVariableFunction;
 
 __gshared void function(ifloat) onVariableFunctionParam;
-
-__gshared ifloat delegate() onVariableDelegate;
 
 noreturn myExit()
 {

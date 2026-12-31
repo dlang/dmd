@@ -3332,6 +3332,37 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
             eSink.errorSupplemental(dsym.loc, "perhaps declare it as `__gshared` instead");
             dsym.errors = true;
         }
+        // Delegates have no C/C++ mapping and crashed -HC
+        if ((dsym._linkage == LINK.cpp || dsym._linkage == LINK.c) && !(dsym.storage_class & STC.ctfe) &&
+            (dsym.isField() || dsym.isDataseg()) && dsym.type)
+        {
+            static bool hasDelegate(Type t)
+            {
+                t = t.toBasetype();
+                if (t.ty == Tdelegate)
+                    return true;
+                if (t.ty == Tpointer || t.ty == Tsarray || t.ty == Tarray || t.ty == Treference)
+                    return hasDelegate(t.nextOf());
+                if (auto tf = t.isTypeFunction())
+                {
+                    if (tf.next && hasDelegate(tf.next))
+                        return true;
+                    foreach (_, param; tf.parameterList)
+                    {
+                        if (param.type && hasDelegate(param.type))
+                            return true;
+                    }
+                }
+                return false;
+            }
+            if (hasDelegate(dsym.type))
+            {
+                eSink.error(dsym.loc, "%s `%s` cannot have type `%s` because its linkage is `extern(%s)`",
+                    dsym.kind, dsym.toPrettyChars, dsym.type.toErrMsg(), linkageToChars(dsym._linkage));
+                eSink.errorSupplemental(dsym.loc, "delegates are specific to D and do not have a counterpart representation in C or C++");
+                dsym.errors = true;
+            }
+        }
 
         bool isBlit = false;
         uinteger_t sz;
