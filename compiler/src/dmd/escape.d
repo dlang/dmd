@@ -1131,6 +1131,7 @@ private bool checkReturnEscapeImpl(ref Scope sc, Expression e, bool refs, bool g
     if (log) printf("[%s] checkReturnEscapeImpl, refs: %d e: `%s`\n", e.loc.toChars(), refs, e.toChars());
 
     bool result = false;
+    scope EscapeByResults er;
     void onValue(VarDeclaration v)
     {
         if (log) printf("byvalue `%s`\n", v.toChars());
@@ -1139,7 +1140,7 @@ private bool checkReturnEscapeImpl(ref Scope sc, Expression e, bool refs, bool g
 
         Dsymbol p = v.toParent2();
 
-        if (p == sc.func && inferReturn(sc.func, v, /*returnScope:*/ true))
+        if (p == sc.func && (!er.arrayLiteralDepth || v.isScope()) && inferReturn(sc.func, v, /*returnScope:*/ true))
         {
             return;
         }
@@ -1366,7 +1367,7 @@ private bool checkReturnEscapeImpl(ref Scope sc, Expression e, bool refs, bool g
     }
 
 
-    scope EscapeByResults er = EscapeByResults(&onRef, &onValue, &onFunc, &onExp);
+    er = EscapeByResults(&onRef, &onValue, &onFunc, &onExp);
 
     if (refs)
         escapeByRef(e, er);
@@ -1608,6 +1609,7 @@ void escapeExp(Expression e, ref scope EscapeByResults er, int deref)
         Type tb = e.type.toBasetype();
         if (tb.isStaticOrDynamicArray())
         {
+            ++er.arrayLiteralDepth;
             if (e.basis)
                 escapeExp(e.basis, er, deref);
             foreach (el; *e.elements)
@@ -1615,6 +1617,7 @@ void escapeExp(Expression e, ref scope EscapeByResults er, int deref)
                 if (el)
                     escapeExp(el, er, deref);
             }
+            --er.arrayLiteralDepth;
         }
     }
 
@@ -1960,6 +1963,9 @@ struct EscapeByResults
     /// When forwarding a temp var to its initializer,
     /// keep track of the temp var to break endless loops
     private VarDeclaration lastTemp = null;
+
+    /// Non-zero while visiting array literal elements, which are copied into allocated memory
+    private int arrayLiteralDepth = 0;
 }
 
 /*************************
