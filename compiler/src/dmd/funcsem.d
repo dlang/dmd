@@ -1511,7 +1511,7 @@ L2:
     if (funcdecl.isOverride)
     {
         if (funcdecl.storage_class & STC.disable)
-            eSink.deprecation(funcdecl.loc,
+            eSink.error(funcdecl.loc,
                         "`%s` cannot be annotated with `@disable` because it is overriding a function in the base class",
                         funcdecl.toPrettyChars);
 
