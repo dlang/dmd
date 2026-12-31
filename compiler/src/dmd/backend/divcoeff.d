@@ -208,6 +208,102 @@ bool udiv_coefficients(int N, ullong d, int* pshpre, ullong* pm, int* pshpost)
     return mhighbit;
 }
 
+/*************************************
+ * Compute Granlund-Montgomery exact unsigned divisibility parameters
+ * for checking `(n % d) == 0` over N-bit unsigned integers (`N` is 32 or 64).
+ *
+ * Factor `d = dOdd * 2^tz` where `dOdd` is odd. Since `gcd(dOdd, 2^N) = 1`,
+ * `dOdd` has a unique multiplicative inverse `modInv` modulo `2^N`. Then:
+ *
+ *   `(n % d) == 0`  iff  `rorN(n * modInv, tz) <= floor((2^N - 1) / d)`
+ *
+ * Params:
+ *      N      = bit width (32 or 64)
+ *      d      = constant unsigned divisor (`d > 2`, not a power of 2)
+ *      modInv = receives modular inverse of `d >> tz` modulo `2^N`
+ *      tz     = receives trailing zero count of `d`
+ *      maxQ   = receives `floor((2^N - 1) / d)`
+ */
+void udiv_exact_divisibility(int N, ullong d, out ullong modInv, out uint tz, out ullong maxQ)
+{
+    assert(N == 32 || N == 64);
+    if (N == 32)
+        d &= 0xFFFF_FFFFUL;
+    assert(d != 0);
+
+    uint shift = 0;
+    while ((d & 1) == 0)
+    {
+        ++shift;
+        d >>= 1;
+    }
+
+    const ullong dOdd = d;
+    // Restore original divisor to compute floor((2^N - 1) / origD).
+    const ullong origD = dOdd << shift;
+
+    // Every odd integer satisfies dOdd * dOdd == 1 (mod 8), so inv = dOdd starts with
+    // 3 accurate bits. Newton-Raphson doubles precision each step: 3 -> 6 -> 12 -> 24 -> 48 -> 96.
+    // Thus 4 iterations suffice for 32-bit and 5 iterations suffice for 64-bit.
+    ullong inv = dOdd;
+    inv *= 2 - dOdd * inv;
+    inv *= 2 - dOdd * inv;
+    inv *= 2 - dOdd * inv;
+    inv *= 2 - dOdd * inv;
+
+    if (N == 32)
+    {
+        modInv = inv & 0xFFFF_FFFFUL;
+        maxQ = 0xFFFF_FFFFUL / origD;
+    }
+    else
+    {
+        inv *= 2 - dOdd * inv;
+        modInv = inv;
+        maxQ = ullong.max / origD;
+    }
+    tz = shift;
+}
+
+@trusted
+unittest
+{
+    static ulong rorN(int N, ulong x, uint s)
+    {
+        if (s == 0) return x;
+        if (N == 32)
+        {
+            uint u = cast(uint) x;
+            return (u >> s) | (u << (32 - s));
+        }
+        return (x >> s) | (x << (64 - s));
+    }
+
+    foreach (N; [32, 64])
+    {
+        immutable ulong mask = (N == 32) ? 0xFFFF_FFFFUL : ulong.max;
+        foreach (ulong d; [3UL, 5, 6, 7, 10, 12, 13, 14, 15, 17, 100, 14_007, 3UL << 30, 0xFFFF_FFFBUL, 0xFFFF_FFFEUL, 0xFFFF_FFFFUL, 3UL << 62, ulong.max])
+        {
+            if (N == 32 && d > 0xFFFF_FFFFUL)
+                continue;
+            ullong inv, maxQ;
+            uint tz;
+            udiv_exact_divisibility(N, d, inv, tz, maxQ);
+            const ulong dm = d & mask;
+            foreach (ulong n; [0UL, 1, dm - 1, dm, (dm + 1) & mask, (dm * 2) & mask, (dm * 3) & mask, mask - 1, mask])
+            {
+                bool got = rorN(N, (n * inv) & mask, tz) <= maxQ;
+                bool expected = (n % dm) == 0;
+                assert(got == expected);
+            }
+            ulong maxMult = (mask / dm) * dm;
+            assert(rorN(N, (maxMult * inv) & mask, tz) <= maxQ);
+            if (maxMult < mask)
+                assert(rorN(N, ((maxMult + 1) * inv) & mask, tz) > maxQ);
+        }
+    }
+}
+
 @trusted
 unittest
 {

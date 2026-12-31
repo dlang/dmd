@@ -42,6 +42,7 @@ import dmd.backend.ty;
 import dmd.backend.type;
 
 import dmd.backend.dvec;
+import dmd.backend.divcoeff : udiv_exact_divisibility;
 
 
 nothrow:
@@ -4410,6 +4411,59 @@ private elem* elpost(elem* e, Goal goal)
  *      (e != 0) => (bool e)
  */
 
+/********************************
+ * Rewrite `(u % C) == 0` / `(u % C) != 0` into Granlund-Montgomery exact
+ * unsigned divisibility `ror(u * modInv, tz) <= maxQ` (or `> maxQ`).
+ * Handles both direct `OPmod(u, C)` and lowered `OPmsw(OPremquo(u, C))`.
+ */
+@trusted
+private elem* tryExactUnsignedDivisibility(elem* e, Goal goal, OPER newOp)
+{
+    if (!OPTIMIZER)
+        return null;
+    elem* e1 = e.E1;
+    if (e1.Ecount)
+        return null;
+    elem* emod = (e1.Eoper == OPmod) ? e1
+        : (e1.Eoper == OPmsw && tyuns(e1.Ety) && e1.E1 && e1.E1.Eoper == OPremquo) ? e1.E1 : null;
+    if (!emod || emod.Ecount || !emod.E2 || emod.E2.Eoper != OPconst)
+        return null;
+
+    tym_t mty = tybasic(emod.E1.Ety);
+    int msz = tysize(mty);
+    if (!tyuns(mty) || !(msz == 4 || (msz == 8 && I64)) || !tyuns(emod.E2.Ety) ||
+        tysize(emod.E2.Ety) != msz || !tyintegral(e.E2.Ety))
+        return null;
+
+    ulong d = cast(ulong) el_tolong(emod.E2);
+    if (msz == 4)
+        d &= 0xFFFF_FFFFUL;
+    if (d <= 2 || (d & (d - 1)) == 0)
+        return null;
+
+    ulong modInv, maxQ;
+    uint tz;
+    udiv_exact_divisibility(msz * 8, d, modInv, tz, maxQ);
+    // Avoid regressing 64-bit even divisors (e.g. x % 12 == 0) where DMD
+    // currently spills callee-saved RBX for the 64-bit maxQ immediate + ROR.
+    if (msz == 8 && tz > 0)
+        return null;
+
+    elem* u = emod.E1;
+    emod.E1 = null;
+    el_free(e1);
+
+    elem* prod = el_bin(OPmul, mty, u, el_long(mty, cast(targ_llong) modInv));
+    if (tz != 0)
+        prod = el_bin(OPror, mty, prod, el_long(TYint, tz));
+
+    e.E1 = prod;
+    el_free(e.E2);
+    e.E2 = el_long(mty, cast(targ_llong) maxQ);
+    e.Eoper = cast(ubyte) newOp;
+    return optelem(e, goal);
+}
+
 @trusted
 private elem* elcmp(elem* e, Goal goal)
 {
@@ -4616,6 +4670,8 @@ private elem* elcmp(elem* e, Goal goal)
                     goto case OPeqeq;
 
                 case OPeqeq:
+                    if (auto r = tryExactUnsignedDivisibility(e, goal, OPle))
+                        return r;
                     op = OPnot;
                     goto L5;
 
@@ -4625,6 +4681,8 @@ private elem* elcmp(elem* e, Goal goal)
                     goto case OPne;
 
                 case OPne:
+                    if (auto r = tryExactUnsignedDivisibility(e, goal, OPgt))
+                        return r;
                     op = OPbool;
                 L5:
                     e.Eoper = op;
