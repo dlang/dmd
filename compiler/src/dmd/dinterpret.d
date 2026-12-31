@@ -3188,7 +3188,7 @@ public:
     private alias fp_t = extern (D) UnionExp function(Loc loc, Type, Expression, Expression);
     private alias fp2_t = extern (D) bool function(Loc loc, EXP, Expression, Expression);
 
-    extern (D) private void interpretCommon(BinExp e, fp_t fp)
+    extern (D) private void interpretCommon(BinExp e, fp_t fp, fp2_t cmp = null)
     {
         debug (LOG)
         {
@@ -3276,6 +3276,8 @@ public:
             }
         }
 
+        auto tvec = e.type.toBasetype().isTypeVector();
+
         /******************************************
          * Perform the operation fp on operands e1 and e2.
          */
@@ -3332,10 +3334,14 @@ public:
                 return ue;
             }
 
+            if (cmp)
+            {
+                emplaceExp!IntegerExp(&ue, loc, (*cmp)(loc, e.op, e1, e2) ? -1 : 0, tvec.elementType());
+                return ue;
+            }
             return (*fp)(loc, type, e1, e2);
         }
 
-        auto tvec = e.type.toBasetype().isTypeVector();
         *pue = evaluate(e.loc, tvec ? tvec.basetype : e.type, e1, e2);
         result = (*pue).exp();
         if (CTFEExp.isCantExp(result))
@@ -3358,6 +3364,11 @@ public:
         debug (LOG)
         {
             printf("%s BinExp::interpretCompareCommon() %s\n", e.loc.toChars(), e.toChars());
+        }
+        if (e.type.toBasetype().isTypeVector())
+        {
+            interpretCommon(e, null, fp);
+            return;
         }
         UnionExp ue1 = void;
         UnionExp ue2 = void;
