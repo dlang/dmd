@@ -11,6 +11,7 @@
     Copyright:  Copyright (c) 2016 Sociomantic Labs. All rights reserved.
     License:    $(HTTP www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
     Authors:    Nemanja Boric
+    Source:     $(DRUNTIMESRC core/sys/linux/ifaddrs.d)
 
 *******************************************************************************/
 

@@ -11,6 +11,7 @@
     Copyright:  Copyright © 2020, The D Language Foundation
     License:    $(HTTP www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
     Authors:    Daniel Graczer
+    Source:     $(DRUNTIMESRC core/sys/darwin/ifaddrs.d)
 
 *******************************************************************************/
 

@@ -258,6 +258,7 @@ enum CTFEGoal : int
 {
     RValue,     /// Must return an Rvalue (== CTFE value)
     LValue,     /// Must return an Lvalue (== CTFE reference)
+    RConst,     /// Must return an Rvalue, but can assume it is not modified, e.g. an AA key
     Nothing,    /// The return value is not required
 }
 
@@ -1512,7 +1513,7 @@ Expression interpretStatement(UnionExp* pue, Statement s, InterState* istate)
         }
 
         TypeFunction tf = cast(TypeFunction)istate.fd.type;
-        if (ex && !tf.isRef && (ex.type.toBasetype().ty == Tstruct || ex.type.toBasetype().ty == Tsarray || ex.type.toBasetype().ty == Tvector))
+        if (ex && !tf.isRef && isValueAggregate(ex.type))
             ex = copyLiteral(ex).copy();
 
         Statement target = istate.gotoTarget;
@@ -2538,7 +2539,7 @@ public:
 
         Type tb = e.type.toBasetype();
         Type tn = tb.nextOf().toBasetype();
-        bool wantCopy = (tn.ty == Tsarray || tn.ty == Tstruct || tn.ty == Tvector);
+        const wantCopy = isValueAggregate(tn);
 
         auto basis = interpretRegion(e.basis, istate);
         if (exceptionOrCant(basis))
@@ -2598,7 +2599,8 @@ public:
             ale.ownedByCtfe = OwnedBy.ctfe;
             result = ale;
         }
-        else if ((cast(TypeNext)e.type).next.mod & (MODFlags.const_ | MODFlags.immutable_))
+        else if ((cast(TypeNext)e.type).next.mod & (MODFlags.const_ | MODFlags.immutable_)
+                 || goal == CTFEGoal.RConst)
         {
             // If it's immutable, we don't need to dup it
             result = e;
@@ -2717,7 +2719,7 @@ public:
         {
             auto evalue = (*valuesx)[i];
 
-            auto ek = interpretRegion(ekey, istate);
+            auto ek = interpretRegion(ekey, istate, CTFEGoal.RConst);
             if (exceptionOrCant(ek))
                 return;
             auto ev = interpretRegion(evalue, istate);
@@ -2748,7 +2750,7 @@ public:
 
         /* Remove duplicate keys, the last one wins
          */
-        if (!e.keysUnique)
+        if (!e.keysUnique || keysx !is e.keys)
         {
             if (auto overridden = findOverriddenKeys(e.loc, keysx))
             {
@@ -2766,7 +2768,7 @@ public:
                 keysx = newKeys;
                 valuesx = newValues;
             }
-            else
+            else if (keysx is e.keys)
                 e.keysUnique = true;
         }
 
@@ -2782,6 +2784,12 @@ public:
             aae.ownedByCtfe = OwnedBy.ctfe;
             aae.keysUnique = true;
             result = aae;
+        }
+        else if (e.type.mod & (MODFlags.const_ | MODFlags.immutable_) || goal == CTFEGoal.RConst)
+        {
+            // A const/immutable AA literal needs no copy: its keys and
+            // values were not changed above, so sharing `e` is safe.
+            result = e;
         }
         else
         {
@@ -2897,6 +2905,11 @@ public:
             sle.ownedByCtfe = OwnedBy.ctfe;
             sle.origin = e.origin;
             result = sle;
+        }
+        else if (goal == CTFEGoal.RConst)
+        {
+            // using e without copy not allowed for const/immutable struct as it can change fields in a ctor
+            result = e;
         }
         else
         {
@@ -3550,7 +3563,7 @@ public:
 
             // Get the value to return. Note that 'newval' is an Lvalue,
             // so if we need an Rvalue, we have to interpret again.
-            if (goal == CTFEGoal.RValue)
+            if (goal == CTFEGoal.RValue || goal == CTFEGoal.RConst)
                 result = interpretRegion(newval, istate);
             else
                 result = e1; // VarExp is a CTFE reference
@@ -3691,9 +3704,7 @@ public:
                     || e.op == EXP.unsignedRightShiftAssign;
                 if (e.e1.op == EXP.cast_ && !isShiftAssign)
                 {
-                    oldval = ctfeCast(pue, e.loc, e.e1.type, e.e1.type, oldval);
-                    if (oldval == pue.exp())
-                        oldval = pue.copy();
+                    oldval = moveToRegion(pue, ctfeCast(pue, e.loc, e.e1.type, e.e1.type, oldval));
                 }
                 if (e.e1.type.toBasetype().ty == Tvector)
                 {
@@ -3713,7 +3724,8 @@ public:
                     }
                 }
 
-                newval = (*fp)(e.loc, isShiftAssign ? e.type : e.e1.type, oldval, newval).copy();
+                auto ue = (*fp)(e.loc, isShiftAssign ? e.type : e.e1.type, oldval, newval);
+                newval = moveToRegion(&ue, ue.exp());
             }
             else if (e.e2.type.isIntegral() &&
                      (e.op == EXP.addAssign ||
@@ -3721,9 +3733,7 @@ public:
                       e.op == EXP.plusPlus ||
                       e.op == EXP.minusMinus))
             {
-                newval = pointerArithmetic(pue, e.loc, e.op, e.type, oldval, newval).copy();
-                if (newval == pue.exp())
-                    newval = pue.copy();
+                newval = moveToRegion(pue, pointerArithmetic(pue, e.loc, e.op, e.type, oldval, newval));
             }
             else
             {
@@ -3748,12 +3758,9 @@ public:
              */
 
             // Determine the return value
-            result = ctfeCast(pue, e.loc, e.type, e.type, fp && post ? oldval : newval);
+            result = moveToRegion(pue, ctfeCast(pue, e.loc, e.type, e.type, fp && post ? oldval : newval));
             if (exceptionOrCant(result))
                 return;
-
-            if (result == pue.exp())
-                result = pue.copy();
 
             size_t oldlen = cast(size_t)oldval.toInteger();
             size_t newlen = cast(size_t)newval.toInteger();
@@ -3791,9 +3798,7 @@ public:
                 UnionExp utmp = void;
                 oldval = resolveSlice(oldval, &utmp);
 
-                newval = changeArrayLiteralLength(pue, e.loc, cast(TypeArray)t, oldval, oldlen, newlen);
-                if (newval == pue.exp())
-                    newval = pue.copy();
+                newval = moveToRegion(pue, changeArrayLiteralLength(pue, e.loc, cast(TypeArray)t, oldval, oldlen, newlen));
             }
 
             e1 = assignToLvalue(e, e1, newval, istate);
@@ -3815,11 +3820,9 @@ public:
                     tval = e.e2.type;
             }
 
-            newval = ctfeCast(pue, e.loc, tval, tval, newval);
+            newval = moveToRegion(pue, ctfeCast(pue, e.loc, tval, tval, newval));
             if (exceptionOrCant(newval))
                 return;
-            if (newval == pue.exp())
-                newval = pue.copy();
             if (auto dve = e1.isDotVarExp())
                 if (auto bf = dve.var.isBitFieldDeclaration())
                     newval = truncateBitField(newval, bf);
@@ -3827,12 +3830,10 @@ public:
             // Determine the return value
             if (goal == CTFEGoal.LValue) // https://issues.dlang.org/show_bug.cgi?id=14371
                 result = e1;
+            else if (fp && post)
+                result = moveToRegion(pue, ctfeCast(pue, e.loc, tval, tval, oldval));
             else
-            {
-                result = ctfeCast(pue, e.loc, tval, tval, fp && post ? oldval : newval);
-                if (result == pue.exp())
-                    result = pue.copy();
-            }
+                result = newval;
             if (exceptionOrCant(result))
                 return;
         }
@@ -4064,7 +4065,7 @@ public:
             // Static arrays are value types: assigning one must deep-copy the
             // payload, otherwise both variables alias the same literal and
             // mutating one is visible through the other.
-            if (wantCopy || t1b.ty == Tsarray || t1b.ty == Tvector)
+            if (isValueAggregate(t1b))
                 newval = copyLiteral(newval).copy();
 
             if (t1b.ty == Tsarray && e.op == EXP.construct && e.e2.isLvalue())
@@ -4915,9 +4916,7 @@ public:
         {
             if (goal != CTFEGoal.LValue) // Peel off CTFE reference if it's unnecessary
             {
-                if (result == pue.exp())
-                    result = pue.copy();
-                result = interpret(pue, result, istate);
+                result = interpret(pue, moveToRegion(pue, result), istate);
             }
         }
         if (!exceptionOrCantInterpret(result))
@@ -5370,8 +5369,7 @@ public:
             result = CTFEExp.cantexp;
             return;
         }
-        if (result == pue.exp())
-            result = result.copy();
+        result = moveToRegion(pue, result);
     }
 
     override void visit(SliceExp e)
@@ -6363,12 +6361,17 @@ Expression interpret(Expression e, InterState* istate, CTFEGoal goal = CTFEGoal.
 Expression interpretRegion(Expression e, InterState* istate, CTFEGoal goal = CTFEGoal.RValue)
 {
     UnionExp ue = void;
-    auto result = interpret(&ue, e, istate, goal);
-    auto uexp = ue.exp();
-    if (result != uexp)
-        return result;
+    return moveToRegion(&ue, interpret(&ue, e, istate, goal));
+}
+
+/// If `e` is in the temporary `pue`, copy it to the region so that `pue` can be reused
+private Expression moveToRegion(UnionExp* pue, Expression e)
+{
+    auto uexp = pue.exp();
+    if (e != uexp)
+        return e;
     if (mem.isGCEnabled)
-        return ue.copy();
+        return pue.copy();
 
     // mimicking UnionExp.copy, but with region allocation
     switch (uexp.op)
@@ -7076,7 +7079,7 @@ private Expression interpret_aaIn(UnionExp* pue, InterState* istate, Expression 
  * interpreting the whole literal, which copies it.
  * Only done if all keys are integers or strings and all values are scalars
  * or strings, as interpreting those can't fail or have side effects.
- * Returns: null if the literal isn't that simple or the key is missing
+ * Returns: null if the literal isn't that simple or CTFEExp.cantexp if the key is missing
  */
 private Expression readAALiteral(UnionExp* pue, InterState* istate, Expression aa, Expression key)
 {
@@ -7096,7 +7099,10 @@ private Expression readAALiteral(UnionExp* pue, InterState* istate, Expression a
     size_t idx;
     Expression value = findKeyInAA(aa.loc, ale, ekey, &idx);
     if (!value)
-        return null;
+    {
+        global.errorSink.error(aa.loc, "key `%s` (value `%s`) not found in associative array `%s`", key.toErrMsg(), ekey.toErrMsg(), aa.toErrMsg());
+        return CTFEExp.cantexp;
+    }
     value = interpretRegion(value, istate);
     if (exceptionOrCantInterpret(value))
         return value;
@@ -7132,7 +7138,7 @@ private Expression interpret_aaGetRvalueX(UnionExp* pue, InterState* istate, Exp
     Expression result = findKeyInAA(aa.loc, aalit, e2, &idx);
     if (!result)
     {
-        eSink.error(aa.loc, "key `%s` not found in associative array `%s`", key.toErrMsg(), aa.toErrMsg());
+        eSink.error(aa.loc, "key `%s` (value `%s`) not found in associative array `%s`", key.toErrMsg(), e2.toErrMsg(), aa.toErrMsg());
         return  CTFEExp.cantexp;
     }
 

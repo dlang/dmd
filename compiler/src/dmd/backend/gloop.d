@@ -2079,18 +2079,16 @@ private void findbasivs(ref GlobalOptimizer go, ref Loop l)
         elem_debug(n);
         if (OTassign(n.Eoper) && n.E1.Eoper == OPvar)
         {
-            Symbol* s;                  /* if unambiguous def           */
-
-            s = n.E1.Vsym;
+            Symbol* s = n.E1.Vsym;                /* if unambiguous def           */
             if (symbol_isintab(s))
             {
-                SYMIDX v;
-
-                v = n.E1.Vsym.Ssymnum;
+                SYMIDX v = s.Ssymnum;
                 if ((n.Eoper == OPaddass || n.Eoper == OPminass ||
                      n.Eoper == OPpostinc || n.Eoper == OPpostdec) &&
                         (n.E2.Eoper == OPconst || /* if x += c or x -= c          */
-                         n.E2.Eoper == OPvar && isLI(n.E2)))
+                         n.E2.Eoper == OPvar && isLI(n.E2)) &&
+                    !tyfloating(n.E1.Ety)
+                   )
                 {
                     if (vec_testbit(v,poss))
                         /* We've already seen this def elem,    */

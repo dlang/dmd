@@ -16,6 +16,7 @@
     Standards:  POSIX.1-2001, POSIX.1-2008
     See_Also:
        http://pubs.opengroup.org/onlinepubs/009695399/functions/iconv_open.html
+    Source:     $(DRUNTIMESRC core/sys/posix/iconv.d)
 
 *******************************************************************************/
 

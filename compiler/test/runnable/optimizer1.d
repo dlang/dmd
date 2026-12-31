@@ -988,9 +988,10 @@ void test24644()
     assert(1 / f_24644(-1.0) < 0);
 }
 
-static if (0)
-{
-double f_24351f(int n)
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24648
+
+double f_24648(int n)
 {
     double x = 0, last = 0;
     for (int i = 0; i < n; ++i)
@@ -1001,11 +1002,13 @@ double f_24351f(int n)
     return last;
 }
 
-void test24351f()
+void test24648()
 {
-    assert(f_24351f(1000) == 999 * 0.1);
+    assert(f_24648(1000) == 999 * 0.1);
 }
 
+static if (0)
+{
 version (D_SIMD)
 {
     float4 f_24351c(float4 x) { return -x; }
@@ -1078,6 +1081,17 @@ int test24354()
 }
 
 /****************************************************/
+// https://github.com/dlang/dmd/issues/24639
+
+__gshared ubyte g24639 = 2;
+void f24639() { g24639 |= 0xFFFF_FFFFUL; }
+void test24639()
+{
+    f24639();
+    assert(g24639 == 0xFF);
+}
+
+/****************************************************/
 // https://github.com/dlang/dmd/issues/24351
 
 static if (0)
@@ -1104,6 +1118,20 @@ void test24351l()
 {
     assert(f_24351l(1, double.nan) == 1);
 }
+}
+
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24638
+
+struct S24638 { byte a; long b : 3; }
+int f(S24638) { return 0; }
+void t24638() { f(S24638.init); }
+
+void test24638()
+{
+    int x = 1;
+    t24638();
+    assert(x == 1);
 }
 
 /**************************************************/
@@ -1174,12 +1202,14 @@ void main()
     test24642();
     test24643();
     test24644();
-    //test24351f();
+    test24648();
     //version (D_SIMD) test24351c();
     //test24351h();
     //test24351i();
     //test24351k();
     //assert(test24354() == 0);
     //test24351j();
+    test24639();
     //test24351l();
+    test24638();
 }

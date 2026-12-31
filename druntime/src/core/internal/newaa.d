@@ -593,6 +593,7 @@ V* _aaGetX(K, V, K2, V2)(auto ref scope V[K] a, auto ref K2 key, out bool found,
         aa.used++;
     p.hash = hash;
     aa.firstUsed = min(aa.firstUsed, cast(uint)pi);
+    ++aa.invalidations;
     return &p.entry.value;
 }
 

@@ -4,6 +4,7 @@
   * Copyright: Copyright © 2021, The D Language Foundation
   * License: <a href="http://www.boost.org/LICENSE_1_0.txt">Boost License 1.0</a>.
   * Authors: Iain Buclaw
+  * Source:  $(DRUNTIMESRC core/sys/netbsd/sys/sysctl.d)
   */
 module core.sys.netbsd.sys.sysctl;
 

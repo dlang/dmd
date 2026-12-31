@@ -4,6 +4,7 @@
  * Copyright: Copyright Nemanja Boric 2016.
  * License:   $(HTTP www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
  * Authors:   Nemanja Boric
+ * Source:    $(DRUNTIMESRC core/sys/linux/sys/file.d)
  */
 module core.sys.linux.sys.file;
 

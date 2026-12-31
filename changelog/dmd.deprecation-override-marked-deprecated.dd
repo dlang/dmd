@@ -1,0 +1,19 @@
+An error is now issued for marking an overriding function `deprecated` when the base method isn't
+
+Marking only the override `deprecated` doesn't stop calls through the base
+class's (non-deprecated) method, so it gave a false sense of safety. This
+used to give a deprecation, it is now an error:
+
+-------
+class Base
+{
+    void foo() {}
+}
+
+class Derived : Base
+{
+    deprecated override void foo() {} // Error: cannot be marked as `deprecated` because it is overriding a function in the base class
+}
+-------
+
+Marking both the base method and the override `deprecated` is still allowed.
