@@ -3984,6 +3984,7 @@ public:
             }
 
             ArrayLiteralExp existingAE = aggregate.isArrayLiteralExp();
+            unshareElements(existingAE);
             if (existingAE.ownedByCtfe != OwnedBy.ctfe)
             {
                 Expression literal = existingAE.aaLiteral ? existingAE.aaLiteral : existingAE;
@@ -4215,6 +4216,7 @@ public:
         }
         if (auto existingAE = aggregate.isArrayLiteralExp())
         {
+            unshareElements(existingAE);
             if (existingAE.ownedByCtfe != OwnedBy.ctfe)
             {
                 eSink.error(e.loc, "cannot modify read-only constant `%s`", existingAE.toErrMsg());
@@ -5627,7 +5629,8 @@ public:
         // We know we still own it, because we interpreted both e1 and e2
         if (auto ale = result.isArrayLiteralExp())
         {
-            ale.ownedByCtfe = OwnedBy.ctfe;
+            if (ale.ownedByCtfe != OwnedBy.ctfeShared)
+                ale.ownedByCtfe = OwnedBy.ctfe;
 
             // https://issues.dlang.org/show_bug.cgi?id=14686
             foreach (elem; *ale.elements)
