@@ -953,7 +953,8 @@ extern (C++) final class FuncLiteralDeclaration : FuncDeclaration
     override bool isNested() const
     {
         //printf("FuncLiteralDeclaration::isNested() '%s'\n", toChars());
-        return (tok != TOK.function_) && !isThis();
+        return (tok == TOK.delegate_ ||
+            (tok == TOK.reserved && (semanticRun < PASS.semantic3done || vthis !is null))) && !isThis();
     }
 
     override inout(AggregateDeclaration) isThis() inout
@@ -964,7 +965,8 @@ extern (C++) final class FuncLiteralDeclaration : FuncDeclaration
     override const(char)* kind() const
     {
         // GCC requires the (char*) casts
-        return (tok != TOK.function_) ? "delegate" : "function";
+        return (tok == TOK.delegate_ ||
+            (tok == TOK.reserved && (semanticRun < PASS.semantic3done || vthis !is null))) ? "delegate" : "function";
     }
 
     override const(char)* toPrettyChars(bool QualifyTypes = false, bool keepOneMember = false)

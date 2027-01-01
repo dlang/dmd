@@ -767,6 +767,8 @@ void issue22282()
 
 /************************************************/
 // https://github.com/dlang/dmd/issues/21627
+// https://github.com/dlang/dmd/issues/21915
+// https://github.com/dlang/dmd/issues/24762
 
 void issue21627()
 {
@@ -799,6 +801,89 @@ void issue21627()
     assert(X2.a.z(41) == 42);
 }
 
+void issue21915()
+{
+    static struct Choices
+    {
+        string[] delegate() x;
+    }
+
+    static string[] foo = ["a"];
+
+    struct A
+    {
+        void Test(@Choices(() => foo) int a) {}
+    }
+
+    static if (is(typeof(A.Test) Params == __parameters))
+    {
+        static cool = __traits(getAttributes, Params[0 .. 1])[0];
+        assert(cool.x()[0] == "a");
+
+        enum cool2 = __traits(getAttributes, Params[0 .. 1])[0];
+        assert(cool2.x()[0] == "a");
+    }
+}
+
+void issue24762()
+{
+    enum e = (int v) => v + 1;
+
+    // delegate first, then function pointer
+    {
+        int delegate(int) d = e;
+        int function(int) f = e;
+        assert(f(1) == 2);
+        assert(d(1) == 2);
+    }
+
+    // function pointer first, then delegate
+    {
+        int function(int) f = e;
+        int delegate(int) d = e;
+        assert(f(1) == 2);
+        assert(d(1) == 2);
+    }
+
+    // UDA used as both function pointer and delegate
+    @((int v) => v + 1) int u;
+    {
+        int function(int) f = __traits(getAttributes, u)[0];
+        int delegate(int) d = __traits(getAttributes, u)[0];
+        assert(f(41) == 42);
+        assert(d(41) == 42);
+    }
+
+    // Aliased lambda called directly before converting to delegate
+    alias fl = (int v) => v + 1;
+    {
+        assert(fl(1) == 2);
+        int delegate(int) d = fl;
+        assert(d(1) == 2);
+    }
+
+    // Non-copyable struct value parameter forwarding in @safe
+    static struct NC
+    {
+        int v;
+        @disable this(this);
+    }
+    enum f_nc = (NC s) => s.v + 1;
+    () @safe {
+        int delegate(NC) @safe d_nc = f_nc;
+        assert(d_nc(NC(41)) == 42);
+    }();
+
+    // CTFE
+    static int ctfeTest()
+    {
+        int delegate(int) d = e;
+        int function(int) f = e;
+        return d(20) + f(20);
+    }
+    static assert(ctfeTest() == 42);
+}
+
 /************************************************/
 
 int main()
@@ -825,6 +910,8 @@ int main()
     test20();
     issue22282();
     issue21627();
+    issue21915();
+    issue24762();
 
     printf("Success\n");
     return 0;

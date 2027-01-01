@@ -1946,7 +1946,7 @@ private final class DsymbolPrettyPrintVisitor : Visitor
         hgs.funcLiterals.push(f);
         scope (exit) hgs.funcLiterals.pop();
 
-        if (f.tok != TOK.reserved && !hgs.errorMsg)
+        if ((f.tok != TOK.reserved || (f.semanticRun >= PASS.semantic3done && !f.isNested())) && !hgs.errorMsg)
         {
             buf.put(f.kind());
             buf.put(' ');
