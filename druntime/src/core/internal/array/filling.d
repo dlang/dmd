@@ -34,7 +34,8 @@ void _d_arrayfill(Dst, bool isZero, N...)(scope Dst dst, auto ref Pattern!(Dst, 
     pure nothrow @nogc
 {
     alias T = typeof(dst[0]);
-    static assert(N.length ? is(Dst == T*) : is(Dst == T[]));
+    // Rebuilding T* or T[] after attribute inference can change its mangling.
+    static assert(N.length ? is(Dst == E*, E) : is(Dst == E[], E));
     static if (N.length)
         enum count = N[0];
     else

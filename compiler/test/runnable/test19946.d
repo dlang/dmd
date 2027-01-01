@@ -89,10 +89,29 @@ void testComplexFill()
     assert(row.data[1].re == 1 && row.data[1].im == 2);
 }
 
+T increment(T)(T value) { return value + 1; }
+
+struct Buffer(T, alias next = increment!T)
+{
+    struct Item { T value; }
+
+    static void fill(Item[] items)
+    {
+        items[] = Item(1);
+        items.ptr[0 .. 2] = Item(next(items[0].value));
+    }
+}
+
 int main()
 {
     testFillBounds();
     testComplexFill();
+
+    alias B = Buffer!int;
+    B.Item[3] items;
+    B.fill(items);
+    assert(items[0].value == 2 && items[1].value == 2 && items[2].value == 1);
+
     Tests!byte.test1();
     Tests!short.test1();
     Tests!int.test1();
