@@ -3145,6 +3145,20 @@ public:
         Expression e1 = interpret(&ue, e.e1, istate);
         if (exceptionOrCant(e1))
             return;
+        if (auto tvec = e.type.toBasetype().isTypeVector())
+        {
+            if (auto ve = e1.isVectorExp())
+                e1 = interpretVectorToArray(&ue, ve);
+
+            auto ale = e1.isArrayLiteralExp();
+            auto elements = new Expressions(ale.length);
+            auto fp = e.op == EXP.negate ? &Neg : &Com;
+            foreach (i, ref el; *elements)
+                el = fp(tvec.elementType(), ale[i]).copy();
+            result = arrayToVector(pue, e, new ArrayLiteralExp(e.loc, tvec.basetype, elements));
+            return;
+        }
+
         switch (e.op)
         {
         case EXP.negate:
@@ -3347,16 +3361,7 @@ public:
         if (CTFEExp.isCantExp(result))
             eSink.error(e.loc, "`%s` cannot be interpreted at compile time", e.toErrMsg());
         else if (tvec)
-        {
-            auto array = pue.copy().isArrayLiteralExp();
-            array.ownedByCtfe = OwnedBy.ctfe;
-            emplaceExp!(VectorExp)(pue, e.loc, array, tvec);
-            auto ve = pue.exp().isVectorExp();
-            ve.type = e.type;
-            ve.dim = cast(uint) array.length;
-            ve.ownedByCtfe = OwnedBy.ctfe;
-            result = ve;
-        }
+            result = arrayToVector(pue, e, pue.copy().isArrayLiteralExp());
     }
 
     extern (D) private void interpretCompareCommon(BinExp e, fp2_t fp)
@@ -5079,6 +5084,26 @@ public:
         }
         emplaceExp!(IntegerExp)(pue, e.loc, resolveArrayLength(e1), e.type);
         result = pue.exp();
+    }
+
+    /**
+     * Make a vector out of an array literal.
+     * Params:
+     *    pue = non-null pointer to temporary storage that is used to store the return value
+     *    e = Expression with the type and location of the vector
+     *    array = elements of the vector
+     * Returns:
+     *    resulting vector
+     */
+    static Expression arrayToVector(UnionExp* pue, Expression e, ArrayLiteralExp array)
+    {
+        array.ownedByCtfe = OwnedBy.ctfe;
+        emplaceExp!(VectorExp)(pue, e.loc, array, e.type.toBasetype());
+        auto ve = pue.exp().isVectorExp();
+        ve.type = e.type;
+        ve.dim = cast(uint) array.length;
+        ve.ownedByCtfe = OwnedBy.ctfe;
+        return ve;
     }
 
     /**
