@@ -996,7 +996,6 @@ private void markInvariants(ref GlobalOptimizer go, int gref, block* gblock, vec
             case OPstrcpy:
             case OPstrcat:
             case OPmemcpy:
-            case OPmemset:
                 markinvar(n.E2,rd);
                 markinvar(n.E1,rd);
                 updaterd(go.defnod, n, rd, null);

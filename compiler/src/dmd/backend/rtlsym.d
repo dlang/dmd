@@ -49,18 +49,6 @@ enum RTLSYM
     DINVARIANT,
     MEMCMP,
     MEMCPY,
-    MEMSET8,
-    MEMSET16,
-    MEMSET32,
-    MEMSET64,
-    MEMSET128,
-    MEMSET128ii,
-    MEMSET80,
-    MEMSET160,
-    MEMSETFLOAT,
-    MEMSETDOUBLE,
-    MEMSETSIMD,
-    MEMSETN,
 
     CALLFINALIZER,
     CALLINTERFACEFINALIZER,
@@ -177,18 +165,6 @@ Symbol* getRtlsym(RTLSYM i) @trusted
         case RTLSYM.DINVARIANT:             symbolz(rtlsym[i],FL.func,FREGSAVED,"_D2rt10invariant_12_d_invariantFC6ObjectZv", 0, tsdlib); break;
         case RTLSYM.MEMCMP:                 symbolz(rtlsym[i],FL.func,FREGSAVED,"memcmp",    0, t); break;
         case RTLSYM.MEMCPY:                 symbolz(rtlsym[i],FL.func,FREGSAVED,"memcpy",    0, t); break;
-        case RTLSYM.MEMSET8:                symbolz(rtlsym[i],FL.func,FREGSAVED,"memset",    0, t); break;
-        case RTLSYM.MEMSET16:               symbolz(rtlsym[i],FL.func,FREGSAVED,"_memset16", 0, t); break;
-        case RTLSYM.MEMSET32:               symbolz(rtlsym[i],FL.func,FREGSAVED,"_memset32", 0, t); break;
-        case RTLSYM.MEMSET64:               symbolz(rtlsym[i],FL.func,FREGSAVED,"_memset64", 0, t); break;
-        case RTLSYM.MEMSET128:              symbolz(rtlsym[i],FL.func,FREGSAVED,"_memset128",0, t); break;
-        case RTLSYM.MEMSET128ii:            symbolz(rtlsym[i],FL.func,FREGSAVED,"_memset128ii",0, t); break;
-        case RTLSYM.MEMSET80:               symbolz(rtlsym[i],FL.func,FREGSAVED,"_memset80", 0, t); break;
-        case RTLSYM.MEMSET160:              symbolz(rtlsym[i],FL.func,FREGSAVED,"_memset160",0, t); break;
-        case RTLSYM.MEMSETFLOAT:            symbolz(rtlsym[i],FL.func,FREGSAVED,"_memsetFloat", 0, t); break;
-        case RTLSYM.MEMSETDOUBLE:           symbolz(rtlsym[i],FL.func,FREGSAVED,"_memsetDouble", 0, t); break;
-        case RTLSYM.MEMSETSIMD:             symbolz(rtlsym[i],FL.func,FREGSAVED,"_memsetSIMD",0, t); break;
-        case RTLSYM.MEMSETN:                symbolz(rtlsym[i],FL.func,FREGSAVED,"_memsetn",  0, t); break;
         case RTLSYM.CALLFINALIZER:          symbolz(rtlsym[i],FL.func,FREGSAVED,"_d_callfinalizer", 0, t); break;
         case RTLSYM.CALLINTERFACEFINALIZER: symbolz(rtlsym[i],FL.func,FREGSAVED,"_d_callinterfacefinalizer", 0, t); break;
         case RTLSYM.ALLOCMEMORY:            symbolz(rtlsym[i],FL.func,FREGSAVED,"_d_allocmemory", 0, t); break;

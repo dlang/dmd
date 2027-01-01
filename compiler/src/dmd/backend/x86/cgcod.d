@@ -2652,7 +2652,6 @@ private immutable nothrow void function (ref CGstate, ref CodeBuilder,elem *,ref
     OPstrlen:  &cdstrlen,
     OPstrcpy:  &cdstrcpy,
     OPmemcpy:  &cdmemcpy,
-    OPmemset:  &cdmemset,
     OPstrcat:  &cderr,
     OPstrcmp:  &cdstrcmp,
     OPmemcmp:  &cdmemcmp,

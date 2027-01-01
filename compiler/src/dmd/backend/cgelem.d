@@ -733,104 +733,6 @@ private elem* elmemcmp(elem* e, Goal goal)
 }
 
 /****************************
- * For OPmemset
- */
-
-@trusted
-private elem* elmemset(elem* e, Goal goal)
-{
-    //printf("elmemset()\n");
-    elem_debug(e);
-
-    elem* ex = e.E1;
-    if (ex.Eoper == OPnp_fp)
-    {
-        eltonear(ex);
-        return e;
-    }
-
-    // lvalue OPmemset (nelems param value)
-    elem* enelems = e.E2.E1;
-    elem* evalue = e.E2.E2;
-
-    if (!(enelems.Eoper == OPconst && evalue.Eoper == OPconst && REGSIZE >= 4))
-        return e;
-
-    elem* e1 = e.E1;
-
-    if (e1.Eoper == OPcomma || OTassign(e1.Eoper))
-        return cgel_lvalue(e);    // replace ((e,v) memset e2) with (e,(v memset e2))
-
-    /* Attempt to replace OPmemset with a sequence of ordinary assignments,
-     * so cdmemset() will have fewer cases to deal with
-     */
-
-    const sz = tysize(evalue.Ety);
-    long nelems = el_tolong(enelems);
-    ulong value = el_tolong(evalue);
-
-    if (sz * nelems > REGSIZE * 4)
-        return e;
-
-    switch (sz)
-    {
-        case 1:  value = 0x0101_0101_0101_0101 * (value & 0xFF);       break;
-        case 2:  value = 0x0001_0001_0001_0001 * (value & 0xFFFF);     break;
-        case 4:  value = 0x0000_0001_0000_0001 * (value & 0xFFFFFFFF); break;
-        case 8:  break;
-        default:
-            return e;
-    }
-
-    ulong valuexor = 0;
-    if (sz == 8 && REGSIZE == 4)
-        valuexor = (value ^ (value >> 32)) & 0xFFFF_FFFF;
-
-    elem* ey = null;
-    if (e1.Eoper != OPrelconst)
-    {
-        ey = e1;
-        e1 = el_same(ey);
-    }
-    e.E1 = null;             // so we can free e later
-
-    for (ulong offset = 0; offset < sz * nelems; )
-    {
-        ulong left = sz * nelems - offset;
-        if (left > REGSIZE)
-            left = REGSIZE;
-        tym_t tyv;
-        switch (left)
-        {
-            case 0: assert(0);
-            case 1: tyv = TYuchar; left = 1; break;
-            case 2:
-            case 3: tyv = TYshort; left = 2; break;
-            case 4:
-            case 5:
-            case 6:
-            case 7: tyv = TYlong;  left = 4; break;
-            default:
-            case 8: tyv = TYllong; left = 8; break;
-        }
-        auto e1a = el_copytree(e1);
-        assert(tybasic(e1a.Ety) != TYstruct);
-        e1a = el_bin(OPadd, TYnptr, e1a, el_long(TYsize_t, offset));
-        e1a = el_una(OPind, tyv, e1a);
-        auto ea = el_bin(OPeq, tyv, e1a, el_long(tyv, value));
-        if (sz * nelems - offset >= REGSIZE)
-            value ^= valuexor;          // flip between low and high 32 bits of 8 byte value
-        offset += left;
-        ey = el_combine(ey, ea);
-    }
-    ey = el_combine(ey, e1);
-    el_free(e);
-    e = optelem(ey, Goal.value);
-    return e;
-}
-
-
-/****************************
  * For OPmemcpy
  *  OPmemcpy
  *   /   \
@@ -6636,7 +6538,6 @@ private immutable elfp_t[OPMAX] elxxx =
     OPstrlen:  &elzot,
     OPstrcpy:  &elstrcpy,
     OPmemcpy:  &elmemcpy,
-    OPmemset:  &elmemset,
     OPstrcat:  &elzot,
     OPstrcmp:  &elstrcmp,
     OPmemcmp:  &elmemcmp,

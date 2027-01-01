@@ -317,24 +317,6 @@ Loop:
             local_remove(lt, LFfloat | LFambigref | LFambigdef);
             break;
 
-        case OPmemset:
-            local_exp(lt,e.E2,1, changes);
-            if (e.E1.Eoper == OPvar)
-            {
-                /* Don't want to rearrange (p = get(); p memset 0;)
-                 * as elemxxx() will rearrange it back.
-                 */
-                const s = e.E1.Vsym;
-                if (s.Sflags & SFLdistinct)
-                    local_symref(lt, s);
-                else
-                    local_ambigref(lt);     // ambiguous reference
-            }
-            else
-                local_exp(lt,e.E1,1, changes);
-            local_ambigdef(lt);
-            break;
-
         case OPvar:
             const s = e.Vsym;
             if (lt.length)
@@ -582,10 +564,6 @@ private int local_getflags(const(elem)* e, const Symbol* s)
             case OPbts:
             case OPstrctor:
                 flags |= LFambigref | LFambigdef;
-                break;
-
-            case OPmemset:
-                flags |= LFambigdef;
                 break;
 
             case OPvar:

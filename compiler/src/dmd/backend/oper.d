@@ -66,7 +66,6 @@ enum : ubyte
         OPstrcmp,               // strcmp()
         OPmemcpy,
         OPmemcmp,
-        OPmemset,
         OPsetjmp,               // setjmp()
 
         OPremquo,               // / and % in one operation
@@ -671,7 +670,6 @@ static immutable string[OPMAX] debtab =
     OPstrlen:  "strlen",
     OPstrcpy:  "strcpy",
     OPmemcpy:  "memcpy",
-    OPmemset:  "memset",
     OPstrcat:  "strcat",
     OPstrcmp:  "strcmp",
     OPmemcmp:  "memcmp",
@@ -808,7 +806,7 @@ enum Ebinary =
         OPpostinc,OPpostdec,OPeq,OPaddass,OPminass,OPmulass,OPdivass,
         OPmodass,OPshrass,OPashrass,OPshlass,OPandass,OPxorass,OPorass,
         OPle,OPgt,OPlt,OPge,OPeqeq,OPne,OPparam,OPcall,OPcallns,OPcolon,OPcolon2,
-        OPbit,OPmemcpy,OPmemcmp,OPmemset,
+        OPbit,OPmemcpy,OPmemcmp,
         OPunord,OPlg,OPleg,OPule,OPul,OPuge,OPug,OPue,OPngt,OPnge,
         OPnlt,OPnle,OPord,OPnlg,OPnleg,OPnule,OPnul,OPnuge,OPnug,OPnue,
         OPinfo,OPpair,OPrpair,
@@ -852,7 +850,7 @@ enum Eassoc = [ OPadd,OPand,OPor,OPxor,OPmul ];
 
 enum Esideff =
     [
-        OPasm,OPucall,OPstrcpy,OPmemcpy,OPmemset,OPstrcat,
+        OPasm,OPucall,OPstrcpy,OPmemcpy,OPstrcat,
         OPcall,OPeq,OPstreq,OPpostinc,OPpostdec,
         OPaddass,OPminass,OPmulass,OPdivass,OPmodass,OPandass,
         OPorass,OPxorass,OPshlass,OPshrass,OPashrass,
@@ -897,7 +895,7 @@ enum Ertol =
         OPeq,OPstreq,OPstrcpy,OPmemcpy,OPpostinc,OPpostdec,OPaddass,
         OPminass,OPmulass,OPdivass,OPmodass,OPandass,
         OPorass,OPxorass,OPshlass,OPshrass,OPashrass,
-        OPcall,OPcallns,OPinfo,OPmemset,
+        OPcall,OPcallns,OPinfo,
         OPvecsto,OPcmpxchg,
     ];
 
@@ -913,7 +911,7 @@ enum Edef =
         OPstreq,OPeq,OPaddass,OPminass,OPmulass,OPdivass,OPmodass,
         OPshrass,OPashrass,OPshlass,OPandass,OPxorass,OPorass,
         OPpostinc,OPpostdec,
-        OPcall,OPucall,OPasm,OPstrcpy,OPmemcpy,OPmemset,OPstrcat,
+        OPcall,OPucall,OPasm,OPstrcpy,OPmemcpy,OPstrcat,
         OPnegass,
         OPbtc,OPbtr,OPbts,
         OPvecsto,OPcmpxchg,

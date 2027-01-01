@@ -1639,7 +1639,6 @@ private void accumda(elem* n,vec_t DEAD, vec_t POSS)
         case OPcallns:
         case OPmemcpy:
         case OPstrcpy:
-        case OPmemset:
             accumda(n.E2,DEAD,POSS);
             goto case OPstrlen;
 

@@ -376,7 +376,6 @@ void ecom(ref CGCS cgcs, ref elem* pe)
         case OPstrcpy:
         case OPstrcat:
         case OPmemcpy:
-        case OPmemset:
             ecom(cgcs, e.E2);
             goto case OPsetjmp;
 

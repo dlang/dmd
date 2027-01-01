@@ -1540,7 +1540,6 @@ private void accumlv(vec_t GEN, vec_t KILL, const(elem)* n, const vec_t ambigsym
             case OPcallns:
             case OPstrcpy:
             case OPmemcpy:
-            case OPmemset:
                 debug assert(OTrtol(op));
                 accumlv(GEN,KILL,n.E2,ambigsym);
                 accumlv(GEN,KILL,n.E1,ambigsym);
