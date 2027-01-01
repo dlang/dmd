@@ -1,11 +1,3 @@
-/*
-REQUIRED_ARGS: -verrors=simple
-TEST_OUTPUT:
----
-runnable/test8.d(262): Deprecation: identity comparison of static arrays implicitly coerces them to slices, which are compared by reference
----
-*/
-
 module testxxx8;
 
 import core.vararg;
@@ -259,7 +251,7 @@ void test15()
         char[30] a;
         char[30] b;
 
-        assert(a !is b);
+        assert(a[] !is b[]);
 }
 
 /***********************************/

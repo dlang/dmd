@@ -795,7 +795,7 @@ $(GNAME IdentityExpression):
         bits in the operands being identical.
     )
 
-    $(P For static and dynamic arrays, identity of two arrays is given when
+    $(P For dynamic arrays, identity of two arrays is given when
     both arrays refer to the same memory location and contain the same number
     of elements.
     )
@@ -814,9 +814,10 @@ $(GNAME IdentityExpression):
     ---
     )
 
-    $(DDOC_DEPRECATED Use of `is` to compare static arrays by address and
-    length is deprecated. To do so, use the slice operator and compare slices
-    of the arrays instead; for example, `a1[] is a2[]`.)
+    $(P Using `is` to compare static arrays is an error. To compare them by
+    address and length, use the slice operator and compare slices
+    of the arrays instead; for example, `a1[] is a2[]`.
+    )
 
     $(P For other operand types, identity is defined as being the same
         as equality.

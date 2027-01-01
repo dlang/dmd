@@ -1,11 +1,4 @@
 // PERMUTE_ARGS: -inline
-// REQUIRED_ARGS: -verrors=simple
-/*
-TEST_OUTPUT:
----
-compilable/interpret3.d(6437): Deprecation: identity comparison of static arrays implicitly coerces them to slices, which are compared by reference
----
-*/
 
 template compiles(int T)
 {
@@ -6434,7 +6427,7 @@ bool bug7987()
     int[7] q;
     int[][2] b = q[0 .. 5];
     assert(b == b);
-    assert(b is b);
+    assert(b[] is b[]);
     C7987 c1 = new C7987;
     C7987 c2 = new C7987;
     S7987 s, t;
