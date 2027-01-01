@@ -130,3 +130,16 @@ int throwingArg()
     return 0;
 }
 static assert(throwingArg() == 1);
+
+// https://github.com/dlang/dmd/issues/24894
+T[] concatConst(T)(const T[] a)
+{
+    T[] r;
+    foreach (ref e; a)
+        r = e ~ (r ~ e);
+    return r;
+}
+immutable int i, j;
+static assert(concatConst([S(1), S(2)]) == [S(2), S(1), S(1), S(2)]);
+static assert(concatConst([1, 2]) == [2, 1, 1, 2]);
+static assert(concatConst([&i, &j]) == [&j, &i, &i, &j]);
