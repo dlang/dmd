@@ -102,6 +102,10 @@ version (D_SIMD)
     static immutable float4 z24666 = x21823 + x21823;
     static assert((){ int4 v = V1 + 1; v.array[0] = 5; return v[0]; }() == 5);
 
+    // https://github.com/dlang/dmd/issues/24667
+    static assert((){ struct S { int4 v = [1, 2, 3, 4]; } S s; return -s.v; }()[1] == -2);
+    static assert((~int4(1))[0] == -2);
+
     // https://github.com/dlang/dmd/issues/24668
     static assert((x21823 == float4(3)).array == [0, 0, uint.max, 0]);
     static assert((ubyte16(1) < ubyte16(2))[15] == ubyte.max);
