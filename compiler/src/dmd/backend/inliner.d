@@ -608,8 +608,30 @@ private elem* initializeParamsWithArgs(elem* eargs, SYMIDX sistart, SYMIDX siend
         }
         else if (szs != tysize(ex.Ety))
         {
+            // Folding a conditional or splitting off side effects can expose
+            // any of these values as the source of the struct copy.
+            static void restoreStructType(elem* value, type* t)
+            {
+                // Only the right operand of these operators carries the struct value.
+                while (value.Eoper == OPcomma || value.Eoper == OPinfo || value.Eoper == OPcond)
+                {
+                    value.Ety = TYstruct;
+                    value.ET = t;
+                    value = value.E2;
+                }
+
+                // At a colon node, either branch can supply the struct value.
+                value.Ety = TYstruct;
+                value.ET = t;
+                if (value.Eoper == OPcolon || value.Eoper == OPcolon2)
+                {
+                    restoreStructType(value.E1, t);
+                    restoreStructType(value.E2, t);
+                }
+            }
+
             ty = TYstruct;
-            ex.Ety = TYstruct;
+            restoreStructType(ex, s.Stype);
         }
         evar.Ety = ty;
         auto eeq = el_bin(OPeq,ty,evar,ex);

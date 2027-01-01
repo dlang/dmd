@@ -2384,15 +2384,19 @@ extern (C++) final class Parameter : ASTNode
      */
     static size_t dim(Parameters* parameters)
     {
-        size_t nargs = 0;
-
-        int dimDg(size_t n, Parameter p)
-        {
-            ++nargs;
+        if (!parameters)
             return 0;
-        }
 
-        _foreach(parameters, &dimDg);
+        size_t nargs = 0;
+        foreach (p; *parameters)
+        {
+            if (!p)
+                continue;
+            if (auto tu = p.type.isTypeTuple())
+                nargs += dim(tu.arguments);
+            else
+                ++nargs;
+        }
         return nargs;
     }
 
@@ -2413,20 +2417,28 @@ extern (C++) final class Parameter : ASTNode
      */
     static Parameter getNth(Parameters* parameters, size_t nth)
     {
-        Parameter param;
+        return getNthImpl(parameters, nth);
+    }
 
-        int getNthParamDg(size_t n, Parameter p)
+    /// Implementation of `getNth`, which recurses into tuples; `nth` counts down across them
+    extern (D) private static Parameter getNthImpl(Parameters* parameters, ref size_t nth)
+    {
+        if (!parameters)
+            return null;
+
+        foreach (p; *parameters)
         {
-            if (n == nth)
+            if (!p)
+                continue;
+            if (auto tu = p.type.isTypeTuple())
             {
-                param = p;
-                return 1;
+                if (auto found = getNthImpl(tu.arguments, nth))
+                    return found;
             }
-            return 0;
+            else if (nth-- == 0)
+                return p;
         }
-
-        int res = _foreach(parameters, &getNthParamDg);
-        return res ? param : null;
+        return null;
     }
 
     /// Type of delegate when iterating solely on the parameters

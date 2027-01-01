@@ -4,6 +4,7 @@
  * Copyright: Copyright Digital Mars 2016.
  * License:   $(HTTP www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
  * Authors:   Walter Bright, Sean Kelly, Jeremy DeHaan
+ * Source:    $(DRUNTIMESRC core/gc/gcinterface.d)
  */
 
  /*          Copyright Digital Mars 2016.

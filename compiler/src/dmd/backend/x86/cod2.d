@@ -2370,9 +2370,6 @@ void cdcond(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
 
         v1 = cast(targ_size_t)e21.Vllong;
         v2 = cast(targ_size_t)e22.Vllong;
-        cg.cmp_flag = 1;
-        if (rex && v1 != 0xFFFF_FFFF && v2 != 0xFFFF_FFFF) // if not zero-extending the results
-            cg.cmp_flag |= rex;
         if (jop == JNC)
         {   v1 = v2;
             v2 = cast(targ_size_t)e21.Vllong;
@@ -2396,16 +2393,20 @@ void cdcond(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
                         break;
         }
 
+        if (v1 <= targ_ulong.max && v2 <= targ_ulong.max)
+            rex = grex = 0;    // 32-bit operations zero-extend the result
+
         if (I64 && v1 != cast(targ_ullong)cast(targ_ulong)v1)
         {
             // only zero-extension from 32-bits is available for 'or'
         }
-        else if (I64 && cast(targ_llong)v2 != cast(targ_llong)cast(targ_long)v2)
+        else if (rex && (v2 != cast(targ_long)v2 || v1 - v2 != cast(targ_long)(v1 - v2)))
         {
-            // only sign-extension from 32-bits is available for 'and'
+            // only sign-extension from 32-bits is available for 'and' and 'add'
         }
         else
         {
+            cg.cmp_flag = 1 | rex;
             codelem(cg,cdb,e1,retregs,false);
             const reg = findreg(retregs);
 

@@ -1153,9 +1153,9 @@ private struct Backref
 
   private:
 
-    extern(D) bool backrefImpl(T)(ref OutBuffer buf, ref AssocArray!(T, size_t) aa, T key)
+    extern(D) bool backrefImpl(T)(ref OutBuffer buf, ref Positions!T positions, T key)
     {
-        auto p = aa.getLvalue(key);
+        auto p = positions.getLvalue(key);
         if (*p)
         {
             const offset = *p - 1;
@@ -1166,9 +1166,29 @@ private struct Backref
         return false;
     }
 
-    Type rootType;                          /// avoid infinite recursion
-    AssocArray!(Type, size_t) types;        /// Type => (offset+1) in buf
-    AssocArray!(Identifier, size_t) idents; /// Identifier => (offset+1) in buf
+    Type rootType;               /// avoid infinite recursion
+    Positions!Type types;        /// Type => (offset+1) in buf
+    Positions!Identifier idents; /// Identifier => (offset+1) in buf
+}
+
+/// Most names have only a few keys, so the AA is only used after the first 16
+private struct Positions(T)
+{
+    T[16] keys;
+    size_t[16] values;
+    size_t length;
+    AssocArray!(T, size_t) more;
+
+    size_t* getLvalue(T key)
+    {
+        foreach (i, k; keys[0 .. length])
+            if (k is key)
+                return &values[i];
+        if (length == keys.length)
+            return more.getLvalue(key);
+        keys[length] = key;
+        return &values[length++];
+    }
 }
 
 /*********************************

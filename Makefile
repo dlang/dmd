@@ -85,7 +85,7 @@ toolchain-info: $(BUILD_EXE)
 
 clean:
 	rm -rf $(GENERATED)
-	cd compiler/test && rm -rf test_results *.lst trace.log trace.def
+	cd compiler/test && rm -rf -- test_results *.lst trace.log trace.def
 	$(RM) tags
 	$(QUIET)$(MAKE) -C druntime clean
 

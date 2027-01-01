@@ -1511,12 +1511,12 @@ L2:
     if (funcdecl.isOverride)
     {
         if (funcdecl.storage_class & STC.disable)
-            eSink.deprecation(funcdecl.loc,
+            eSink.error(funcdecl.loc,
                         "`%s` cannot be annotated with `@disable` because it is overriding a function in the base class",
                         funcdecl.toPrettyChars);
 
         if (funcdecl.isDeprecated && !(funcdecl.foverrides.length && funcdecl.foverrides[0].isDeprecated))
-            eSink.deprecation(funcdecl.loc,
+            eSink.error(funcdecl.loc,
                         "`%s` cannot be marked as `deprecated` because it is overriding a function in the base class",
                         funcdecl.toPrettyChars);
     }
@@ -3463,6 +3463,9 @@ extern (D) int getLevel(FuncDeclaration fd1, FuncDeclaration fd2, int intypeof)
         {
             if (!thisfd.isNested() && !thisfd.vthis && !intypeof)
                 return LevelError;
+            if (auto fld = thisfd.isFuncLiteralDeclaration())
+                if (fld.isMember2() && !fld.isThis() && !intypeof)
+                    return LevelError;
         }
         else
         {

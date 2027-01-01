@@ -731,6 +731,30 @@ void test15538()
 }
 
 /*****************************************/
+// https://github.com/dlang/dmd/issues/24788
+
+int f24788(long min)(long x)
+{
+    switch (x)
+    {
+        case min:     return 1;
+        case min + 1: return 2;
+        case min + 2: return 3;
+        case min + 3: return 4;
+        default:      return 0;
+    }
+}
+
+void test24788()
+{
+    static foreach (min; [5L, -5L, 0x8000_0000L, 0x1_0000_0005L])
+    {
+        assert(f24788!min(min + 1) == 2);
+        assert(f24788!min(min + 1 + 0x1_0000_0000L) == 0);
+    }
+}
+
+/*****************************************/
 
 int main()
 {
@@ -762,6 +786,7 @@ int main()
     test14587();
     test15396();
     test15538();
+    test24788();
 
     printf("Success\n");
     return 0;

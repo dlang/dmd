@@ -88,6 +88,7 @@
 
     History:
         Added in dmd 2.10x frontend, released in late 2023.
+    Source: $(DRUNTIMESRC core/interpolation.d)
 +/
 module core.interpolation;
 

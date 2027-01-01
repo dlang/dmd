@@ -6,6 +6,7 @@
  * Authors:   Sean Kelly,
               Alex Rønne Petersen
  * Standards: The Open Group Base Specifications Issue 6, IEEE Std 1003.1, 2004 Edition
+ * Source:    $(DRUNTIMESRC core/sys/posix/sys/types.d)
  */
 
 /*          Copyright Sean Kelly 2005 - 2009.

@@ -59,39 +59,5 @@ class IntroducingGrandchild : IntroducingChild
     override void bar() {}
 }
 
-/**
-Only the overriding declaration is deprecated
-
-TEST_OUTPUT:
-----
-compilable/deprecated_override.d(83): Deprecation: `deprecated_override.OverrideChild.foo` cannot be marked as `deprecated` because it is overriding a function in the base class
-compilable/deprecated_override.d(87): Deprecation: `deprecated_override.OverrideChild.bar` cannot be marked as `deprecated` because it is overriding a function in the base class
-----
-**/
-
-class OverrideParent
-{
-    void foo() {}
-    void foo(int) {}
-
-    void bar(int) {}
-    void bar() {}
-}
-
-class OverrideChild : OverrideParent
-{
-    deprecated override void foo() {}
-    override void foo(int) {}
-
-    override void bar(int) {}
-    deprecated override void bar() {}
-}
-
-class OverrideGrandChild : OverrideChild
-{
-    deprecated override void foo() {}
-    override void foo(int) {}
-
-    override void bar(int) {}
-    deprecated override void bar() {}
-}
+// Marking an overriding declaration `deprecated` is an error, see
+// fail_compilation/deprecated_override_marked.d

@@ -2430,6 +2430,11 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
                 eSink.error(cs.loc, "case cannot be in different `try` block level from `switch`");
                 errors = true;
             }
+            if (entersCtfeBlock(sc))
+            {
+                eSink.error(cs.loc, "cannot jump to `case` inside `if (__ctfe)` block");
+                errors = true;
+            }
         }
         else
         {
@@ -2562,6 +2567,11 @@ Statement statementSemanticVisit(Statement s, Scope* sc)
             if (sc.switchStatement.tryBody != sc.tryBody)
             {
                 eSink.error(ds.loc, "default cannot be in different `try` block level from `switch`");
+                errors = true;
+            }
+            if (entersCtfeBlock(sc))
+            {
+                eSink.error(ds.loc, "cannot jump to `default` inside `if (__ctfe)` block");
                 errors = true;
             }
             if (sc.switchStatement.isFinal)
@@ -5223,6 +5233,21 @@ private void debugThrowWalker(Statement s)
 
     scope walker = new DebugWalker();
     s.accept(walker);
+}
+
+/**
+ * Params:
+ *   sc = scope of a `case` or `default` statement
+ * Returns: true if it is in an `if (__ctfe)` block that its `switch` is outside of
+ */
+private bool entersCtfeBlock(Scope* sc)
+{
+    if (!sc.ctfeBlock)
+        return false;
+    auto scx = sc;
+    while (scx.enclosing && scx.enclosing.switchStatement == sc.switchStatement)
+        scx = scx.enclosing;
+    return !scx.ctfeBlock;
 }
 
 /************************************

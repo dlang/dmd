@@ -619,34 +619,8 @@ private extern(C++) final class Semantic2Visitor : Visitor
 
     override void visit(UserAttributeDeclaration uad)
     {
-        if (!uad.decl || !uad.atts || !uad.atts.length || !uad._scope)
-            return visit(cast(AttribDeclaration)uad);
-
-        Expression* lastTag;
-        static void eval(Scope* sc, Expressions* exps, ref Expression* lastTag)
-        {
-            foreach (ref Expression e; *exps)
-            {
-                if (!e)
-                    continue;
-
-                e = e.expressionSemantic(sc);
-                if (definitelyValueParameter(e))
-                    e = e.ctfeInterpret();
-                if (e.op == EXP.tuple)
-                {
-                    TupleExp te = cast(TupleExp)e;
-                    eval(sc, te.exps, lastTag);
-                }
-
-                // Handles compiler-recognized `core.attribute.gnuAbiTag`
-                if (isGNUABITag(e))
-                    doGNUABITagSemantic(e, lastTag);
-            }
-        }
-
-        uad._scope = null;
-        eval(sc, uad.atts, lastTag);
+        if (uad.decl)
+            evaluateAttributes(uad);
         visit(cast(AttribDeclaration)uad);
     }
 
@@ -768,6 +742,40 @@ private extern(C++) final class Semantic2Visitor : Visitor
     {
         td.foreachVar((s) { s.accept(this); });
     }
+}
+
+/// Evaluate the UDAs of `uad`, unless already done
+void evaluateAttributes(UserAttributeDeclaration uad)
+{
+    if (!uad._scope || !uad.atts)
+        return;
+
+    Expression* lastTag;
+    static void eval(Scope* sc, Expressions* exps, ref Expression* lastTag)
+    {
+        foreach (ref Expression e; *exps)
+        {
+            if (!e)
+                continue;
+
+            e = e.expressionSemantic(sc);
+            if (definitelyValueParameter(e))
+                e = e.ctfeInterpret();
+            if (e.op == EXP.tuple)
+            {
+                TupleExp te = cast(TupleExp)e;
+                eval(sc, te.exps, lastTag);
+            }
+
+            // Handles compiler-recognized `core.attribute.gnuAbiTag`
+            if (isGNUABITag(e))
+                doGNUABITagSemantic(e, lastTag);
+        }
+    }
+
+    auto sc = uad._scope;
+    uad._scope = null;
+    eval(sc, uad.atts, lastTag);
 }
 
 /**
@@ -898,7 +906,7 @@ private extern(C++) final class StaticAAVisitor : SemanticTimeTransitiveVisitor
     override void visit(AssocArrayLiteralExp aaExp)
     {
         if (!aaExp.lowering)
-            expressionSemantic(aaExp, sc);
+            lowerAALiteralForCTFE(aaExp, sc);
         assert(aaExp.lowering);
         if (!aaExp.loweringCtfe)
         {

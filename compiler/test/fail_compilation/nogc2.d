@@ -100,3 +100,29 @@ fail_compilation/nogc2.d(100): Error: assigning this associative array element c
     aa[1] = 0;
     int n = aa[1];
 }
+
+/***************** IndexExp on AA literals *******************/
+
+/*
+TEST_OUTPUT:
+---
+fail_compilation/nogc2.d(124): Error: this array literal causes a GC allocation in `@nogc` function `testAssocArrayIndex`
+fail_compilation/nogc2.d(125): Error: this associative array literal causes a GC allocation in `@nogc` function `testAssocArrayIndex`
+fail_compilation/nogc2.d(126): Error: this associative array literal causes a GC allocation in `@nogc` function `testAssocArrayIndex`
+fail_compilation/nogc2.d(127): Error: this associative array literal causes a GC allocation in `@nogc` function `testAssocArrayIndex`
+---
+*/
+@nogc void testAssocArrayIndex(int k)
+{
+    enum aaLiteral = [10: 100];
+    static struct K
+    {
+        int x;
+        bool opEquals(K) const { return true; }
+        size_t toHash() const { return 0; }
+    }
+    auto p = &aaLiteral[10];
+    auto v1 = aaLiteral[11];
+    auto v2 = aaLiteral[k];
+    auto v3 = [K(1): 1][K(1)];
+}

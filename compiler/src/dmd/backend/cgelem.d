@@ -1352,8 +1352,9 @@ private elem* elbitwise(elem* e, Goal goal)
                     switch (e.Eoper)
                     {   case OPand:     /* (c & 0xFF) => (c)    */
                             return el_selecte1(e);
-                        case OPor:      /* (c | 0xFF) => (0xFF) */
-                            return el_selecte2(e);
+                        case OPor:      /* (c | 0xFF) => (c, 0xFF) */
+                            e.Eoper = OPcomma;
+                            return e;
                         case OPxor:     /* (c ^ 0xFF) => (~c)   */
                             return el_una(OPcom,e.Ety,el_selecte1(e));
                         default:
@@ -2861,7 +2862,10 @@ private elem* eloror(elem* e, Goal goal)
         !(ty2 & (mTYvolatile | mTYshared)))
     {   /* Convert (e1 || e2) => (e1 | e2)      */
         e.Eoper = OPor;
-        e.Ety = ty1;
+        e.Ety =   (ty1 == ty2)    ? ty1
+                : (ty1 == TYbool) ? ty2
+                : (ty2 == TYbool) ? ty1
+                :  ty2;
         e = el_una(OPbool,t,e);
     }
     else if (OPTIMIZER &&
@@ -4200,7 +4204,8 @@ private elem* elopass(elem* e, Goal goal)
 {
     elem* e1 = e.E1;
     if (OTconv(e1.Eoper))
-    {   e = fixconvop(e);
+    {
+        e = fixconvop(e);
         return optelem(e, Goal.value);
     }
 

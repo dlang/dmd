@@ -10,6 +10,7 @@
 
 module dmd.backend.mscoffobj;
 
+import core.bitop : bsr;
 import core.stdc.ctype;
 import core.stdc.stdio;
 import core.stdc.stdint;
@@ -712,6 +713,14 @@ void MsCoffObj_term(const(char)[] objfilename)
         int align_ = pseg.SDalignment;
         if (align_ > 1)
             foffset = (foffset + align_ - 1) & ~(align_ - 1);
+
+        if (align_ > 16) // sections are created with at most IMAGE_SCN_ALIGN_16BYTES
+        {
+            enum mask = 0xF * IMAGE_SCN_ALIGN_1BYTES;
+            const flag = (bsr(align_) + 1) * IMAGE_SCN_ALIGN_1BYTES;
+            const maxFlag = IMAGE_SCN_ALIGN_8192BYTES;
+            psechdr.Characteristics = (psechdr.Characteristics & ~mask) | (flag < maxFlag ? flag : maxFlag);
+        }
 
         if (pseg.SDbuf && pseg.SDbuf.length())
         {

@@ -4,6 +4,7 @@
   * Copyright: Copyright © 2019, The D Language Foundation
   * License: <a href="http://www.boost.org/LICENSE_1_0.txt">Boost License 1.0</a>.
   * Authors: Emily Castellotti
+  * Source:  $(DRUNTIMESRC core/sys/linux/string.d)
   */
 module core.sys.linux.string;
 

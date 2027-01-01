@@ -40,7 +40,7 @@ Source: https://drive.google.com/file/d/1Z1RA5o8jPkQ3UQ7umimKI3akxx7nKgBy/view
 - Avoid adding fields to AST nodes or `Global`: every node pays the memory, and GDC/LDC must mirror it. Look for where the information is already stored.
   Pass information through return values and parameters instead of new flags, fields or `__gshared` variables.
 - dmd avoids warnings. Don't add new warnings or lint-style checks; a diagnostic should be an error (or a deprecation on the way to one).
-- Language changes need an approved issue or design discussion before implementation, plus a matching grammar/spec update.
+- Language changes need an approved issue or design discussion before implementation, plus a matching grammar/spec update (the spec is in `spec/*.dd`).
 
 # Comments
 

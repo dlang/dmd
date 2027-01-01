@@ -861,7 +861,7 @@ private void intranges(ref Elemdatas rellist, ref Elemdatas inclist, ref uint ch
         /* Determine if we can make the relational an unsigned  */
         if (initial >= 0)
         {
-            if (final_ == 0 && relatop == OPge)
+            if (final_ == 0 && (relatop == OPge || relatop == OPlt))
             {
                 /* if the relation is (i >= 0) there is likely some dependency
                  * on switching sign, so do not make it unsigned

@@ -2868,7 +2868,7 @@ Lagain:
                 eSink.error(loc, "circular initialization of %s `%s`", v.kind(), v.toPrettyChars());
                 return ErrorExp.get();
             }
-            e = v.expandInitializer(loc);
+            e = v.expandInitializer(loc, sc);
             v.inuse++;
             e = e.expressionSemantic(sc);
             v.inuse--;
@@ -4650,6 +4650,19 @@ private bool functionParameters(Loc loc, Scope* sc,
             Type targ = arg.type;               // keep original type for isCopyable() because alias this
                                                 // resolution may hide an uncopyable type
 
+            // Check for shared access before the implicit conversion, which drops `shared`.
+            // `alias this` is an exception: it may convert by calling a method, so check the result.
+            // Slicing a static array only takes its address.
+            auto argStruct = targ.toBasetype().isTypeStruct();
+            const viaAliasThis = argStruct && argStruct.sym.aliasthis &&
+                isAggregate(p.type) !is argStruct.sym;
+            const isSliced = targ.toBasetype().isTypeSArray() && p.type.toBasetype().isTypeDArray();
+            if (!p.isReference() && !viaAliasThis && arg.checkSharedAccess(sc, isSliced))
+            {
+                err = true;
+                continue;
+            }
+
             if (!(p.isLazy() && p.type.ty == Tvoid))
             {
                 Type tprm = p.type.hasWild()
@@ -4804,7 +4817,7 @@ private bool functionParameters(Loc loc, Scope* sc,
                     }
                 }
             }
-            if (!p.isReference())
+            if (!p.isReference() && viaAliasThis)
                 err |= arg.checkSharedAccess(sc);
 
             arg = arg.optimize(WANTvalue, p.isReference());
@@ -5188,7 +5201,7 @@ Package resolveIsPackage(Dsymbol sym)
  *  cex = the CastExp to lower
  *  sc = the current scope
  */
-private void lowerCastExp(CastExp cex, Scope* sc)
+package void lowerCastExp(CastExp cex, Scope* sc)
 {
     Type t1b = cex.e1.type.toBasetype();
     Type tob = cex.to.toBasetype();
@@ -6225,7 +6238,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         result = e;
     }
 
-    void tryLowerAALiteral(AssocArrayLiteralExp aaExp)
+    void tryLowerAALiteral(AssocArrayLiteralExp aaExp, bool checkOnly)
     {
         auto hookId = Id._d_assocarrayliteralTX;
         if (!verifyHookExist(aaExp.loc, *sc, hookId, "initializing associative arrays", Id.object))
@@ -6239,6 +6252,15 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         auto valtype = aaType.nextOf().substWildTo(MODFlags.const_);
         auto tiargs = new Objects(keytype, valtype);
         hookFunc = new DotTemplateInstanceExp(aaExp.loc, hookFunc, hookId, tiargs);
+        if (checkOnly)
+        {
+            // Check that the hook can be called here, its attributes do not depend on the elements.
+            auto arguments = new Expressions(new NullExp(aaExp.loc, keytype.arrayOf()),
+                                             new NullExp(aaExp.loc, valtype.arrayOf()));
+            new CallExp(aaExp.loc, hookFunc, arguments).expressionSemantic(sc);
+            return;
+        }
+
         Expression ekv;
         auto keys = aaExp.keys;
         auto values = aaExp.values;
@@ -6282,8 +6304,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         {
             // already done, but we might have missed generating type info
             semanticTypeInfo(sc, e.type);
-            if (!e.lowering)
-                tryLowerAALiteral(e);
+            if (!e.lowering && sc.needsCodegen())
+                tryLowerAALiteral(e, false);
             result = e;
             return;
         }
@@ -6310,7 +6332,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
         e.type = new TypeAArray(tvalue, tkey);
         e.type = e.type.typeSemantic(e.loc, sc);
 
-        tryLowerAALiteral(e);
+        // The interpreter does not need the lowering.
+        tryLowerAALiteral(e, !sc.needsCodegen());
         semanticTypeInfo(sc, e.type);
 
         if (checkAssocArrayLiteralEscape(*sc, e, false))
@@ -6563,7 +6586,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                         return setError();
                     }
                     v.checkDeprecated(exp.loc, sc);
-                    auto e = v.expandInitializer(exp.loc);
+                    auto e = v.expandInitializer(exp.loc, sc);
                     ti.inuse++;
                     e = e.expressionSemantic(sc);
                     ti.inuse--;
@@ -8787,10 +8810,6 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             {
                 exp.type = tf.next;
                 auto casted_exp = exp.castTo(sc, t);
-                if (auto cex = lastComma(casted_exp).isCastExp())
-                {
-                    lowerCastExp(cex, sc);
-                }
                 result = Expression.combine(argprefix, casted_exp);
                 return;
             }
@@ -11258,14 +11277,11 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
              */
             if (!ex.isCastExp())
             {
-                ex = new CastExp(exp.loc, ex, exp.to);
-                ex.type = exp.to;
+                auto cex = new CastExp(exp.loc, ex, exp.to);
+                cex.type = exp.to;
+                lowerCastExp(cex, sc);
+                ex = cex;
             }
-        }
-
-        if (auto cex = lastComma(ex).isCastExp())
-        {
-            lowerCastExp(cex, sc);
         }
 
         result = ex;
@@ -11987,6 +12003,11 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                     return setError();
 
                 exp.type = taa.next;
+                if (auto e = foldAALiteralIndex(exp, sc))
+                {
+                    result = e;
+                    return;
+                }
                 if (!exp.modifiable)
                 {
                     result = lowerAAIndexRead(exp, sc);
@@ -12638,7 +12659,11 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
         if (exp.op == EXP.assign)  // skip EXP.blit and EXP.construct, which are initializations
         {
-            exp.e1.checkSharedAccess(sc);
+            // Assigning to a struct or class may be a call to `opAssign`, those are checked
+            // below once that is ruled out. An AA element may be inserted first, so always check it.
+            auto ie = exp.e1.isIndexExp();
+            if ((t1.ty != Tstruct && t1.ty != Tclass) || (ie && ie.e1.type.isTypeAArray()))
+                exp.e1.checkSharedAccess(sc);
             checkUnsafeAccess(sc, exp.e1, false, true);
         }
 
@@ -12929,6 +12954,7 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
             {
                 if (Expression e = exp.isAssignExp().opOverloadAssign(sc, aliasThisStop))
                     return setOpOverloadAssign(e);
+                exp.e1.checkSharedAccess(sc);
             }
             else
                 assert(exp.op == EXP.blit);
@@ -12947,6 +12973,8 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
                 if (Expression e = exp.isAssignExp().opOverloadAssign(sc, aliasThisStop))
                     return setOpOverloadAssign(e);
             }
+            if (exp.op == EXP.assign)
+                exp.e1.checkSharedAccess(sc);
             if (exp.e2.checkValue())
                 return setError();
         }
@@ -16302,7 +16330,7 @@ Expression dotIdSemanticProp(DotIdExp exp, Scope* sc, bool gag)
                         eSink.error(exp.loc, "circular initialization of %s `%s`", v.kind(), v.toPrettyChars());
                         return ErrorExp.get();
                     }
-                    auto e = v.expandInitializer(exp.loc);
+                    auto e = v.expandInitializer(exp.loc, sc);
                     v.inuse++;
                     e = e.expressionSemantic(sc);
                     v.inuse--;
@@ -17155,6 +17183,40 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
 
     //printf("checkSharedAccess() `%s` returnRef: %d\n", e.toErrMsg(), returnRef);
 
+    // The body of a `foreach` over `opApply` belongs to the function it is written in
+    auto func = sc.getEnclosingFunction();
+
+    // Whether `e` is stored in the object `this` refers to, and can be accessed.
+    // Forming a reference (`allowRef`) does not access the value. Otherwise, no other
+    // thread may use the object: it's locked, not published yet, or being destroyed.
+    bool isAccessibleField(Expression e, bool allowRef)
+    {
+        if (!allowRef && !(func && (func.isSynchronized() || func.isCtorDeclaration() ||
+                                    func.isPostBlitDeclaration() || func.isDtorDeclaration())))
+            return false;
+
+        while (true)
+        {
+            // Stop at indirections, they lead to a different object
+            if (auto dve = e.isDotVarExp())
+            {
+                e = dve.e1;
+                if (e.isThisExp() || e.isSuperExp())
+                    return true;
+                if (!e.type.toBasetype().isTypeStruct())
+                    return false;
+            }
+            else if (auto ie = e.isIndexExp())
+            {
+                e = ie.e1;
+                if (!e.type.toBasetype().isTypeSArray())
+                    return false;
+            }
+            else
+                return false;
+        }
+    }
+
     bool check(Expression e, bool allowRef)
     {
         bool sharedError(Expression e)
@@ -17183,7 +17245,7 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
                 // In a shared constructor, accessing the current
                 // `this` is safe for nested allocation.
                 // See test_nosharedaccess_ctor_nested_new.d
-                if (!(sc.func && sc.func.isCtorDeclaration() && sc.func.type.isShared() &&
+                if (!(func && func.isCtorDeclaration() && func.type.isShared() &&
                       e.thisexp.isThisExp()))
                     check(e.thisexp, false);
             }
@@ -17201,7 +17263,7 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
             // https://issues.dlang.org/show_bug.cgi?id=22626
             // Synchronized functions don't need to use core.atomic
             // when accessing `this`.
-            if (sc.func && sc.func.isSynchronized())
+            if (func && func.isSynchronized())
             {
                 if (e.var.isThisDeclaration())
                     return false;
@@ -17233,17 +17295,11 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
             //printf("dotvarexp = %s\n", e.toErrMsg());
             if (e.type.isShared())
             {
-                if (e.e1.isThisExp())
-                {
-                    // https://issues.dlang.org/show_bug.cgi?id=22626
-                    if (sc.func && sc.func.isSynchronized())
-                        return false;
-
-                    // https://issues.dlang.org/show_bug.cgi?id=23790
-                    // https://github.com/dlang/dmd/issues/23233
-                    if (e.e1.type.isTypeStruct() || e.e1.type.isTypeClass())
-                        return false;
-                }
+                // https://issues.dlang.org/show_bug.cgi?id=22626
+                // https://issues.dlang.org/show_bug.cgi?id=23790
+                // https://github.com/dlang/dmd/issues/23233
+                if (isAccessibleField(e, allowRef))
+                    return false;
 
                 auto fd = e.var.isFuncDeclaration();
                 const sharedFunc = fd && fd.type.isShared;
@@ -17269,6 +17325,9 @@ bool checkSharedAccess(Expression e, Scope* sc, bool returnRef = false)
 
         bool visitIndex(IndexExp e)
         {
+            if (isAccessibleField(e, allowRef))
+                return false;
+
             if (!allowRef && e.type.isShared())
                 return sharedError(e);
 
@@ -19198,6 +19257,20 @@ Expression getConstInitializer(VarDeclaration vd, bool needFullType = true)
 }
 
 /*******************************************
+ * Lower an AA literal for static data, which is built at compile time.
+ * The literal was checked when analyzed, so the checks of a runtime call are not done.
+ */
+void lowerAALiteralForCTFE(AssocArrayLiteralExp aaExp, Scope* sc)
+{
+    auto sc2 = sc.push();
+    sc2.ctfe = true;
+    sc2.varDecl = null;
+    scope v = new ExpressionSemanticVisitor(sc2);
+    v.tryLowerAALiteral(aaExp, false);
+    sc2.pop();
+}
+
+/*******************************************
  * Check whether there is an AA literal somewhere inside the expression
  */
 private bool hasAALiteralExp(Expression e)
@@ -19223,7 +19296,7 @@ private bool hasAALiteralExp(Expression e)
 /*******************************************
  * Helper function for the expansion of manifest constant.
  */
-private Expression expandInitializer(VarDeclaration vd, Loc loc)
+private Expression expandInitializer(VarDeclaration vd, Loc loc, Scope* sc)
 {
     assert((vd.storage_class & STC.manifest) && vd._init);
 
@@ -19235,7 +19308,7 @@ private Expression expandInitializer(VarDeclaration vd, Loc loc)
         return ErrorExp.get();
     }
 
-    if (hasAALiteralExp(e))
+    if (sc.needsCodegen() && hasAALiteralExp(e))
         e = e.syntaxCopy(); // need to redo lowering as it contains temporary variables that must be renamed
     else
         e = e.copy();
@@ -19710,6 +19783,15 @@ extern(D) void prepare(StaticForeach sfe, Scope* sc)
     {
         sc = sc.startCTFE();
         sfe.aggrfe.aggr = sfe.aggrfe.aggr.expressionSemantic(sc);
+
+        auto ad = isAggregate(sfe.aggrfe.aggr.type);
+        if (ad && ad.aliasthis)
+        {
+            auto aggr = sfe.aggrfe.aggr;
+            Dsymbol sapply;
+            if (inferForeachAggregate(sc, sfe.aggrfe.op == TOK.foreach_, aggr, sapply) && aggr.isTupleExp())
+                sfe.aggrfe.aggr = aggr.ctfeInterpret();
+        }
         sc = sc.endCTFE();
     }
 
@@ -19982,6 +20064,36 @@ void markArrayExpModifiable(ArrayExp ae)
     ae.modifiable = true;
     for (auto ae1 = ae.e1.isArrayExp(); ae1; ae1 = ae1.e1.isArrayExp())
         ae1.modifiable = true;
+}
+
+/***************************************
+* Fold reading an AA literal with a constant key, like reading an array literal.
+* The value is made an element of an array literal, which stays an lvalue.
+* Keys with their own equality are left to the runtime, as `Index` doesn't use it.
+*
+* Params:
+*       ie = the IndexExp on an AA
+*       sc = context
+* Returns:
+*       the folded expression, or null if it can't be folded
+*/
+private Expression foldAALiteralIndex(IndexExp ie, Scope* sc)
+{
+    auto ale = ie.e1.isAssocArrayLiteralExp();
+    if (!ale || ie.modifiable)
+        return null;
+    Type tk = ale.type.toBasetype().isTypeAArray().index.toBasetype();
+    if (tk.isStaticOrDynamicArray())
+        tk = tk.nextOf().toBasetype();
+    if (!tk.isScalar())
+        return null;
+
+    import dmd.constfold : Index;
+    Expression v = Index(ie.type, ale, ie.e2.optimize(WANTvalue), false).copy();
+    if (CTFEExp.isCantExp(v))
+        return null;
+    Expression e = new IndexExp(ie.loc, new ArrayLiteralExp(ie.loc, null, v), IntegerExp.literal!0);
+    return e.expressionSemantic(sc);
 }
 
 /***************************************

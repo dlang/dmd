@@ -32,15 +32,12 @@ import dmd.expression;
 import dmd.expressionsem;
 import dmd.location;
 import dmd.root.array; // for each
+import dmd.semantic2 : evaluateAttributes;
 
 
 Expressions* getAttributes(UserAttributeDeclaration a)
 {
-    if (auto sc = a._scope)
-    {
-        a._scope = null;
-        arrayExpressionSemantic(a.atts.peekSlice(), sc);
-    }
+    evaluateAttributes(a);
     auto exps = new Expressions();
     if (a.userAttribDecl && a.userAttribDecl !is a)
         exps.push(new TupleExp(Loc.initial, a.userAttribDecl.getAttributes()));

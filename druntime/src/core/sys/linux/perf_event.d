@@ -4,6 +4,7 @@
   * Converted from linux userspace header, comments included.
   *
   * Authors: Max Haughton
+  * Source:  $(DRUNTIMESRC core/sys/linux/perf_event.d)
   */
 module core.sys.linux.perf_event;
 version (linux)  : extern (C):

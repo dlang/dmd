@@ -16,3 +16,6 @@ void main()
 struct S24630 { int x; }
 class C24630 { this(S24630* p = new S24630()) {} }
 void test24630() { auto c = new C24630(); }
+
+int[] newArray(int[] a = new int[__LINE__]) => a;
+static assert(newArray().length == __LINE__);

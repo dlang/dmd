@@ -4,6 +4,7 @@
  * Copyright: Copyright Sean Kelly 2008 - 2009.
  * License:   $(HTTP www.boost.org/LICENSE_1_0.txt, Boost License 1.0).
  * Authors:   Sean Kelly
+ * Source:    $(DRUNTIMESRC core/sys/darwin/mach/thread_act.d)
  */
 
 /*          Copyright Sean Kelly 2008 - 2009.

@@ -188,3 +188,9 @@ int[] opApplyReturnCtfe(int n) @nogc
     }
     return null;
 }
+
+// Reading an AA literal with a constant key is folded, like an array literal
+enum aaFold = [1: 10, 2: 20, 1: 30];
+@nogc nothrow int aaFoldInt() { return aaFold[1]; }
+@nogc nothrow int aaFoldString() { return ["a": 1, "b": 2]["b"]; }
+static assert(aaFoldInt() == 30 && aaFoldString() == 2);

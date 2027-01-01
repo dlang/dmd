@@ -4,7 +4,8 @@
  *
  * Copyright: Copyright Adil Baig 2012.
  * License : $(LINK2 http://www.boost.org/LICENSE_1_0.txt, Boost License 1.0)
- * Authors  : Adil Baig (github.com/adilbaig)
+ * Authors : Adil Baig (github.com/adilbaig)
+ * Source  : $(DRUNTIMESRC core/sys/linux/epoll.d)
  */
 module core.sys.linux.epoll;
 

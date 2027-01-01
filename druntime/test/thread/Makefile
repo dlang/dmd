@@ -6,7 +6,7 @@ TESTS := tlsgc_sections test_import tlsstack filterthrownglobal filterthrownmeth
 ifeq ($(OS),windows)
     TESTS += winfiber
 else
-    TESTS += fiber_guard_page external_threads fiber_fpreg_gc_scan
+    TESTS += fiber_guard_page external_threads fiber_fpreg_gc_scan suspend_errno
 endif
 
 include ../common.mak

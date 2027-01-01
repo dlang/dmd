@@ -120,6 +120,18 @@ void test24308()
 }
 
 /**************************************************/
+// https://github.com/dlang/dmd/issues/24805
+
+ulong f_24805(ulong a, ulong b)(ulong x, ulong y) { return x < y ? a : b; }
+
+void test24805()
+{
+    assert(f_24805!(0x8000_0000, 0)(1, 2) == 0x8000_0000);
+    assert(f_24805!(0xFFFF_FFFF, 0)(1, 2) == 0xFFFF_FFFF);
+    assert(f_24805!(0x7FFF_FFFF, ulong.max)(1, 2) == 0x7FFF_FFFF);
+}
+
+/**************************************************/
 // https://github.com/dlang/dmd/issues/24309a
 
 __gshared long g_24309a = 1;
@@ -402,6 +414,10 @@ void test24325a()
 {
     assert(f_24325a(15) == 8);
 }
+}
+
+/*************************************************/
+// https://github.com/dlang/dmd/issues/24327
 
 byte f_24327()
 {
@@ -412,10 +428,22 @@ byte f_24327()
     return r;
 }
 
+byte f_24327_2()
+{
+    bool x = true;
+    byte a = 2;
+    byte r = x || a;
+    return r;
+}
+
 void test24327()
 {
     assert(f_24327() == 1);
+    assert(f_24327_2() == 1);
 }
+
+/*************************************************/
+// https://github.com/dlang/dmd/issues/24325
 
 int f_24325b()
 {
@@ -432,7 +460,6 @@ int f_24325b()
 void test24325b()
 {
     assert(f_24325b() == 9);
-}
 }
 
 /***********************************************/
@@ -453,8 +480,6 @@ void test24328()
 /***********************************************/
 // https://github.com/dlang/dmd/issues/24329
 
-static if (0)
-{
 int f_24329()
 {
     int n = 0;
@@ -470,7 +495,6 @@ int f_24329()
 void test24329()
 {
     assert(f_24329() == 3);
-}
 }
 
 /***********************************************/
@@ -533,8 +557,6 @@ void test24309c()
 /***********************************************/
 // https://github.com/dlang/dmd/issues/24325
 
-static if (0)
-{
 long f_24325c(byte p)
 {
     long v = p;
@@ -548,6 +570,10 @@ void test24325c()
     assert(f_24325c(-38) == 0xFFF);
 }
 
+/***********************************************/
+// https://github.com/dlang/dmd/issues/24334
+static if (0)
+{
 version (D_SIMD)
 {
     void test24334()
@@ -921,6 +947,23 @@ void test24351g()
 }
 
 /****************************************************/
+// https://github.com/dlang/dmd/issues/24642
+
+byte f24642(long a)
+{
+    static long nz(long x) { return x == 0 || x ? 3 : x; }
+
+    long v = cast(ubyte)ror(0xFFu, 1u);
+    byte b = cast(byte)(nz(a) * (v % nz(v)));
+    return b;
+}
+
+void test24642()
+{
+    assert(f24642(1234) == 3);
+}
+
+/****************************************************/
 // https://github.com/dlang/dmd/issues/24643
 
 float f_24643(int v) { return cast(ulong)v - v; }
@@ -945,9 +988,10 @@ void test24644()
     assert(1 / f_24644(-1.0) < 0);
 }
 
-static if (0)
-{
-double f_24351f(int n)
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24648
+
+double f_24648(int n)
 {
     double x = 0, last = 0;
     for (int i = 0; i < n; ++i)
@@ -958,11 +1002,13 @@ double f_24351f(int n)
     return last;
 }
 
-void test24351f()
+void test24648()
 {
-    assert(f_24351f(1000) == 999 * 0.1);
+    assert(f_24648(1000) == 999 * 0.1);
 }
 
+static if (0)
+{
 version (D_SIMD)
 {
     float4 f_24351c(float4 x) { return -x; }
@@ -1035,6 +1081,17 @@ int test24354()
 }
 
 /****************************************************/
+// https://github.com/dlang/dmd/issues/24639
+
+__gshared ubyte g24639 = 2;
+void f24639() { g24639 |= 0xFFFF_FFFFUL; }
+void test24639()
+{
+    f24639();
+    assert(g24639 == 0xFF);
+}
+
+/****************************************************/
 // https://github.com/dlang/dmd/issues/24351
 
 static if (0)
@@ -1063,6 +1120,20 @@ void test24351l()
 }
 }
 
+/****************************************************/
+// https://github.com/dlang/dmd/issues/24638
+
+struct S24638 { byte a; long b : 3; }
+int f(S24638) { return 0; }
+void t24638() { f(S24638.init); }
+
+void test24638()
+{
+    int x = 1;
+    t24638();
+    assert(x == 1);
+}
+
 /**************************************************/
 
 void main()
@@ -1075,6 +1146,7 @@ void main()
     test24306();
     test24307();
     test24308();
+    test24805();
     test24309a();
     test24309b();
     test24310();
@@ -1092,16 +1164,16 @@ void main()
     test24323();
     test24309d();
     //test24325a();
-    //test24327();
+    test24327();
     test24328();
-    //test24325b();
-    //test24329();
+    test24325b();
+    test24329();
     test24330();
     test24331a();
     test24332();
     test24333();
     test24309c();
-    //test24325c();
+    test24325c();
     //version (D_SIMD) test24334();
     version (D_AVX2)
     {
@@ -1127,14 +1199,17 @@ void main()
     test24346();
     test24351a();
     //test24351g();
+    test24642();
     test24643();
     test24644();
-    //test24351f();
+    test24648();
     //version (D_SIMD) test24351c();
     //test24351h();
     //test24351i();
     //test24351k();
     //assert(test24354() == 0);
     //test24351j();
+    test24639();
     //test24351l();
+    test24638();
 }

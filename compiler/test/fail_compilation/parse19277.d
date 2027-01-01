@@ -1,12 +1,11 @@
 /*
-REQUIRED_ARGS: -de
 TEST_OUTPUT:
 ---
-fail_compilation/parse19277.d(13): Deprecation: storage class `ref` has no effect in type aliases
-fail_compilation/parse19277.d(14): Deprecation: storage class `__gshared` has no effect in type aliases
-fail_compilation/parse19277.d(15): Deprecation: storage class `static` has no effect in type aliases
-fail_compilation/parse19277.d(16): Deprecation: storage class `extern` has no effect in type aliases
-fail_compilation/parse19277.d(17): Deprecation: storage class `scope` has no effect in type aliases
+fail_compilation/parse19277.d(12): Error: storage class `ref` has no effect in type aliases
+fail_compilation/parse19277.d(13): Error: storage class `__gshared` has no effect in type aliases
+fail_compilation/parse19277.d(14): Error: storage class `static` has no effect in type aliases
+fail_compilation/parse19277.d(15): Error: storage class `extern` has no effect in type aliases
+fail_compilation/parse19277.d(16): Error: storage class `scope` has no effect in type aliases
 ---
 */
 

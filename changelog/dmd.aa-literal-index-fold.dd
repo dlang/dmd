@@ -1,0 +1,15 @@
+Reading an associative array literal with a constant key is constant folded
+
+Like array literals, indexing an associative array literal, or an `enum` of
+associative array type, with a constant key now gives the value at compile
+time. No associative array is built at runtime, so it is allowed in `@nogc`
+code, and it is much faster to compile when used in CTFE.
+
+-------
+enum colors = ["red": 0xFF0000, "green": 0x00FF00];
+
+@nogc int red() { return colors["red"]; } // now compiles
+-------
+
+Keys whose type defines its own `opEquals` or `toHash` are still looked up
+at runtime.

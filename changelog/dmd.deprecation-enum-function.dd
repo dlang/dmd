@@ -1,0 +1,8 @@
+An error is now issued for a function marked with the `enum` storage class
+
+`enum` on a function never did anything, functions are never manifest
+constants. This used to give a deprecation, it is now an error:
+
+-------
+enum void f1() { return; } // Error: function cannot have enum storage class
+-------

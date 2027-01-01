@@ -296,7 +296,7 @@ extern (C++) class ClassDeclaration : AggregateDeclaration
             *poffset = 0;
         while (cd)
         {
-            assert(cd.baseClass || cd.semanticRun >= PASS.semanticdone || cd.isInterfaceDeclaration());
+            assert(cd.baseClass || cd.baseok >= Baseok.done || cd.isInterfaceDeclaration());
             if (this == cd.baseClass)
                 return true;
 

@@ -308,6 +308,18 @@ void test24283() { }
 }
 
 /*****************************************/
+// https://github.com/dlang/dmd/issues/24645
+
+void test24645(V)()
+{
+    V x = 0;
+    x[1] = -0.0f;
+    auto y = -x;
+    foreach (i, v; y.array)
+        assert(v is -x[i]);
+}
+
+/*****************************************/
 
 int main()
 {
@@ -327,6 +339,13 @@ int main()
     testflt();
     testdbl();
     test24283();
+    test24645!float4();
+    test24645!double2();
+    version (D_AVX)
+    {
+        test24645!float8();
+        test24645!double4();
+    }
 
     return 0;
 }

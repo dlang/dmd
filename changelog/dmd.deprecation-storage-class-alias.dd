@@ -1,0 +1,7 @@
+An error is now issued for a storage class with no effect in a type alias
+
+This used to give a deprecation, it is now an error:
+
+-------
+alias F2 = final int(); // Error: storage class `final` has no effect in type aliases
+-------

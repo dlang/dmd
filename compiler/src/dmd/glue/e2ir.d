@@ -1563,27 +1563,26 @@ elem* toElem(Expression e, ref IRState irs)
     {
         elem* e = toElem(ne.e1, irs);
         Type tb1 = ne.e1.type.toBasetype();
+        const ty = totym(ne.type);
 
         assert(tb1.ty != Tarray && tb1.ty != Tsarray);
 
-        switch (tb1.ty)
+        if (tb1.ty != Tvector)
+            e = el_una(OPneg, ty, e);
+        else if (tb1.isFloating())
         {
-            case Tvector:
-            {
-                // rewrite (-e) as (0-e)
-                elem* ez = el_calloc();
-                ez.Eoper = OPconst;
-                ez.Ety = e.Ety;
-                foreach (ref v; ez.Vlong8)
-                    v = 0;
-                e = el_bin(OPmin, totym(ne.type), ez, e);
-                break;
-            }
-
-            default:
-                e = el_una(OPneg, totym(ne.type), e);
-                break;
+            // Only the sign bit is set in -0.0.
+            elem* mask = el_calloc();
+            mask.Eoper = OPconst;
+            mask.Ety = ty;
+            if (tb1.isTypeVector().elementType().ty == Tfloat32)
+                mask.Vfloat8[] = -0.0f;
+            else
+                mask.Vdouble4[] = -0.0;
+            e = el_bin(OPxor, ty, e, mask);
         }
+        else
+            e = el_bin(OPmin, ty, el_vectorConst(ty, 0), e);
 
         elem_setLoc(e,ne.loc);
         return e;
@@ -5898,7 +5897,8 @@ elem* callfunc(Loc loc,
     objc.setupMethodSelector(fd, &esel);
     objc.setupEp(esel, &ep, left_to_right);
 
-    const retmethod = retStyle(tf, fd && fd.needThis());
+    // Intrinsics produce a value directly, without a hidden return pointer.
+    const retmethod = op == NotIntrinsic ? retStyle(tf, fd && fd.needThis()) : RET.regs;
     if (retmethod == RET.stack)
     {
         if (!ehidden)
@@ -6593,6 +6593,8 @@ Lagain:
         }
 
         case Tvector:
+            if (sz != 16) // _memsetSIMD takes a void16
+                goto default;
             r = RTLSYM.MEMSETSIMD;
             break;
 
@@ -7014,7 +7016,8 @@ elem* toElemCall(CallExp ce, ref IRState irs, elem* ehidden = null)
 elem* toElemStructLit(StructLiteralExp sle, ref IRState irs, EXP op, Symbol* sym, bool fillHoles)
 {
     //printf("[%s] StructLiteralExp.toElem() %s\n", sle.loc.toChars(), sle.toChars());
-    //printf("\tblit = %s, sym = %p fillHoles = %d\n", op == EXP.blit, sym, fillHoles);
+    //printf("\tblit = %d, sym = %p fillHoles = %d\n", op == EXP.blit, sym, fillHoles);
+    //printf("size: %d\n", sle.sd.structsize);
 
     Type forcetype = null;
     if (sle.stype)
@@ -7216,9 +7219,19 @@ elem* toElemStructLit(StructLiteralExp sle, ref IRState irs, EXP op, Symbol* sym
                 bitOffset -= advance * 8;
                 assert(bitOffset + bf.fieldWidth <= szbits);
             }
+
+            /* Shift field left in case the right side goes past the end of the struct
+             * http://github.com/dlang/dmd/issues/24638
+             */
+            int oversize = voffset + tysize(tym) - sle.sd.structsize;
+            if (oversize > 0)
+            {
+                voffset -= oversize;
+                bitOffset += oversize * 8;
+            }
             bitfieldArg = bf.fieldWidth * 256 + bitOffset;
 
-            //printf("2bitOffset %u fieldWidth %u bits %u\n", bitOffset, bf.fieldWidth, szbits);
+            //printf("2bitOffset %u fieldWidth %u bits %u voffset %u\n", bitOffset, bf.fieldWidth, szbits, voffset);
             assert(bitOffset + bf.fieldWidth <= szbits);
         }
 

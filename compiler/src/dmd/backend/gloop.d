@@ -14,6 +14,7 @@
 
 module dmd.backend.gloop;
 
+import core.checkedint : mulu;
 import core.stdc.stdio;
 import core.stdc.stdlib;
 import core.stdc.string;
@@ -2078,18 +2079,16 @@ private void findbasivs(ref GlobalOptimizer go, ref Loop l)
         elem_debug(n);
         if (OTassign(n.Eoper) && n.E1.Eoper == OPvar)
         {
-            Symbol* s;                  /* if unambiguous def           */
-
-            s = n.E1.Vsym;
+            Symbol* s = n.E1.Vsym;                /* if unambiguous def           */
             if (symbol_isintab(s))
             {
-                SYMIDX v;
-
-                v = n.E1.Vsym.Ssymnum;
+                SYMIDX v = s.Ssymnum;
                 if ((n.Eoper == OPaddass || n.Eoper == OPminass ||
                      n.Eoper == OPpostinc || n.Eoper == OPpostdec) &&
                         (n.E2.Eoper == OPconst || /* if x += c or x -= c          */
-                         n.E2.Eoper == OPvar && isLI(n.E2)))
+                         n.E2.Eoper == OPvar && isLI(n.E2)) &&
+                    !tyfloating(n.E1.Ety)
+                   )
                 {
                     if (vec_testbit(v,poss))
                         /* We've already seen this def elem,    */
@@ -2890,27 +2889,22 @@ private void elimbasivs(ref GlobalOptimizer go, ref BlockOpt bo, ref Loop l)
             // then we can't do it
             if (fl.c1.Eoper == OPconst)
             {
-                targ_llong c1 = el_tolong(fl.c1);
-                const int sz = tysize(ty);
-                if (sz == SHORTSIZE &&
-                    ((ref_.E2.Eoper == OPconst &&
-                    c1 * el_tolong(ref_.E2) & ~0x7FFFL) ||
-                     c1 & ~0x7FFFL)
-                   )
+                const c1 = cast(ulong) el_tolong(fl.c1);
+                if (!c1)
                     continue;
-
-                if (sz == LONGSIZE &&
-                    ((ref_.E2.Eoper == OPconst &&
-                    c1 * el_tolong(ref_.E2) & ~0x7FFFFFFFL) ||
-                     c1 & ~0x7FFFFFFFL)
-                   )
-                    continue;
-                if (sz == LLONGSIZE &&
-                    ((ref_.E2.Eoper == OPconst &&
-                    c1 * el_tolong(ref_.E2) & ~0x7FFFFFFFFFFFFFFFL) ||
-                     c1 & ~0x7FFFFFFFFFFFFFFFL)
-                   )
-                    continue;
+                const sz = tysize(ty);
+                if (sz <= long.sizeof)
+                {
+                    const ulong max = long.max >> (8 * (long.sizeof - sz));
+                    if (c1 > max)
+                        continue;
+                    if (ref_.E2.Eoper == OPconst)
+                    {
+                        bool overflow;
+                        if (mulu(c1, cast(ulong) el_tolong(ref_.E2), overflow) > max || overflow)
+                            continue;
+                    }
+                }
             }
 
             /* If the incr is a decrement, and the relational is < or <=,

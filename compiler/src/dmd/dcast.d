@@ -136,7 +136,12 @@ Expression implicitCastTo(Expression e, Scope* sc, Type t)
 
             auto ad = isAggregate(e.type);
             if (!ad || !ad.aliasthis)
+            {
+                // The match was based on the constant folded value, so cast that
+                if (e.type.implicitConvTo(t) == MATCH.nomatch)
+                    e = e.optimize(WANTvalue);
                 return e.castTo(sc, t);
+            }
 
             if (!ad.type || ad.type.isTypeError())
                 return e;
@@ -2195,6 +2200,8 @@ Expression castTo(Expression e, Scope* sc, Type t, Type att = null)
         {
             auto result = new CastExp(e.loc, e, t);
             result.type = t; // Don't call semantic()
+            if (sc)
+                lowerCastExp(result, sc);
             //printf("Returning: %s\n", result.toChars());
             return result;
         }
@@ -2967,6 +2974,7 @@ Expression castTo(Expression e, Scope* sc, Type t, Type att = null)
             ae.type = t;
             ae.lowering = null; // we need a different lowering
             ae.loweringCtfe = null;
+            ae.keysUnique = false;  // casting might have changed equality of keys
             ae.expressionSemantic(sc);
             return ae;
         }
@@ -3301,6 +3309,7 @@ Expression inferExpType(Expression e, Type t)
 
         Type ti = taa.index;
         Type tv = taa.nextOf();
+        aale.keysUnique = false;
         for (size_t i = 0; i < aale.keys.length; i++)
         {
             if (Expression e = (*aale.keys)[i])

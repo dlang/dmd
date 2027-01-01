@@ -1061,6 +1061,10 @@ private opcode_t xmmoperator(tym_t tym, OPER oper)
             switch (tym)
             {
                 // SIMD vector types
+                case TYfloat8:
+                case TYfloat4:  op = XORPS; break;
+                case TYdouble4:
+                case TYdouble2: op = XORPD; break;
                 case TYschar16:
                 case TYuchar16:
                 case TYshort8:
@@ -1298,6 +1302,11 @@ static if (0)
         const reg = allocreg(cdb,retregs, e.Ety);
         code_newreg(&cs, reg - XMM0);
         cs.Iop = op;
+
+        // Use VEX.L=1 for 32-byte loads because the legacy encoding loads only 16 bytes.
+        if (tysize(ty1) == 32)
+            checkSetVex(&cs, ty1);
+
         cdb.gen(&cs);
     }
     else if (n == 3 || n == 4)

@@ -1,0 +1,5 @@
+`core.simd` supports unaligned loads and stores for 32-byte vectors
+
+`loadUnaligned` and `storeUnaligned` now accept pointers to 32-byte vectors
+such as `void32`, `float8`, and `double4`. To use these types, target a CPU
+that supports AVX, for example by compiling with `dmd -mcpu=avx`.

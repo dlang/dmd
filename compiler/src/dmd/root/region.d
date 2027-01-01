@@ -32,7 +32,7 @@ struct Region
     int used;            // number of chunks used in array[]
     void[] available;    // slice of chunk that's available to allocate
 
-    enum ChunkSize = 4096 * 1024;
+    enum ChunkSize = CHUNK_SIZE;
     enum MaxAllocSize = ChunkSize;
 
     struct RegionPos
@@ -61,8 +61,8 @@ public:
             assert(nbytes <= MaxAllocSize);
             if (used == array.length)
             {
-                auto h = Mem.check(.malloc(ChunkSize));
-                array.push(h);
+                // the first chunk is often barely used, don't spend a huge page on it
+                array.push(array.length ? allocChunk() : Mem.check(.malloc(ChunkSize)));
             }
 
             available = array[used][0 .. MaxAllocSize];

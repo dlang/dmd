@@ -8227,3 +8227,75 @@ bool testAADupKeys()
     return true;
 }
 static assert(testAADupKeys());
+
+/************************************************/
+// Reading AA literals in CTFE, with scalar or string entries, which are
+// looked up directly, and with others, which are interpreted first
+
+enum int[string] aaReadDup = ["a": 1, "b": 2, "a": 3];
+enum int[][string] aaReadArrays = ["a": [1, 2]];
+
+int aaReadBump(ref int c) { return ++c; }
+
+bool testAARead()
+{
+    // Direct: the last duplicate wins, keys built at compile time match
+    string a = "a";
+    assert(aaReadDup[a] == 3);
+    assert(aaReadDup[['b']] == 2);
+
+    // Interpreted: array values, side effects, struct keys
+    auto x = aaReadArrays[a];
+    x[0] = 42;
+    assert(aaReadArrays[a][0] == 1);
+
+    int counter;
+    assert(["a": aaReadBump(counter), "b": 2][a] == 1);
+    assert(counter == 1);
+
+    auto st = SDupKey(1);
+    assert([SDupKey(1): 1, SDupKey(2): 2][st] == 1);
+    return true;
+}
+static assert(testAARead());
+
+/************************************************/
+// AA literals where no code is generated
+
+enum int[string] aaLit = ["a": 1, "b": 2];
+
+static assert(aaLit["b"] == 2);
+static assert(!__traits(compiles, { enum z = aaLit["z"]; }));
+
+template AALit(int v) { enum AALit = v; }
+static assert(AALit!(aaLit["b"]) == 2);
+
+enum AAMembers : int[string] { first = ["x": 1], second = ["y": 2] }
+static assert(AAMembers.first["x"] == 1 && AAMembers.second["y"] == 2);
+
+// Lowered where code is generated
+int aaLitAtRuntime(string k) { return aaLit[k]; }
+static assert(!__traits(compiles, (string k) @nogc => aaLit[k]));
+
+struct SystemPostblit { int x; this(this) @system {} }
+@safe void aaLiteralTraitsCompiles()
+{
+    static assert(!__traits(compiles, [1: SystemPostblit(1), 2: SystemPostblit(2)]));
+}
+
+// Static data is built at compile time, without calling the postblit at run time
+@safe immutable aaStaticSystemPostblit = [1: SystemPostblit(1), 2: SystemPostblit(2)];
+
+/**************************************************/
+// https://github.com/dlang/dmd/issues/24879
+
+bool test24879()
+{
+    static inout(int)[] get(inout(int)[] a) { return a; }
+
+    int[] a = [1, 2, 3];
+    assert(get(a) is a);
+    assert(get(a).ptr is a.ptr);
+    return true;
+}
+static assert(test24879());

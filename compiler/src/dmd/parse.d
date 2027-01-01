@@ -562,7 +562,7 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
                     int braces = 0;
                     while (1)
                     {
-                        nextToken();
+                        nextTokenInSkippedBlock();
                         switch (token.value)
                         {
                         case TOK.leftCurly:
@@ -4972,10 +4972,8 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
             }
             else if (t.ty == Tfunction)
             {
-                /* @@@DEPRECATED_2.115@@@
-                 * change to error, deprecated in 2.105.1 */
                 if (storage_class & STC.manifest)
-                    deprecation("function cannot have enum storage class");
+                    error("function cannot have enum storage class");
 
                 AST.Expression constraint = null;
                 //printf("%s funcdecl t = %s, storage_class = x%lx\n", loc.toChars(), t.toChars(), storage_class);
@@ -5004,12 +5002,10 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
                  */
                 if (tpl)
                 {
-                    // @@@DEPRECATED_2.114@@@
-                    // Both deprecated in 2.104, change to error
                     if (storage_class & STC.override_)
                         deprecation(loc, "a function template is not virtual so cannot be marked `override`");
                     else if (storage_class & STC.abstract_)
-                        deprecation(loc, "a function template is not virtual so cannot be marked `abstract`");
+                        error(loc, "a function template is not virtual so cannot be marked `abstract`");
 
                     // Wrap a template around the function declaration
                     auto decldefs = new AST.Dsymbols();
@@ -5387,9 +5383,7 @@ class Parser(AST, Lexer = dmd.lexer.Lexer) : Lexer
                         {
                             OutBuffer buf;
                             AST.stcToBuffer(buf, remStc);
-                            // @@@DEPRECATED_2.103@@@
-                            // Deprecated in 2020-07, can be made an error in 2.103
-                            eSink.deprecation(token.loc, "storage class `%s` has no effect in type aliases", buf.peekChars());
+                            eSink.error(token.loc, "storage class `%s` has no effect in type aliases", buf.peekChars());
                         }
                     }
 

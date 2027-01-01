@@ -59,7 +59,8 @@ void main()
     collector.start();
 
     const deadline = MonoTime.currTime + 10.seconds;
-    while (atomicLoad(started) < 2000 && MonoTime.currTime < deadline)
+    // The collector may get to run only after 2000 threads have been started.
+    while ((atomicLoad(started) < 2000 || atomicLoad(collections) == 0) && MonoTime.currTime < deadline)
     {
         auto t = new Thread({});
         t.start();
