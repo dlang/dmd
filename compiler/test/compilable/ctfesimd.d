@@ -1,3 +1,4 @@
+// REQUIRED_ARGS: -mcpu=avx
 version (D_SIMD)
 {
     import core.simd;
@@ -100,6 +101,12 @@ version (D_SIMD)
     // https://github.com/dlang/dmd/issues/24666
     static immutable float4 z24666 = x21823 + x21823;
     static assert((){ int4 v = V1 + 1; v.array[0] = 5; return v[0]; }() == 5);
+
+    // https://github.com/dlang/dmd/issues/24668
+    static assert((x21823 == float4(3)).array == [0, 0, uint.max, 0]);
+    static assert((ubyte16(1) < ubyte16(2))[15] == ubyte.max);
+    static assert((short8(1) != short8(1))[7] == 0);
+    static assert((double4(1) >= double4(1))[3] == ulong.max);
 
     // https://github.com/dlang/dmd/issues/24685
     static assert((){ int4 a = 1; int4 b = a; b[0] = 5; return a[0]; }() == 1);
