@@ -2289,10 +2289,6 @@ void cdcond(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     if (cg.AArch64)
         return dmd.backend.arm.cod2.cdcond(cg, cdb, e, pretregs);
 
-    /* vars to save state of 8087 */
-    NDP[global87.stack.length] _8087old;
-    NDP[global87.stack.length] _8087save;
-
     //printf("cdcond(e = %p, pretregs = %s)\n",e,regm_str(pretregs));
     elem* e1 = e.E1;
     elem* e2 = e.E2;
@@ -2493,7 +2489,8 @@ void cdcond(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     const regconold = cg.regcon;
     const stackusedold = global87.stackused;
     const stackpushold = cg.stackpush;
-    memcpy(_8087old.ptr,global87.stack.ptr,global87.stack.sizeof);
+    /* vars to save state of 8087 */
+    auto _8087old = global87.stack;
     regm_t retregs = pretregs;
     CodeBuilder cdb1;
     cdb1.ctor();
@@ -2519,8 +2516,8 @@ void cdcond(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     const stackusedsave = global87.stackused;
     global87.stackused = stackusedold;
 
-    memcpy(_8087save.ptr,global87.stack.ptr,global87.stack.sizeof);
-    memcpy(global87.stack.ptr,_8087old.ptr,global87.stack.sizeof);
+    auto _8087save = global87.stack;
+    global87.stack = _8087old;
 
     retregs |= psw;                     // PSW bit may have been trashed
     pretregs |= psw;
@@ -2548,7 +2545,7 @@ void cdcond(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
     andregcon(regconsave);
     assert(global87.stackused == stackusedsave);
     assert(cg.stackpush == stackpushsave);
-    memcpy(global87.stack.ptr,_8087save.ptr,global87.stack.sizeof);
+    global87.stack = _8087save;
     freenode(e2);
     genjmp(cdb,JMP,FL.code,cast(block*) cnop2);
     cdb.append(cnop1);

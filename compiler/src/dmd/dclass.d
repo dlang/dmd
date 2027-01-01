@@ -14,7 +14,6 @@
 module dmd.dclass;
 
 import core.stdc.stdio;
-import core.stdc.string;
 
 import dmd.aggregate;
 import dmd.arraytypes;
@@ -66,7 +65,9 @@ extern (C++) struct BaseClass
             BaseClass* b2 = sym.interfaces[i];
 
             assert(b2.vtbl.length == 0); // should not be filled yet
-            memcpy(b, b2, BaseClass.sizeof);
+            *b = BaseClass(b2.type);
+            b.sym = b2.sym;
+            b.offset = b2.offset;
 
             if (i) // single inheritance is i==0
                 vtblInterfaces.push(b); // only need for M.I.

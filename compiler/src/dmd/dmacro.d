@@ -62,7 +62,7 @@ struct MacroTable
         assert(end <= buf.length);
         /* First pass - replace $0
          */
-        arg = memdup(arg);
+        arg = arg.arraydup;
         for (size_t u = start; u + 1 < end;)
         {
             char* p = cast(char*)buf[].ptr; // buf.data is not loop invariant
@@ -182,15 +182,9 @@ struct MacroTable
                         {
                             // Macro was not defined, so this is an expansion of
                             //   DDOC_UNDEFINED_MACRO. Prepend macro name to args.
-                            // marg = name[ ] ~ "," ~ marg[ ];
                             if (marg.length)
                             {
-                                char* q = cast(char*)mem.xmalloc_noscan(namelen + 1 + marg.length);
-                                assert(q);
-                                memcpy(q, name, namelen);
-                                q[namelen] = ',';
-                                memcpy(q + namelen + 1, marg.ptr, marg.length);
-                                marg = q[0 .. marg.length + namelen + 1];
+                                marg = name[0 .. namelen] ~ "," ~ marg;
                             }
                             else
                             {
@@ -217,7 +211,7 @@ struct MacroTable
                         else
                         {
                             //printf("\tmacro '%.*s'(%.*s) = '%.*s'\n", cast(int)m.namelen, m.name, cast(int)marg.length, marg.ptr, cast(int)m.textlen, m.text);
-                            marg = memdup(marg);
+                            marg = marg.arraydup;
                             // Insert replacement text
                             buf.spread(v + 1, 2 + m.text.length + 2);
                             ubyte[] slice = cast(ubyte[])buf[];
@@ -291,20 +285,6 @@ struct Macro
         this.name = name;
         this.text = text;
     }
-}
-
-/************************
- * Make mutable copy of slice p.
- * Params:
- *      p = slice
- * Returns:
- *      copy allocated with mem.xmalloc()
- */
-
-char[] memdup(const(char)[] p) nothrow pure @trusted
-{
-    size_t len = p.length;
-    return (cast(char*)memcpy(mem.xmalloc_noscan(len), p.ptr, len))[0 .. len];
 }
 
 /**********************************************************

@@ -2872,9 +2872,7 @@ struct ASTBase
 
         final Type nullAttributes()
         {
-            uint sz = sizeTy[ty];
-            Type t = cast(Type)mem.xmalloc(sz);
-            memcpy(cast(void*)t, cast(void*)this, sz);
+            auto t = shallowCopy(this, sizeTy[ty]);
             // t.mod = NULL;  // leave mod unchanged
             t.deco = null;
             t.arrayof = null;
@@ -4555,13 +4553,11 @@ struct ASTBase
 
         final Expression copy()
         {
-            Expression e;
             if (!size)
             {
                 assert(0);
             }
-            e = cast(Expression)mem.xmalloc(size);
-            return cast(Expression)memcpy(cast(void*)e, cast(void*)this, size);
+            return shallowCopy(this, size);
         }
 
         override final DYNCAST dyncast() const
@@ -4988,9 +4984,11 @@ struct ASTBase
             }
             if (sz == encSize)
             {
-                memcpy(dest, string, length * sz);
+                auto p = cast(char*)dest;
+                const n = length * sz;
+                p[0 .. n] = string[0 .. n];
                 if (zero)
-                    memset(dest + length * sz, 0, sz);
+                    p[n .. n + sz] = 0;
             }
             else
                 assert(0);

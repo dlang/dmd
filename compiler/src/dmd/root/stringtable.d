@@ -261,13 +261,13 @@ private:
             pools = (cast(ubyte**) mem.xrealloc(pools.ptr, (pools.length + 1) * (pools[0]).sizeof))[0 .. pools.length + 1];
             pools[$-1] = cast(ubyte*) mem.xmalloc(nbytes > POOL_SIZE ? nbytes : POOL_SIZE);
             if (mem.isGCEnabled)
-                memset(pools[$ - 1], 0xff, POOL_SIZE); // 0xff less likely to produce GC pointer
+                pools[$ - 1][0 .. POOL_SIZE] = 0xff; // 0xff less likely to produce GC pointer
             nfill = 0;
         }
         StringValue!(T)* sv = cast(StringValue!(T)*)&pools[$ - 1][nfill];
         sv.value = value;
         sv.length = str.length;
-        .memcpy(sv.lstring(), str.ptr, str.length);
+        sv.lstring()[0 .. str.length] = str;
         sv.lstring()[str.length] = 0;
         const(uint) vptr = cast(uint)(pools.length << POOL_BITS | nfill);
         nfill += nbytes + (-nbytes & 7); // align to 8 bytes

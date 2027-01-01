@@ -447,9 +447,9 @@ private void syment_set_name(SymbolTable32* sym, const(char)* name)
         sym.Offset = idx;
     }
     else
-    {   memcpy(sym.Name.ptr, name, len);
-        if (len < 8)
-            memset(sym.Name.ptr + len, 0, 8 - len);
+    {
+        sym.Name[0 .. len] = cast(const(ubyte)[]) name[0 .. len];
+        sym.Name[len .. $] = 0;
     }
 }
 
@@ -487,7 +487,7 @@ void build_syment_table(bool bigobj)
         IMAGE_SECTION_HEADER* psechdr = &ScnhdrTab[pseg.SDshtidx];   // corresponding section
 
         SymbolTable32 sym;
-        memcpy(sym.Name.ptr, psechdr.Name.ptr, 8);
+        sym.Name = psechdr.Name;
         sym.Value = 0;
         sym.SectionNumber = pseg.SDshtidx;
         sym.Type = 0;
@@ -676,8 +676,8 @@ void MsCoffObj_term(const(char)[] objfilename)
         static immutable ubyte[16] uuid =
                                   [ '\xc7', '\xa1', '\xba', '\xd1', '\xee', '\xba', '\xa9', '\x4b',
                                     '\xaf', '\x20', '\xfa', '\xf6', '\x6a', '\xa4', '\xdc', '\xb8' ];
-        memcpy(header.UUID.ptr, uuid.ptr, 16);
-        memset(header.unused.ptr, 0, (header.unused).sizeof);
+        header.UUID = uuid;
+        header.unused[] = 0;
         foffset = (header).sizeof;       // start after header
         foffset += mscoffobj.ScnhdrBuf.length();   // section headers
         header.PointerToSymbolTable = foffset;      // offset to symbol table
@@ -1441,7 +1441,7 @@ static if (1)
         OutBuffer* b1 = pseg.SDbuf;
         auto b3 = pseg.relocations;
 
-        memset(pseg, 0, (seg_data).sizeof);
+        *pseg = seg_data.init;
 
         if (b1)
             b1.reset();
@@ -1495,7 +1495,6 @@ static if (1)
 IDXSEC MsCoffObj_addScnhdr(const(char)* scnhdr_name, uint flags)
 {
     IMAGE_SECTION_HEADER sec;
-    memset(&sec, 0, (sec).sizeof);
     size_t len = strlen(scnhdr_name);
     if (len > 8)
     {   // Use /nnnn form
@@ -1503,7 +1502,7 @@ IDXSEC MsCoffObj_addScnhdr(const(char)* scnhdr_name, uint flags)
         snprintf(cast(char*)sec.Name, IMAGE_SIZEOF_SHORT_NAME, "/%d", idx);
     }
     else
-        memcpy(sec.Name.ptr, scnhdr_name, len);
+        sec.Name[0 .. len] = cast(const(ubyte)[]) scnhdr_name[0 .. len];
     sec.Characteristics = flags;
     mscoffobj.ScnhdrBuf.write(cast(void*)&sec, (sec).sizeof);
     return ++mscoffobj.scnhdr_cnt;

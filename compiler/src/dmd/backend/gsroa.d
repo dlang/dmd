@@ -346,10 +346,9 @@ if (enable) // disable while we test the inliner
 
     import dmd.common.smallbuffer : SmallBuffer;
     auto sb = SmallBuffer!(SymInfo)(3 * sia_length, tmp[]);
-    SymInfo* sip = sb.ptr;
-    memset(sip, 0, 3 * sia_length * SymInfo.sizeof);
-    SymInfo[] sia = sip[0 .. sia_length];
-    SymInfo[] sia2 = sip[sia_length .. sia_length * 3];
+    sb[] = SymInfo.init;
+    SymInfo[] sia = sb[0 .. sia_length];
+    SymInfo[] sia2 = sb[sia_length .. $];
 
     if (log) foreach (si; 0 .. symtab.length)
     {

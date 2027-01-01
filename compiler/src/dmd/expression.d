@@ -189,7 +189,8 @@ extern (C++) abstract class Expression : ASTNode
         // memory never freed, so can use the faster bump-pointer-allocation
         e = cast(Expression)allocmemoryNoFree(size, expAlign[op]);
         //printf("Expression::copy(op = %d) e = %p\n", op, e);
-        return cast(Expression)memcpy(cast(void*)e, cast(void*)this, size);
+        shallowCopy(e, this, size);
+        return e;
     }
 
     Expression syntaxCopy()
@@ -1034,9 +1035,11 @@ extern (C++) final class StringExp : Expression
         }
         if (sz == encSize)
         {
-            memcpy(dest, string, length * sz);
+            auto p = cast(char*)dest;
+            const n = length * sz;
+            p[0 .. n] = string[0 .. n];
             if (zero)
-                memset(dest + length * sz, 0, sz);
+                p[n .. n + sz] = 0;
         }
         else
             assert(0);

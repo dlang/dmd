@@ -420,10 +420,10 @@ private:
         om.file_mode = (1 << 15) | (6 << 6) | (4 << 3) | (4 << 0); // 0100644
         MachLibHeader h;
         MachOmToHeader(&h, &om);
-        memcpy(h.object_name.ptr, "__.SYMDEF".ptr, 9);
+        h.object_name[0 .. 9] = "__.SYMDEF";
         int len = snprintf(h.file_size.ptr, MACH_FILE_SIZE_SIZE, "%u", om.length);
         assert(len <= 10);
-        memset(h.file_size.ptr + len, ' ', 10 - len);
+        h.file_size[len .. $] = ' ';
         libbuf.write((&h)[0 .. 1]);
         char[4] buf;
         Port.writelongLE(cast(uint)(objsymbols.length * 8), buf.ptr);
@@ -533,28 +533,28 @@ void MachOmToHeader(MachLibHeader* h, MachObjModule* om)
     if (nzeros < 4)
         nzeros += 8; // emulate mysterious behavior of ar
     size_t len = snprintf(h.object_name.ptr, MACH_OBJECT_NAME_SIZE, "#1/%lld", cast(long)(slen + nzeros));
-    memset(h.object_name.ptr + len, ' ', MACH_OBJECT_NAME_SIZE - len);
+    h.object_name[len .. $] = ' ';
     len = snprintf(h.file_time.ptr, MACH_FILE_TIME_SIZE, "%llu", cast(long)om.file_time);
     assert(len <= 12);
-    memset(h.file_time.ptr + len, ' ', 12 - len);
+    h.file_time[len .. $] = ' ';
     if (om.user_id > 999_999) // yes, it happens
         om.user_id = 0; // don't really know what to do here
     len = snprintf(h.user_id.ptr, MACH_USER_ID_SIZE, "%u", om.user_id);
     assert(len <= 6);
-    memset(h.user_id.ptr + len, ' ', 6 - len);
+    h.user_id[len .. $] = ' ';
     if (om.group_id > 999_999) // yes, it happens
         om.group_id = 0; // don't really know what to do here
     len = snprintf(h.group_id.ptr, MACH_GROUP_ID_SIZE, "%u", om.group_id);
     assert(len <= 6);
-    memset(h.group_id.ptr + len, ' ', 6 - len);
+    h.group_id[len .. $] = ' ';
     len = snprintf(h.file_mode.ptr, MACH_FILE_MODE_SIZE, "%o", om.file_mode);
     assert(len <= 8);
-    memset(h.file_mode.ptr + len, ' ', 8 - len);
+    h.file_mode[len .. $] = ' ';
     int filesize = om.length;
     filesize = (filesize + 7) & ~7;
     len = snprintf(h.file_size.ptr, MACH_FILE_SIZE_SIZE, "%llu", cast(ulong)(slen + nzeros + filesize));
     assert(len <= 10);
-    memset(h.file_size.ptr + len, ' ', 10 - len);
+    h.file_size[len .. $] = ' ';
     h.trailer[0] = '`';
     h.trailer[1] = '\n';
 }

@@ -2784,7 +2784,7 @@ bool cse_simple(code* c, elem* e)
         !(e.E1.Vsym.Sflags & SFLspill)
        )
     {
-        memset(c,0,(*c).sizeof);
+        *c = code.init;
 
         // Make this an LEA instruction
         c.Iop = LEA;
@@ -2804,7 +2804,7 @@ bool cse_simple(code* c, elem* e)
         !(e.E1.Vsym.Sflags & SFLspill)
        )
     {
-        memset(c,0,(*c).sizeof);
+        *c = code.init;
 
         // Make this a MOV instruction
         c.Iop = (sz == 1) ? 0x8A : 0x8B;       // MOV reg,EA
@@ -3013,14 +3013,14 @@ int obj_namestring(char* p,const(char)* name)
         p[0] = 0xFF;
         p[1] = 0;
         ps[1] = cast(short)len;
-        memcpy(p + 4,name,len);
+        p[4 .. 4 + len] = name[0 .. len];
         const int ONS_OHD = 4;           // max # of extra bytes added by obj_namestring()
         len += ONS_OHD;
     }
     else
     {
         p[0] = cast(char)len;
-        memcpy(p + 1,name,len);
+        p[1 .. 1 + len] = name[0 .. len];
         len++;
     }
     return cast(int)len;
@@ -6438,7 +6438,6 @@ private void pinholeopt_unittest()
     {   CS* pin  = &tests[i][0];
         CS* pout = &tests[i][1];
         code cs;
-        memset(&cs, 0, cs.sizeof);
         if (pin.model)
         {
             if (I32 && pin.model != 32)
@@ -6937,7 +6936,11 @@ nothrow:
     void gen32(uint c)  { assert(index <= bytes.length - 4); *(cast(uint*)(&bytes[index])) = c; index += 4; }
 
     @trusted
-    void genp(uint n, void* p) { memcpy(&bytes[index], p, n); index += n; }
+    void genp(uint n, void* p)
+    {
+        bytes[index .. index + n] = (cast(const(ubyte)*)p)[0 .. n];
+        index += n;
+    }
 
     void flush() { if (index) flushx(); }
 

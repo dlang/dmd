@@ -147,8 +147,8 @@ nothrow:
         e = cast(aaA*) malloc(aaA.sizeof + aligned_keysize + Value.sizeof);
         if (!e)
             err_nomem();
-        memcpy(e + 1, &pkey, Key.sizeof);
-        memset(cast(void*)(e + 1) + aligned_keysize, 0, Value.sizeof);
+        *cast(Key*)(e + 1) = pkey;
+        *cast(Value*)(cast(void*)(e + 1) + aligned_keysize) = Value.init;
         e.hash = key_hash;
         e.next = null;
         *pe = e;
@@ -256,7 +256,7 @@ nothrow:
         {
             while (e)
             {
-                memcpy(q, e + 1, Key.sizeof);
+                *q = *cast(Key*)(e + 1);
                 ++q;
                 e = e.next;
             }
@@ -287,7 +287,7 @@ nothrow:
         {
             while (e)
             {
-                memcpy(q, cast(void*)(e + 1) + aligned_keysize, Value.sizeof);
+                *q = *cast(Value*)(cast(void*)(e + 1) + aligned_keysize);
                 ++q;
                 e = e.next;
             }

@@ -242,7 +242,7 @@ final class LibMSCoff : Library
                                 break;
                         }
                         char* oname = cast(char*)Mem.check(malloc(i + 1));
-                        memcpy(oname, longnames + foff, i);
+                        oname[0 .. i] = longnames[foff .. foff + i];
                         oname[i] = 0;
                         om.name = oname[0 .. i];
                         //printf("\tname = '%s'\n", om.name.ptr);
@@ -586,9 +586,9 @@ private:
         //printf("libbuf %x longnames %x\n", cast(int)libbuf.length, cast(int)LongnamesMemberOffset);
         assert(libbuf.length == LongnamesMemberOffset);
         // header
-        memset(&h, ' ', MSCoffLibHeader.sizeof);
-        h.object_name[0] = '/';
-        h.object_name[1] = '/';
+        foreach (ref field; h.tupleof)
+            field[] = ' ';
+        h.object_name[0 .. 2] = "//";
         size_t len = snprintf(h.file_size.ptr, MSCOFF_FILE_SIZE_SIZE, "%u", noffset);
         assert(len < 10);
         h.file_size[len] = ' ';
@@ -676,7 +676,7 @@ void MSCoffOmToHeader(MSCoffLibHeader* h, MSCoffObjModule* om)
     if (om.name_offset == -1)
     {
         len = om.name.length;
-        memcpy(h.object_name.ptr, om.name.ptr, len);
+        h.object_name[0 .. len] = om.name;
         h.object_name[len] = '/';
     }
     else
@@ -685,19 +685,19 @@ void MSCoffOmToHeader(MSCoffLibHeader* h, MSCoffObjModule* om)
         h.object_name[len] = ' ';
     }
     assert(len < MSCOFF_OBJECT_NAME_SIZE);
-    memset(h.object_name.ptr + len + 1, ' ', MSCOFF_OBJECT_NAME_SIZE - (len + 1));
+    h.object_name[len + 1 .. $] = ' ';
     len = snprintf(h.file_time.ptr, MSCOFF_FILE_TIME_SIZE, "%llu", cast(long)om.file_time);
     assert(len <= 12);
-    memset(h.file_time.ptr + len, ' ', 12 - len);
+    h.file_time[len .. $] = ' ';
     // Match what MS tools do (set to all blanks)
-    memset(h.user_id.ptr, ' ', (h.user_id).sizeof);
-    memset(h.group_id.ptr, ' ', (h.group_id).sizeof);
+    h.user_id[] = ' ';
+    h.group_id[] = ' ';
     len = snprintf(h.file_mode.ptr, MSCOFF_FILE_MODE_SIZE, "%o", om.file_mode);
     assert(len <= 8);
-    memset(h.file_mode.ptr + len, ' ', 8 - len);
+    h.file_mode[len .. $] = ' ';
     len = snprintf(h.file_size.ptr, MSCOFF_FILE_SIZE_SIZE, "%u", om.length);
     assert(len <= 10);
-    memset(h.file_size.ptr + len, ' ', 10 - len);
+    h.file_size[len .. $] = ' ';
     h.trailer[0] = '`';
     h.trailer[1] = '\n';
 }

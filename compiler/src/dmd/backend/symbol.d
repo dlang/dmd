@@ -311,8 +311,8 @@ Symbol* symbol_calloc(const(char)[] id)
 {
     //printf("sizeof(symbol)=%d, sizeof(s.Sident)=%d, len=%d\n", symbol.sizeof, s.Sident.sizeof, cast(int)id.length);
     Symbol* s = cast(Symbol*) mem_fmalloc(Symbol.sizeof - Symbol.Sident.length + id.length + 1 + 5);
-    memset(s,0,Symbol.sizeof - s.Sident.length);
-    memcpy(s.Sident.ptr,id.ptr,id.length);
+    *s = Symbol.init;
+    s.Sident.ptr[0 .. id.length] = id;
     s.Sident.ptr[id.length] = 0;
     s.Ssymnum = SYMIDX.max;
     if (debugy)
@@ -724,7 +724,7 @@ Symbol* symbol_copy(ref Symbol s)
     symbol_debug(&s);
     /*printf("symbol_copy(%s)\n",s.Sident.ptr);*/
     scopy = symbol_calloc(s.Sident.ptr[0 .. strlen(s.Sident.ptr)]);
-    memcpy(scopy, &s, Symbol.sizeof - s.Sident.sizeof);
+    *scopy = s;
     scopy.Sforward = null;
     scopy.Ssymnum = SYMIDX.max;
     if (scopy.Sdt)

@@ -562,7 +562,7 @@ extern (C++) abstract class Type : ASTNode
     final Type copy() nothrow const
     {
         Type t = cast(Type)allocmemoryNoFree(sizeTy[ty], alignTy[ty]);
-        memcpy(cast(void*)t, cast(void*)this, sizeTy[ty]);
+        shallowCopy(t, this, sizeTy[ty]);
         return t;
     }
 
@@ -736,9 +736,7 @@ extern (C++) abstract class Type : ASTNode
      */
     final Type nullAttributes() nothrow const
     {
-        uint sz = sizeTy[ty];
-        Type t = cast(Type)allocmemoryNoFree(sz, alignTy[ty]);
-        memcpy(cast(void*)t, cast(void*)this, sz);
+        Type t = copy();
         // t.mod = NULL;  // leave mod unchanged
         t.deco = null;
         t.vtinfo = null;

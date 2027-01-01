@@ -1272,10 +1272,8 @@ Expression semanticTraits(TraitsExp e, Scope* sc)
                             (*(cast(TemplateInstance[TemplateInstanceBox]*) &td.instances))[tib] = null;
                             (cast(TemplateInstance[TemplateInstanceBox])td.instances).clear();
                         }
-                        td = td.syntaxCopy(null);
-                        import core.stdc.string : memcpy;
-                        memcpy(cast(void*) td, cast(void*) s,
-                                __traits(classInstanceSize, TemplateDeclaration));
+                        import dmd.root.rmem : shallowCopy;
+                        td = shallowCopy(td);
                         td.overroot = null;
                         td.overnext = null;
                     }

@@ -207,7 +207,7 @@ void cv8_initfile(const(char)* filename)
     }
     linepair.reset();
 
-    memset(&currentfuncdata, 0, currentfuncdata.sizeof);
+    currentfuncdata = FuncData.init;
     currentfuncdata.f1buf = F1_buf;
     currentfuncdata.f1fixup = F1fixup;
 
@@ -999,7 +999,7 @@ idx_t cv8_darray(type* t, idx_t etypidx)
     ];
 
     debtyp_t* f = debtyp_alloc(fl.sizeof);
-    memcpy(f.data.ptr,fl.ptr,fl.sizeof);
+    f.data.ptr[0 .. fl.length] = fl[];
     TOLONG(f.data.ptr + 6, I64 ? 0x23 : 0x22); // size_t
     TOLONG(f.data.ptr + 26, ptridx);
     TOWORD(f.data.ptr + 30, _tysize[TYnptr]);
@@ -1097,7 +1097,7 @@ idx_t cv8_ddelegate(type* t, idx_t functypidx)
     ];
 
     debtyp_t* f = debtyp_alloc(fl.sizeof);
-    memcpy(f.data.ptr,fl.ptr,fl.sizeof);
+    f.data.ptr[0 .. fl.length] = fl[];
     TOLONG(f.data.ptr + 6, pvidx);
     TOLONG(f.data.ptr + 22, ptridx);
     TOWORD(f.data.ptr + 26, _tysize[TYnptr]);
@@ -1116,7 +1116,7 @@ idx_t cv8_ddelegate(type* t, idx_t functypidx)
     TOLONG(d.data.ptr + 10, 0);    // dList
     TOLONG(d.data.ptr + 14, 0);    // vtshape
     TOWORD(d.data.ptr + 18, 2 * _tysize[TYnptr]);   // size
-    memcpy(d.data.ptr + 20, id, idlen);
+    d.data.ptr[20 .. 20 + idlen] = cast(const(ubyte)[]) id[0 .. idlen];
     d.data.ptr[20 + idlen] = 0;
 
     return cv_debtyp(d);
@@ -1168,7 +1168,7 @@ idx_t cv8_daarray(type* t, idx_t keyidx, idx_t validx)
     ];
 
     debtyp_t* f = debtyp_alloc(fl.sizeof);
-    memcpy(f.data.ptr,fl.ptr,fl.sizeof);
+    f.data.ptr[0 .. fl.length] = fl[];
     TOLONG(f.data.ptr + 6, pvidx);
     TOLONG(f.data.ptr + 22, keyidx);
     TOLONG(f.data.ptr + 38, validx);
@@ -1187,7 +1187,7 @@ idx_t cv8_daarray(type* t, idx_t keyidx, idx_t validx)
     TOLONG(d.data.ptr + 10, 0);    // dList
     TOLONG(d.data.ptr + 14, 0);    // vtshape
     TOWORD(d.data.ptr + 18, _tysize[TYnptr]);   // size
-    memcpy(d.data.ptr + 20, id, idlen);
+    d.data.ptr[20 .. 20 + idlen] = cast(const(ubyte)[]) id[0 .. idlen];
     d.data.ptr[20 + idlen] = 0;
 
     return cv_debtyp(d);
@@ -1250,7 +1250,7 @@ idx_t cv8_buildinfo()
     size_t vn = ver.length;
     if (vn > tool.sizeof - 5)   // leave room for the "dmd " prefix and the null terminator
         vn = tool.sizeof - 5;
-    memcpy(tool.ptr + 4, ver.ptr, vn);
+    tool[4 .. 4 + vn] = ver[0 .. vn];
     tool[4 + vn] = 0;
 
     idx_t cwdId  = cv8_string_id(cwd.ptr);

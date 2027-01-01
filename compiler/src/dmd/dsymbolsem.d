@@ -13,7 +13,6 @@
 module dmd.dsymbolsem;
 
 import core.stdc.stdio;
-import core.stdc.string;
 import core.stdc.stdlib;
 
 import dmd.aggregate;
@@ -813,7 +812,7 @@ void runDeferredSemantic()
             todo = cast(Dsymbol*)Mem.check(malloc(len * Dsymbol.sizeof));
             todoalloc = todo;
         }
-        memcpy(todo, Module.deferred.tdata(), len * Dsymbol.sizeof);
+        todo[0 .. len] = Module.deferred[];
         foreach (Dsymbol s; Module.deferred[])
             s.deferred = false;
         Module.deferred.setDim(0);
@@ -6039,8 +6038,7 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
 
                 // Copy vtbl[] from base class
                 assert(cldec.vtbl.length == 0);
-                cldec.vtbl.setDim(cldec.baseClass.vtbl.length);
-                memcpy(cldec.vtbl.tdata(), cldec.baseClass.vtbl.tdata(), (void*).sizeof * cldec.vtbl.length);
+                cldec.vtbl.pushSlice(cldec.baseClass.vtbl[]);
 
                 cldec.vthis = cldec.baseClass.vthis;
                 cldec.vthis2 = cldec.baseClass.vthis2;
@@ -7065,8 +7063,7 @@ private OverloadSet mergeOverloadSet(ScopeDsymbol sds, Identifier ident, Overloa
         // Merge the cross-module overload set 'os2' into 'os'
         if (os.a.length == 0)
         {
-            os.a.setDim(os2.a.length);
-            memcpy(os.a.tdata(), os2.a.tdata(), (os.a[0]).sizeof * os2.a.length);
+            os.a.pushSlice(os2.a[]);
         }
         else
         {

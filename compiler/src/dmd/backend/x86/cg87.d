@@ -3449,7 +3449,7 @@ void cdind87(ref CGstate cg,ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
 @trusted
 void cg87_reset()
 {
-    memset(&oldd,0,oldd.sizeof);
+    oldd = Dconst.init;
 }
 
 
@@ -3780,7 +3780,6 @@ void cload87(ref CGstate cg,ref CodeBuilder cdb, elem* e, ref regm_t outretregs)
 
     //printf("cload87(e = %p, outretregs = %s)\n", e, regm_str(outretregs));
     sz = _tysize[ty] / 2;
-    memset(&cs, 0, cs.sizeof);
     if (ADDFWAIT())
         cs.Iflags = CF.wait;
     switch (ty)

@@ -1605,7 +1605,6 @@ struct DFAAllocator
 private:
     T* allocInternal(T)(ref T* freelist)
     {
-        import core.stdc.string;
         import dmd.root.rmem;
 
         T* ret = freelist;
@@ -1657,10 +1656,13 @@ private:
         }
 
         // Initialize it to the right type
-        // Note: D has changed its behavior surrounding getting the init value over many years.
-        // A variable like this, is guaranteed good for all of them.
-        __gshared immutable(T) valInit;
-        memcpy(ret, cast(void*)&valInit, T.sizeof);
+        static if (DFACleanup)
+        {
+            import core.lifetime : emplace;
+            emplace(ret);
+        }
+        else
+            *ret = T.init;
 
         assert(ret !is null);
         return ret;

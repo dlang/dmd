@@ -20,7 +20,6 @@ import core.stdc.string;
 
 import core.stdc.errno : errno;
 import core.stdc.stdio : fprintf, remove, rename, stderr;
-import core.stdc.string : strerror, strlen, memcpy;
 
 import dmd.common.smallbuffer;
 import dmd.root.filename;
@@ -170,7 +169,8 @@ struct FileMapping(Datum)
             fprintf(stderr, "FileMapping: Out of memory.");
             exit(1);
         }
-        name = cast(char*) memcpy(namex, filename, totalNameLength);
+        namex[0 .. totalNameLength] = filename[0 .. totalNameLength];
+        name = namex;
     }
 
     /**
@@ -627,7 +627,7 @@ bool findFiles(const char* dir_path, const char[][] exts, bool recurse, void del
             fullPathLength = count;
             fullPath = cast(char*)Mem.xrealloc_noscan(fullPath == buf.ptr ? null : fullPath, fullPathLength + 1);
         }
-        memcpy(fullPath, dir_path, dir_pathLength);
+        fullPath[0 .. dir_pathLength] = dir_path[0 .. dir_pathLength];
         strcpy(fullPath + dir_pathLength, "\\*.*".ptr);
 
         if (log) printf("fullPath: %s\n", fullPath);
@@ -714,7 +714,7 @@ bool findFiles(const char* dir_path, const char[][] exts, bool recurse, void del
                 fullPathLength = count;
                 fullPath = cast(char*)Mem.xrealloc_noscan(fullPath == buf.ptr ? null : fullPath, fullPathLength + 1);
             }
-            memcpy(fullPath, dir_path, dir_pathLength);
+            fullPath[0 .. dir_pathLength] = dir_path[0 .. dir_pathLength];
             fullPath[dir_pathLength] = '/';
             strcpy(fullPath + dir_pathLength + 1, entry.d_name.ptr);
 

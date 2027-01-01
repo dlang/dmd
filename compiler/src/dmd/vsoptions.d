@@ -13,7 +13,6 @@ module dmd.vsoptions;
 
 version (Windows):
 import core.stdc.stdlib;
-import core.stdc.string;
 import core.stdc.wchar_;
 import core.sys.windows.winbase;
 import core.sys.windows.windef;
@@ -172,17 +171,12 @@ extern(C++) struct VSOptions
                 // debug info needs DLLs from $(VSInstallDir)\Common7\IDE for most linker versions
                 //  so prepend it to the PATH environment variable
                 char* path = getenv("PATH"w);
-                const pathlen = strlen(path);
-                const addpathlen = strlen(addpath);
-
-                const length = addpathlen + 1 + pathlen;
-                char* npath = cast(char*)mem.xmalloc_noscan(length);
-                memcpy(npath, addpath, addpathlen);
-                npath[addpathlen] = ';';
-                memcpy(npath + addpathlen + 1, path, pathlen);
-                if (putenvRestorable("PATH", npath[0 .. length]))
+                OutBuffer npath;
+                npath.writestring(addpath);
+                npath.writeByte(';');
+                npath.writestring(path);
+                if (putenvRestorable("PATH", npath[]))
                     assert(0);
-                mem.xfree(npath);
                 mem.xfree(path);
             }
             return cmdbuf.extractChars();

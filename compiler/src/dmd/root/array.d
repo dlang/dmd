@@ -60,7 +60,7 @@ public:
         debug (stomp)
         {
             if (allocated > SMALLARRAYCAP)
-                memset(_ptr, 0xFF, allocated * T.sizeof);
+                (cast(ubyte[]) _ptr[0 .. allocated])[] = 0xFF;
         }
         if (allocated > SMALLARRAYCAP)
             mem.xfree(_ptr);
@@ -116,7 +116,7 @@ public:
                     *p++ = ',';
                 if (quoted)
                     *p++ = '"';
-                memcpy(p, buf[u].ptr, buf[u].length);
+                p[0 .. buf[u].length] = buf[u];
                 p += buf[u].length;
                 if (quoted)
                     *p++ = '"';
@@ -158,7 +158,7 @@ public:
     {
         const oldLength = length;
         setDim(oldLength + a.length);
-        memcpy(data + oldLength, a.ptr, a.length * T.sizeof);
+        data[oldLength .. length] = a;
         return this;
     }
 
@@ -193,7 +193,7 @@ public:
             {
                 const allocdim = length + nentries;
                 auto p = cast(T*)mem.xmalloc(allocdim * T.sizeof);
-                memcpy(p, smallarray.ptr, length * T.sizeof);
+                p[0 .. length] = smallarray[0 .. length];
                 _ptr = p;
                 allocated = cast(uint)allocdim;
             }
@@ -209,8 +209,8 @@ public:
                 {
                     // always move using allocate-copy-stomp-free
                     auto p = cast(T*)mem.xmalloc(allocdim * T.sizeof);
-                    memcpy(p, _ptr, length * T.sizeof);
-                    memset(_ptr, 0xFF, allocated * T.sizeof);
+                    p[0 .. length] = _ptr[0 .. length];
+                    (cast(ubyte[]) _ptr[0 .. allocated])[] = 0xFF;
                     mem.xfree(_ptr);
                 }
                 else
@@ -222,18 +222,11 @@ public:
             }
 
             debug (stomp)
-            {
-                if (length < allocated)
-                    memset(data + length, 0xFF, (allocated - length) * T.sizeof);
-            }
+                enum stompUnused = true;
             else
-            {
-                if (mem.isGCEnabled)
-                {
-                    if (length < allocated)
-                        memset(data + length, 0xFF, (allocated - length) * T.sizeof);
-                }
-            }
+                const stompUnused = mem.isGCEnabled;
+            if (stompUnused && length < allocated)
+                (cast(ubyte[]) data[length .. allocated])[] = 0xFF;
         }
 
         if (allocated - length < nentries)  // false means hot path
@@ -245,7 +238,7 @@ public:
         if (length - i - 1)
             memmove(data + i, data + i + 1, (length - i - 1) * T.sizeof);
         length--;
-        debug (stomp) memset(data + length, 0xFF, T.sizeof);
+        debug (stomp) (cast(ubyte[]) data[length .. length + 1])[] = 0xFF;
     }
 
     void insert(size_t index, typeof(this)* a) pure nothrow
@@ -256,7 +249,7 @@ public:
             reserve(d);
             if (length != index)
                 memmove(data + index + d, data + index, (length - index) * T.sizeof);
-            memcpy(data + index, a.data, d * T.sizeof);
+            data[index .. index + d] = (*a)[];
             length += d;
         }
     }
@@ -267,7 +260,7 @@ public:
         reserve(d);
         if (length != index)
             memmove(data + index + d, data + index, (length - index) * T.sizeof);
-        memcpy(data + index, a.ptr, d * T.sizeof);
+        data[index .. index + d] = a;
         length += d;
     }
 
@@ -328,8 +321,7 @@ public:
     Array!T* copy() const pure nothrow
     {
         auto a = new Array!T();
-        a.setDim(length);
-        memcpy(a.data, data, length * T.sizeof);
+        a.pushSlice(cast(T[]) this[]);
         return a;
     }
 

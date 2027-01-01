@@ -14,7 +14,6 @@
 module dmd.cparse;
 
 import core.stdc.stdio;
-import core.stdc.string : memcpy;
 
 import dmd.astenums;
 import dmd.errorsink;

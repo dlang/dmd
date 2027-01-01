@@ -44,6 +44,7 @@ import dmd.location;
 import dmd.mtype;
 import dmd.opover;
 import dmd.printast;
+import dmd.root.rmem : shallowCopy;
 import dmd.statement;
 import dmd.tokens;
 import dmd.typesem;
@@ -910,8 +911,7 @@ public:
                     return;
                 }
 
-                auto vto = new VarDeclaration(vd.loc, vd.type, vd.ident, vd._init);
-                memcpy(cast(void*)vto, cast(void*)vd, __traits(classInstanceSize, VarDeclaration));
+                auto vto = shallowCopy(vd);
                 vto.parent = ids.parent;
                 vto.csym = null;
                 vto.nrvo = ids.propagateNRVO && varIsNRVO;
@@ -1087,8 +1087,7 @@ public:
             {
                 //printf("lengthVar\n");
                 auto vd = e.lengthVar;
-                auto vto = new VarDeclaration(vd.loc, vd.type, vd.ident, vd._init);
-                memcpy(cast(void*)vto, cast(void*)vd, __traits(classInstanceSize, VarDeclaration));
+                auto vto = shallowCopy(vd);
                 vto.parent = ids.parent;
                 vto.csym = null;
 
@@ -1115,8 +1114,7 @@ public:
             {
                 //printf("lengthVar\n");
                 auto vd = e.lengthVar;
-                auto vto = new VarDeclaration(vd.loc, vd.type, vd.ident, vd._init);
-                memcpy(cast(void*)vto, cast(void*)vd, __traits(classInstanceSize, VarDeclaration));
+                auto vto = shallowCopy(vd);
                 vto.parent = ids.parent;
                 vto.csym = null;
 

@@ -51,7 +51,7 @@ extern (D) struct UnionExp
     // yes, default constructor does nothing
     extern (D) this(Expression e) nothrow
     {
-        memcpy(&this, cast(void*)e, e.size);
+        emplaceExp!UnionExp(&this, e);
     }
 
     /* Extract pointer to Expression
@@ -117,7 +117,7 @@ void emplaceExp(T : Expression, Args...)(void* p, Args args)
 
 void emplaceExp(T : UnionExp)(T* p, Expression e) nothrow
 {
-    memcpy(p, cast(void*)e, e.size);
+    shallowCopy(p.exp(), e, e.size);
 }
 
 private Expression expType(Type type, Expression e)
@@ -1409,10 +1409,9 @@ UnionExp Slice(Type type, Expression e1, Expression lwr, Expression upr)
         {
             const len = cast(size_t)(iupr - ilwr);
             const sz = es1.sz;
-            void* s = mem.xmalloc_noscan(len * sz);
-            const data1 = es1.peekData();
-            memcpy(s, data1.ptr + ilwr * sz, len * sz);
-            emplaceExp!(StringExp)(&ue, loc, s[0 .. len * sz], len, sz, es1.postfix);
+            const start = cast(size_t)ilwr * sz;
+            auto s = es1.peekData()[start .. start + len * sz].arraydup;
+            emplaceExp!(StringExp)(&ue, loc, s, len, sz, es1.postfix);
             StringExp es = ue.exp().isStringExp();
             es.committed = es1.committed;
             es.type = type;
@@ -1427,8 +1426,8 @@ UnionExp Slice(Type type, Expression e1, Expression lwr, Expression upr)
             cantExp(ue);
         else
         {
-            auto elements = new Expressions(cast(size_t)(iupr - ilwr));
-            memcpy(elements.tdata(), es1.elements.tdata() + ilwr, cast(size_t)(iupr - ilwr) * ((*es1.elements)[0]).sizeof);
+            auto elements = new Expressions();
+            elements.pushSlice((*es1.elements)[cast(size_t)ilwr .. cast(size_t)iupr]);
             emplaceExp!(ArrayLiteralExp)(&ue, e1.loc, type, es1.basis, elements);
         }
     }
@@ -1483,7 +1482,8 @@ void sliceAssignStringFromString(StringExp existingSE, const StringExp newstr, s
     assert(sz == newstr.sz);
     auto data1 = existingSE.borrowData();
     const data2 = newstr.peekData();
-    memcpy(data1.ptr + firstIndex * sz, data2.ptr, data2.length);
+    const start = firstIndex * sz;
+    data1[start .. start + data2.length] = data2;
 }
 
 /* Compare a string slice with another string slice.
@@ -1655,12 +1655,11 @@ UnionExp Cat(Loc loc, Type type, Expression e1, Expression e2)
             assert(ue.exp().type);
             return ue;
         }
-        void* s = mem.xmalloc_noscan(len * sz);
+        auto s = (cast(ubyte*)mem.xmalloc_noscan(len * sz))[0 .. len * sz];
         const data1 = es1.peekData();
-        const data2 = es2.peekData();
-        memcpy(cast(char*)s, data1.ptr, es1.length * sz);
-        memcpy(cast(char*)s + es1.length * sz, data2.ptr, es2.length * sz);
-        emplaceExp!(StringExp)(&ue, loc, s[0 .. len * sz], len, sz);
+        s[0 .. data1.length] = data1;
+        s[data1.length .. $] = es2.peekData();
+        emplaceExp!(StringExp)(&ue, loc, s, len, sz);
         StringExp es = ue.exp().isStringExp();
         es.committed = es1.committed | es2.committed;
         es.type = type;
@@ -1713,8 +1712,7 @@ UnionExp Cat(Loc loc, Type type, Expression e1, Expression e2)
         bool homoConcat = (sz == t2.size());
         const len = es1.length + (homoConcat ? 1 : utf_codeLength(sz, cast(dchar)v));
         void* s = mem.xmalloc_noscan(len * sz);
-        const data1 = es1.peekData();
-        memcpy(s, data1.ptr, data1.length);
+        es1.writeTo(s, false);
         if (homoConcat)
             Port.valcpy(cast(char*)s + (sz * es1.length), v, sz);
         else
@@ -1737,8 +1735,7 @@ UnionExp Cat(Loc loc, Type type, Expression e1, Expression e2)
         dinteger_t v = e1.toInteger();
         void* s = mem.xmalloc_noscan(len * sz);
         Port.valcpy(cast(char*)s, v, sz);
-        const data2 = es2.peekData();
-        memcpy(cast(char*)s + sz, data2.ptr, data2.length);
+        es2.writeTo(s + sz, false);
         emplaceExp!(StringExp)(&ue, loc, s[0 .. len * sz], len, sz);
         StringExp es = ue.exp().isStringExp();
         es.sz = sz;

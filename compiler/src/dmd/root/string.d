@@ -10,7 +10,6 @@
  */
 module dmd.root.string;
 
-import core.stdc.string;
 import dmd.root.rmem;
 
 nothrow:
@@ -122,11 +121,7 @@ unittest
  */
 char[] toCString(scope const(char)[] s) nothrow
 {
-    const length = s.length;
-    char* p = cast(char*)mem.xmalloc_noscan(length + 1);
-    memcpy(p, s.ptr, length);
-    p[length] = 0;
-    return p[0 .. length];
+    return (s is null ? "" : s).xarraydup;
 }
 
 /**

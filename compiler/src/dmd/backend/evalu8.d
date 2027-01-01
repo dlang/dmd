@@ -16,7 +16,6 @@ module dmd.backend.evalu8;
 import core.stdc.math;
 import core.stdc.stdio;
 import core.stdc.stdlib;
-import core.stdc.string;
 static import core.bitop;
 
 //#if _MSC_VER
@@ -1362,7 +1361,7 @@ static if (0)
 
     case OPneg:
         // Avoid converting NANS to NAN
-        memcpy(&e.Vcreal,&e1.Vcreal,e.Vcreal.sizeof);
+        e.Vcreal = e1.Vcreal;
         switch (tym)
         {   case TYdouble:
             case TYidouble:

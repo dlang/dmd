@@ -145,7 +145,7 @@ void codgenx(ref CGstate cg, Symbol* sfunc)
         STACKALIGN = TARGET_STACKALIGN;
 
         cg.regsave.reset();
-        memset(global87.stack.ptr,0,global87.stack.sizeof);
+        global87.stack[] = NDP.init;
 
         cg.calledFinally = false;
         cg.usednteh = 0;
@@ -161,7 +161,7 @@ void codgenx(ref CGstate cg, Symbol* sfunc)
         assert(global87.stackused == 0);             /* nobody in 8087 stack         */
 
         CSE.start();
-        memset(&cg.regcon,0,cg.regcon.sizeof);
+        cg.regcon = con_t.init;
         cg.regcon.cse.mval = cg.regcon.cse.mops = 0;      // no common subs yet
         cg.msavereg = 0;
         uint nretblocks = 0;
@@ -172,7 +172,7 @@ void codgenx(ref CGstate cg, Symbol* sfunc)
 
         for (block* b = bo.startblock; b; b = b.Bnext)
         {
-            memset(&b.Bregcon,0,b.Bregcon.sizeof);       // Clear out values in registers
+            b.Bregcon = con_t.init;       // Clear out values in registers
             if (b.Belem)
                 resetEcomsub(b.Belem);     // reset all the Ecomsubs
             if (b.bc == BC.asm_)

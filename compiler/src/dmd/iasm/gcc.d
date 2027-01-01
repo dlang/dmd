@@ -11,8 +11,6 @@
 
 module dmd.iasm.gcc;
 
-import core.stdc.string;
-
 import dmd.arraytypes;
 import dmd.astcodegen;
 import dmd.dscope;
@@ -55,7 +53,7 @@ public Statement gccAsmSemantic(GccAsmStatement s, Scope* sc)
     for (Token* token = s.tokens; token; token = token.next)
     {
         *ptoklist = p.allocateToken();
-        memcpy(*ptoklist, token, Token.sizeof);
+        **ptoklist = *token;
         ptoklist = &(*ptoklist).next;
         *ptoklist = null;
     }
@@ -615,19 +613,19 @@ unittest
             if (p.token.value == TOK.colonColon)
             {
                 *ptoklist = p.allocateToken();
-                memcpy(*ptoklist, &p.token, Token.sizeof);
+                **ptoklist = p.token;
                 (*ptoklist).value = TOK.colon;
                 ptoklist = &(*ptoklist).next;
 
                 *ptoklist = p.allocateToken();
-                memcpy(*ptoklist, &p.token, Token.sizeof);
+                **ptoklist = p.token;
                 (*ptoklist).value = TOK.colon;
                 ptoklist = &(*ptoklist).next;
             }
             else
             {
                 *ptoklist = p.allocateToken();
-                memcpy(*ptoklist, &p.token, Token.sizeof);
+                **ptoklist = p.token;
                 ptoklist = &(*ptoklist).next;
             }
             *ptoklist = null;

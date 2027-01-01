@@ -36,7 +36,9 @@ extern (C++) struct Mem
         static if (UseBumpMalloc)
         {
             auto size = strlen(s) + 1;
-            return cast(char*)memcpy(pureBumpMalloc(size), s, size);
+            auto p = cast(char*)pureBumpMalloc(size);
+            p[0 .. size] = s[0 .. size];
+            return p;
         }
         else
             return cast(char*)check(.strdup(s));
@@ -444,8 +446,8 @@ static if (UseBumpMalloc)
     void* pureBumpCalloc(size_t size, size_t n) pure nothrow
     {
         size_t nsize = n * size;
-        void* p = pureBumpMalloc(nsize);
-        memset(p, 0, nsize);
+        auto p = cast(ubyte*)pureBumpMalloc(nsize);
+        p[0 .. nsize] = 0;
         return p;
     }
 
@@ -467,7 +469,8 @@ static if (UseBumpMalloc)
                 return p;
 
         void* np = pureBumpMalloc(size);
-        memcpy(np, p, size < oldsize ? size : oldsize);
+        const len = size < oldsize ? size : oldsize;
+        np[0 .. len] = p[0 .. len];
         pureBumpFree(p);
         return np;
     }
@@ -502,6 +505,44 @@ static if (UseBumpMalloc)
                unused, unusedMem);
     }
 } // UseBumpMalloc
+
+/**
+Makes a shallow copy of a class instance in newly allocated storage.
+The copy shares any objects referenced by the original.
+
+Params:
+    T = static class type of `src`
+    src = non-null instance to copy
+    size = instance size in bytes. Defaults to the size of an instance of `T`.
+        Pass the full size of the derived class when copying through a base
+        class reference.
+
+Returns: A copy of `src` allocated with `mem.xmalloc`.
+*/
+package(dmd) T shallowCopy(T)(T src, size_t size = __traits(classInstanceSize, T))
+if (is(T == class))
+{
+    auto dest = cast(T)mem.xmalloc(size);
+    shallowCopy(dest, src, size);
+    return dest;
+}
+
+/**
+Copies a class instance into caller-provided storage without running a
+constructor. The copy shares any objects referenced by the original.
+
+Params:
+    T = static class type of the source and destination
+    dest = suitably aligned, writable storage of at least `size` bytes
+        that does not overlap `src`
+    src = non-null instance to copy
+    size = full instance size in bytes, including any derived class fields
+*/
+package(dmd) void shallowCopy(T)(T dest, const T src, size_t size) @nogc pure
+if (is(T == class))
+{
+    (cast(void*)dest)[0 .. size] = (cast(const(void)*)src)[0 .. size];
+}
 
 /**
 Makes a null-terminated copy of the given string on newly allocated memory.
@@ -595,27 +636,22 @@ class BumpPointerGC : GCInterface
 
     static GCInterface initialize()
     {
-        __gshared ubyte[__traits(classInstanceSize, BumpPointerGC)] buf;
+        import core.lifetime : emplace;
 
-        auto init = typeid(BumpPointerGC).initializer();
-        assert(init.length == buf.length);
-        auto instance = cast(BumpPointerGC) memcpy(buf.ptr, init.ptr, init.length);
-        instance.__ctor();
-        return instance;
+        align(DEFAULT_ALIGNMENT) __gshared ubyte[__traits(classInstanceSize, BumpPointerGC)] buf;
+        assert(typeid(BumpPointerGC).initializer().length == buf.length);
+        return emplace!BumpPointerGC(buf[]);
     }
 
     this()
     {
+        import core.lifetime : emplace;
+
         // unfortunately, registry cannot be invoked twice, and
         // initialize for ConservativeGC is private
-        __gshared ubyte[__traits(classInstanceSize, ConservativeGC)] buf;
-
-        auto init = typeid(ConservativeGC).initializer();
-        assert(init.length == __traits(classInstanceSize, ConservativeGC));
-        auto instance = cast(ConservativeGC) memcpy(buf.ptr, init.ptr, init.length);
-        instance.__ctor();
-
-        gc = instance;
+        align(DEFAULT_ALIGNMENT) __gshared ubyte[__traits(classInstanceSize, ConservativeGC)] buf;
+        assert(typeid(ConservativeGC).initializer().length == buf.length);
+        gc = emplace!ConservativeGC(buf[]);
         gc.disable();
     }
 
@@ -703,8 +739,8 @@ class BumpPointerGC : GCInterface
         if (bits & GC.BlkAttr.APPENDABLE)
             return gc.calloc(size, bits, ti);
         allocated += size;
-        void* p = _allocmemoryNoFree(size, determineAlignment(bits));
-        memset(p, 0, size);
+        auto p = cast(ubyte*)_allocmemoryNoFree(size, determineAlignment(bits));
+        p[0 .. size] = 0;
         return p;
     }
 

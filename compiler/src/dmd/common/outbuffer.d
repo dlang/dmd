@@ -75,9 +75,9 @@ struct OutBuffer
     */
     @trusted this(const(char)* filename)
     {
-        FileMapping!ubyte model;
-        fileMapping = cast(FileMapping!ubyte*) malloc(model.sizeof);
-        memcpy(fileMapping, &model, model.sizeof);
+        alias Mapping = FileMapping!ubyte;
+        fileMapping = cast(Mapping*) malloc(Mapping.sizeof);
+        fileMapping.tupleof = Mapping.init.tupleof;
         fileMapping.__ctor(filename);
         //fileMapping = new FileMapping!ubyte(filename);
         data = (*fileMapping)[];
@@ -95,7 +95,7 @@ struct OutBuffer
         }
         else
         {
-            debug (stomp) memset(data.ptr, 0xFF, data.length);
+            debug (stomp) data[] = 0xFF;
             pureFree(data.ptr);
         }
     }
@@ -179,10 +179,10 @@ struct OutBuffer
             {
                 auto p = cast(ubyte*) pureMalloc(size);
                 p || assert(0, "OutBuffer: out of memory.");
-                memcpy(p, data.ptr, offset);
-                memset(data.ptr, 0xFF, data.length);  // stomp old location
+                p[0 .. offset] = data[0 .. offset];
+                data[] = 0xFF;  // stomp old location
                 pureFree(data.ptr);
-                memset(p + offset, 0xff, size - offset); // stomp unused data
+                p[offset .. size] = 0xff; // stomp unused data
             }
             else
             {
@@ -225,7 +225,7 @@ struct OutBuffer
     @system nothrow
     void writen(const void *b, size_t len)
     {
-        memcpy(data.ptr + offset, b, len);
+        data[offset .. offset + len] = (cast(const(ubyte)*)b)[0 .. len];
         offset += len;
     }
 
@@ -250,16 +250,16 @@ struct OutBuffer
         if (doindent && !notlinehead)
             indent();
         reserve(buf.length);
-        memcpy(this.data.ptr + offset, buf.ptr, buf.length);
+        data[offset .. offset + buf.length] = cast(const(ubyte)[]) buf;
         offset += buf.length;
     }
 
-    void write(scope string buf) pure nothrow @nogc @trusted // so write("hello") chooses this overload
+    void write(scope string buf) pure nothrow @nogc @safe // so write("hello") chooses this overload
     {
         if (doindent && !notlinehead)
             indent();
         reserve(buf.length);
-        memcpy(this.data.ptr + offset, buf.ptr, buf.length);
+        data[offset .. offset + buf.length] = cast(const(ubyte)[]) buf;
         offset += buf.length;
     }
 
@@ -358,7 +358,7 @@ struct OutBuffer
         size_t len = strlen(string);
         reserve(len);
         memmove(data.ptr + len, data.ptr, offset);
-        memcpy(data.ptr, string, len);
+        data[0 .. len] = cast(const(ubyte)[]) string[0 .. len];
         offset += len;
     }
 
@@ -384,10 +384,9 @@ struct OutBuffer
     @trusted
     void *writezeros(size_t n) nothrow
     {
-        reserve(n);
-        auto result = memset(data.ptr + offset, 0, n);
-        offset += n;
-        return result;
+        auto result = allocate(n);
+        result[] = 0;
+        return result.ptr;
     }
 
     // Position buffer to accept the specified number of bytes at offset
@@ -532,18 +531,16 @@ struct OutBuffer
             put(*buf);
     }
 
-    void write(ref scope const OutBuffer buf) pure nothrow @trusted
+    void write(ref scope const OutBuffer buf) pure nothrow @safe
     {
         reserve(buf.offset);
-        memcpy(data.ptr + offset, buf.data.ptr, buf.offset);
+        data[offset .. offset + buf.offset] = buf.data[0 .. buf.offset];
         offset += buf.offset;
     }
 
-    extern (C++) void fill0(size_t nbytes) pure nothrow @trusted
+    extern (C++) void fill0(size_t nbytes) pure nothrow @safe
     {
-        reserve(nbytes);
-        memset(data.ptr + offset, 0, nbytes);
-        offset += nbytes;
+        allocate(nbytes)[] = 0;
     }
 
     /**

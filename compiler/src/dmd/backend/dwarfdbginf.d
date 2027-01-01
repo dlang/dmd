@@ -998,12 +998,13 @@ static if (1)
         {
             /* Create symbol named "funcname.eh" for the start of the FDE
              */
-            const size_t len = strlen(getSymName(sfunc));
+            const funcname = getSymName(sfunc);
+            const len = strlen(funcname);
             char* name = cast(char*)malloc(len + 3 + 1);
             if (!name)
                 err_nomem();
-            memcpy(name, getSymName(sfunc), len);
-            memcpy(name + len, ".eh".ptr, 3 + 1);
+            name[0 .. len] = funcname[0 .. len];
+            name[len .. len + 4] = ".eh\0";
             SC sclass = AArch64 ? SC.locstat : SC.global;
             fdesym = symbol_name(name[0 .. len + 3], sclass, tspvoid);
             Obj.pubdef(dfseg, fdesym, startsize);
@@ -1426,7 +1427,7 @@ static if (1)
 
             debug_info.buf.write32(0);                        // DW_AT_stmt_list
 
-            memset(typidx_tab.ptr, 0, typidx_tab.sizeof);
+            typidx_tab[] = 0;
         }
 
         /* *********************************************************************
@@ -1873,7 +1874,7 @@ static if (1)
     {
         //printf("dwarf_func_start(%s)\n", sfunc.Sident.ptr);
         CFA_state* cfa_state = &CFA_state_current;
-        memset(cfa_state,0,CFA_state.sizeof);
+        *cfa_state = CFA_state.init;
         if (AArch64)
         {
             cfa_state.reg      = INSTR.SP;

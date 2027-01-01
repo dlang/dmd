@@ -455,7 +455,6 @@ static if (0)
  */
 
 import core.stdc.stdio;
-import core.stdc.string;
 
 enum  NDIGITS = 4096;
 
@@ -526,7 +525,7 @@ void  main()
     for (j = 1; j <= 4096; j *= 2)
     {
         printf("%4d: ", j);
-        memset(a.ptr, 0, a.sizeof);
+        a[] = 0;
         a[0] = 1;
         for (i = 0; i < j; i++)
             times10(a.ptr);

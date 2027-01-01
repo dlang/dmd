@@ -117,26 +117,17 @@ version (Posix)
         FILE* stream = fdopen(fd, "r");
         if (stream is null)
             return false;
-        const(size_t) len = 64 * 1024 - 1;
-        char[len + 1] buffer = '\0'; // + '\0'
-        size_t beg = 0, end = len;
+        char[64 * 1024] buffer = void;
         for (;;)
         {
             // read linker output
-            const(size_t) n = fread(&buffer[beg], 1, len - beg, stream);
-            if (beg + n < len && ferror(stream))
+            const n = fread(buffer.ptr, 1, buffer.length, stream);
+            if (!n)
+                return !ferror(stream);
+            o.write(buffer[0 .. n]);
+            if (fwrite(buffer.ptr, 1, n, stderr) != n)
                 return false;
-            end = beg + n;
-
-            o.writestring(buffer[0 .. end]);
-            if (fwrite(&buffer[0], char.sizeof, end, stderr) < end)
-                return false;
-            if (beg + n < len && feof(stream))
-                break;
-            // copy over truncated last line
-            memcpy(&buffer[0], &buffer[end], (beg = len - end));
         }
-        return true;
     }
 }
 
@@ -595,9 +586,8 @@ public int runLINK(bool verbose, ErrorSink eSink)
             {
                 const plen = strlen(p);
                 char* s = cast(char*)mem.xmalloc_noscan(plen + 3);
-                s[0] = '-';
-                s[1] = 'l';
-                memcpy(s + 2, p, plen + 1);
+                s[0 .. 2] = "-l";
+                s[2 .. plen + 3] = p[0 .. plen + 1];
                 argv.push(s);
             }
         }
@@ -1369,12 +1359,10 @@ int runProcessCollectStdout(const(wchar)* szCommand, ubyte[] buffer, scope void 
 
     // Set up members of the PROCESS_INFORMATION structure.
     PROCESS_INFORMATION piProcInfo;
-    memset( &piProcInfo, 0, PROCESS_INFORMATION.sizeof );
 
     // Set up members of the STARTUPINFO structure.
     // This structure specifies the STDIN and STDOUT handles for redirection.
     STARTUPINFOW siStartInfo;
-    memset( &siStartInfo, 0, STARTUPINFOW.sizeof );
     siStartInfo.cb = STARTUPINFOW.sizeof;
     siStartInfo.hStdError = hStdOutWrite;
     siStartInfo.hStdOutput = hStdOutWrite;

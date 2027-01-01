@@ -15,7 +15,6 @@ module dmd.backend.dcode;
 
 import core.stdc.stdio;
 import core.stdc.stdlib;
-import core.stdc.string;
 
 import dmd.backend.cc;
 import dmd.backend.cdef;
@@ -59,7 +58,7 @@ code* code_calloc()
     //printf("code %d\n", code.sizeof);
     code* c = code_list ? code_list : code_chunk_alloc();
     code_list = code_next(c);
-    memset(c, 0, code.sizeof);
+    *c = code.init;
 
     //dbg_printf("code_calloc: %p\n",c);
     return c;

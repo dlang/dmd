@@ -857,7 +857,7 @@ void* elf_renumbersyms()
             const SYMIDX new_idx = sym_map[old_idx];
             tmp_buf[new_idx] = old_buf[old_idx];
         }
-        memcpy(old_buf, tmp_buf, Elf64_Word.sizeof * elfobj.symbol_idx);
+        old_buf[0 .. elfobj.symbol_idx] = tmp_buf[0 .. elfobj.symbol_idx];
         util_free(tmp_buf);
     }
 
@@ -1758,7 +1758,7 @@ private segidx_t elf_addsegment2(IDXSEC shtidx, IDXSYM symidx, IDXSEC relidx)
         SegData[seg] = pseg;
     }
     else
-        memset(pseg, 0, seg_data.sizeof);
+        *pseg = seg_data.init;
 
     pseg.SDseg = seg;
     pseg.SDshtidx = shtidx;
@@ -2048,7 +2048,7 @@ private char[] obj_mangle2(ref Symbol s, char[] dest)
         case Mangle.pascal:                // if upper case
         case Mangle.fortran:
             setLength(dest, len);
-            memcpy(dest.ptr,name,len + 1);  // copy in name and ending 0
+            dest.ptr[0 .. len + 1] = name[0 .. len + 1];  // copy in name and ending 0
             foreach (ref char c; dest[])
             {
                 if (c >= 'a' && c <= 'z')
@@ -2066,9 +2066,9 @@ private char[] obj_mangle2(ref Symbol s, char[] dest)
                 assert(n < buffer.length);
                 size_t dlen = len + 1 + n;
                 setLength(dest, dlen);
-                memcpy(dest.ptr,name,len);
+                dest[0 .. len] = name[0 .. len];
                 dest[len] = '@';
-                memcpy(dest.ptr + len + 1, buffer.ptr, n + 1);
+                dest.ptr[len + 1 .. dlen + 1] = buffer[0 .. n + 1];
                 len = dlen;
                 break;
             }
@@ -2081,7 +2081,7 @@ private char[] obj_mangle2(ref Symbol s, char[] dest)
         case Mangle.syscall:
         case 0:
             setLength(dest, len);
-            memcpy(dest.ptr,name,len+1);// copy in name and trailing 0
+            dest.ptr[0 .. len + 1] = name[0 .. len + 1];  // copy in name and trailing 0
             break;
 
         default:
@@ -2549,10 +2549,9 @@ void ElfObj_addrel(int seg, targ_size_t offset, uint type,
             size_t len = strlen(section_name) + 1;
             char[20] buf2 = void;
             auto sb = SmallBuffer!char(len, buf2[]);
-            char* p = sb.ptr;
-            memcpy(p, section_name, len);
+            sb[] = section_name[0 .. len];
 
-            relidx = elf_newsection(I64 ? ".rela" : ".rel", p, I64 ? SHT_RELA : SHT_REL, 0);
+            relidx = elf_newsection(I64 ? ".rela" : ".rel", sb.ptr, I64 ? SHT_RELA : SHT_REL, 0);
             segdata.SDrelidx = relidx;
             addSectionToComdat(relidx,seg);
         }

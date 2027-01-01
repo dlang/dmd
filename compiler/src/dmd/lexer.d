@@ -289,7 +289,7 @@ class Lexer
         if (token.next)
         {
             Token* t = token.next;
-            memcpy(&token, t, Token.sizeof);
+            token = *t;
             releaseToken(t);
         }
         else

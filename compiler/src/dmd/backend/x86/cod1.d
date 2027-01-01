@@ -3276,7 +3276,7 @@ void cdfunc(ref CGstate cg, ref CodeBuilder cdb, elem* e, ref regm_t pretregs)
     {
         Parameter* parameters = cast(Parameter*)alloca(np * Parameter.sizeof);
     }
-    memset(parameters, 0,Parameter.sizeof * np);
+    parameters[0 .. np] = Parameter.init;
 
     if (np)
     {

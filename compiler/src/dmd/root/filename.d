@@ -258,10 +258,7 @@ nothrow:
         if (e.length)
         {
             const len = (str.length - e.length) - 1; // -1 for the dot
-            char* n = cast(char*)mem.xmalloc_noscan(len + 1);
-            memcpy(n, str.ptr, len);
-            n[len] = 0;
-            return n[0 .. len];
+            return str[0 .. len].toCString();
         }
         return mem.xstrdup(str.ptr)[0 .. str.length];
     }
@@ -1118,7 +1115,7 @@ nothrow:
         if (str)
         {
             assert(str[0] != cast(char)0xAB);
-            memset(cast(void*)str, 0xAB, strlen(str) + 1); // stomp
+            (cast(char*)str)[0 .. strlen(str) + 1] = 0xAB; // stomp
         }
         mem.xfree(cast(void*)str);
     }

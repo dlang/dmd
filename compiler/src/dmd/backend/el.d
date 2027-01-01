@@ -286,8 +286,7 @@ elem* el_calloc()
     version (STATS)
         eprm_cnt++;
 
-    //MEMCLEAR(e, (*e).sizeof);
-    memset(e, 0, (*e).sizeof);
+    *e = elem.init;
 
     debug
     {
@@ -338,7 +337,7 @@ L1:
                 if (OTbinary(op))
                     el_free(e.E2);
                 elem* en = e.E1;
-                debug memset(e,0xFF,elem_size);
+                debug { (cast(ubyte*)e)[0 .. elem_size] = 0xFF; }
                 e.E1 = nextfree;
                 nextfree = e;
 
@@ -350,7 +349,7 @@ L1:
             }
             break;
     }
-    debug memset(e,0xFF,elem_size);
+    debug { (cast(ubyte*)e)[0 .. elem_size] = 0xFF; }
     e.E1 = nextfree;
     nextfree = e;
 
@@ -586,7 +585,7 @@ void el_copy(elem* to, const elem* from)
     assert(to && from);
     elem_debug(from);
     elem_debug(to);
-    memcpy(to,from,elem_size);
+    *to = *cast(elem*)from;
     elem_debug(to);
 }
 
@@ -708,7 +707,7 @@ static if (0)
 }
             case OPasm:
                 d.Vstring = cast(char*) mem_malloc(d.Vstrlen);
-                memcpy(d.Vstring,e.Vstring,e.Vstrlen);
+                d.Vstring[0 .. e.Vstrlen] = e.Vstring[0 .. e.Vstrlen];
                 break;
 
             default:
@@ -995,7 +994,7 @@ elem* el_vectorConst(tym_t ty, ulong val)
 
     if (val == 0 || !((val & 0xFF) + 1))
     {
-        memset(&e.EV, cast(ubyte)val, sz);
+        e.Vuchar32[0 .. sz] = cast(ubyte)val;
         return e;
     }
 
@@ -1224,6 +1223,24 @@ int el_countCommas(const(elem)* e)
 }
 
 /************************************
+ * Write a real constant into its target storage.
+ *
+ * The host and target may pad 80-bit reals differently. Copy up to
+ * 10 bytes of the value and zero any remaining bytes in the destination.
+ *
+ * Params:
+ *      dest = space for one real component, including target padding
+ *      value = constant in the host representation
+ */
+private @trusted void writeReal(ubyte[] dest, ref const targ_real value)
+{
+    enum payload = targ_real.sizeof < 10 ? targ_real.sizeof : 10;
+    const n = dest.length < payload ? dest.length : payload;
+    dest[0 .. n] = (cast(const(ubyte)*)&value)[0 .. n];
+    dest[n .. $] = 0;  // ensure padding is 0
+}
+
+/************************************
  * Convert floating point constant to a read-only symbol.
  * Needed iff floating point code can't load immediate constants.
  */
@@ -1269,8 +1286,7 @@ elem* el_convfloat(ref GlobalOptimizer go, elem* e)
              * from host to target
              */
             p = buffer.ptr;
-            memset(buffer.ptr, 0, sz);                      // ensure padding is 0
-            memcpy(buffer.ptr, &e.Vreal, 10);
+            writeReal(buffer[0 .. sz], e.Vreal);
             break;
 
         case TYcfloat:
@@ -1285,9 +1301,8 @@ elem* el_convfloat(ref GlobalOptimizer go, elem* e)
 
         case TYcreal:
             p = buffer.ptr;
-            memset(buffer.ptr, 0, sz);
-            memcpy(buffer.ptr, &e.Vcreal.re, 10);
-            memcpy(buffer.ptr + tysize(TYreal), &e.Vcreal.im, 10);
+            writeReal(buffer[0 .. tysize(TYreal)], e.Vcreal.re);
+            writeReal(buffer[tysize(TYreal) .. sz], e.Vcreal.im);
             break;
 
         default:
@@ -1341,15 +1356,13 @@ elem* el_convreal(ref GlobalOptimizer go, elem* e)
              */
             p = buffer.ptr;
             // TODO AArch64 these are supposed to be 128 bit floats, not 80 bit
-            memset(buffer.ptr, 0, sz);                      // ensure padding is 0
-            memcpy(buffer.ptr, &e.Vreal, 10);
+            writeReal(buffer[0 .. sz], e.Vreal);
             break;
 
         case TYcreal:
             p = buffer.ptr;
-            memset(buffer.ptr, 0, sz);
-            memcpy(buffer.ptr, &e.Vcreal.re, 10);
-            memcpy(buffer.ptr + tysize(TYreal), &e.Vcreal.im, 10);
+            writeReal(buffer[0 .. tysize(TYreal)], e.Vcreal.re);
+            writeReal(buffer[tysize(TYreal) .. sz], e.Vcreal.im);
             break;
 
         default:

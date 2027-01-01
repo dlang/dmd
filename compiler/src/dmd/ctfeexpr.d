@@ -12,7 +12,6 @@
 module dmd.ctfeexpr;
 
 import core.stdc.stdio;
-import core.stdc.string;
 import dmd.arraytypes;
 import dmd.astenums;
 import dmd.constfold;
@@ -162,9 +161,8 @@ UnionExp copyLiteralImpl(Expression e)
     UnionExp ue = void;
     if (auto se = e.isStringExp()) // syntaxCopy doesn't make a copy for StringExp!
     {
-        char* s = cast(char*)mem.xcalloc(se.length + 1, se.sz);
-        const slice = se.peekData();
-        memcpy(s, slice.ptr, slice.length);
+        auto s = mem.xmalloc_noscan((se.length + 1) * se.sz);
+        se.writeTo(s, true);
         emplaceExp!(StringExp)(&ue, se.loc, s[0 .. se.length * se.sz], se.length, se.sz);
         StringExp se2 = ue.exp().isStringExp();
         se2.committed = se.committed;
@@ -1258,8 +1256,7 @@ UnionExp ctfeCat(Loc loc, Type type, Expression e1, Expression e2)
         const len = es1.length + ale2.length;
         const sz = es1.sz;
         void* s = mem.xmalloc_noscan((len + 1) * sz);
-        const data1 = es1.peekData();
-        memcpy(cast(char*)s + sz * ale2.length, data1.ptr, data1.length);
+        es1.writeTo(s + sz * ale2.length, true); // Add terminating 0
         foreach (size_t i; 0 .. ale2.length)
         {
             Expression es2e = ale2[i];
@@ -1271,8 +1268,6 @@ UnionExp ctfeCat(Loc loc, Type type, Expression e1, Expression e2)
             dinteger_t v = es2e.toInteger();
             Port.valcpy(cast(char*)s + i * sz, v, sz);
         }
-        // Add terminating 0
-        memset(cast(char*)s + len * sz, 0, sz);
         emplaceExp!(StringExp)(&ue, loc, s[0 .. len * sz], len, sz);
         StringExp es = ue.exp().isStringExp();
         es.committed = false;
@@ -1288,8 +1283,7 @@ UnionExp ctfeCat(Loc loc, Type type, Expression e1, Expression e2)
         const len = es1.length + ale2.length;
         const sz = es1.sz;
         void* s = mem.xmalloc_noscan((len + 1) * sz);
-        auto slice = es1.peekData();
-        memcpy(s, slice.ptr, slice.length);
+        es1.writeTo(s, false);
         foreach (size_t i; 0 .. ale2.length)
         {
             Expression es2e = ale2[i];
@@ -1302,7 +1296,7 @@ UnionExp ctfeCat(Loc loc, Type type, Expression e1, Expression e2)
             Port.valcpy(cast(char*)s + (es1.length + i) * sz, v, sz);
         }
         // Add terminating 0
-        memset(cast(char*)s + len * sz, 0, sz);
+        (cast(ubyte*)s)[len * sz .. (len + 1) * sz] = 0;
         emplaceExp!(StringExp)(&ue, loc, s[0 .. len * sz], len, sz);
         StringExp es = ue.exp().isStringExp();
         es.sz = sz;
@@ -1576,9 +1570,9 @@ Expression changeArrayLiteralLength(UnionExp* pue, Loc loc, TypeArray arrayType,
     if (oldval.op == EXP.string_)
     {
         StringExp oldse = oldval.isStringExp();
-        void* s = mem.xcalloc(newlen + 1, oldse.sz);
-        const data = oldse.peekData();
-        memcpy(s, data.ptr, copylen * oldse.sz);
+        auto s = cast(ubyte*)mem.xcalloc(newlen + 1, oldse.sz);
+        const nbytes = copylen * oldse.sz;
+        s[0 .. nbytes] = oldse.peekData()[0 .. nbytes];
         const defaultValue = cast(ulong)defaultElem.toInteger();
         foreach (size_t elemi; copylen .. newlen)
         {

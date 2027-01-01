@@ -3765,15 +3765,12 @@ Type typeSemantic(Type type, Loc loc, Scope* sc)
          * as semantic() will get called again on this.
          */
         TypeFunction tf = mtype.copy().toTypeFunction();
-        if (mtype.parameterList.parameters)
+        if (auto parameters = mtype.parameterList.parameters)
         {
-            tf.parameterList.parameters = mtype.parameterList.parameters.copy();
-            for (size_t i = 0; i < mtype.parameterList.parameters.length; i++)
-            {
-                Parameter p = cast(Parameter)mem.xmalloc(__traits(classInstanceSize, Parameter));
-                memcpy(cast(void*)p, cast(void*)(*mtype.parameterList.parameters)[i], __traits(classInstanceSize, Parameter));
-                (*tf.parameterList.parameters)[i] = p;
-            }
+            auto copy = new Parameters(parameters.length);
+            foreach (i, p; (*parameters)[])
+                (*copy)[i] = new Parameter(p.tupleof);
+            tf.parameterList.parameters = copy;
         }
 
         if (sc.stc & STC.pure_)

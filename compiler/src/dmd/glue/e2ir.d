@@ -6416,7 +6416,7 @@ elem* array_toDarray(Type t, elem* e)
 
         // freed in el_free
         es.Vstring = cast(char*)mem_malloc2(cast(uint) len);
-        memcpy(es.Vstring, &e.EV, len);
+        es.Vstring[0 .. len] = cast(const(char)[]) e.Vuchar32[0 .. len];
 
         es.Vstrlen = len;
         es.Ety = TYnptr;

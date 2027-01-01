@@ -367,10 +367,7 @@ struct DocComment
     static void parseEscapes(Escape* escapetable, const(char)[] text)
     {
         if (!escapetable)
-        {
             escapetable = new Escape();
-            memset(escapetable, 0, Escape.sizeof);
-        }
         //printf("parseEscapes('%.*s') pescapetable = %p\n", cast(int)text.length, text.ptr, escapetable);
         const(char)* p = text.ptr;
         const(char)* pend = p + text.length;
@@ -397,11 +394,8 @@ struct DocComment
                     break;
                 p++;
             }
-            size_t len = p - start;
-            char* s = cast(char*)memcpy(mem.xmalloc_noscan(len + 1), start, len);
-            s[len] = 0;
-            escapetable.strings[c] = s[0 .. len];
-            //printf("\t%c = '%s'\n", c, s);
+            escapetable.strings[c] = start[0 .. p - start].toCString();
+            //printf("\t%c = '%s'\n", c, escapetable.strings[c].ptr);
             p++;
         }
     }

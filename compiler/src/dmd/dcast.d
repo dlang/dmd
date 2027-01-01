@@ -12,7 +12,6 @@
 module dmd.dcast;
 
 import core.stdc.stdio;
-import core.stdc.string;
 import dmd.aggregate;
 import dmd.arrayop;
 import dmd.arraytypes;
@@ -2515,6 +2514,26 @@ Expression castTo(Expression e, Scope* sc, Type t, Type att = null)
             return se;
         }
 
+        /**
+         * Replace a string literal's storage when a cast changes its length.
+         * Copy the bytes without transcoding and zero-fill the remaining
+         * space, including room for a terminating code unit.
+         *
+         * Params:
+         *      dest = literal to update, with `sz` set to the target code unit size
+         *      data = source bytes to retain, truncated by the caller if needed
+         *      length = new length in code units, excluding the terminator
+         */
+        static void resizeString(StringExp dest, const(ubyte)[] data, size_t length)
+        {
+            const size = (length + 1) * dest.sz; // incl. terminating 0
+            auto buf = (cast(ubyte*)mem.xmalloc_noscan(size))[0 .. size];
+            buf[0 .. data.length] = data;
+            // Extend with 0, add terminating 0
+            buf[data.length .. $] = 0;
+            dest.setData(buf.ptr, length, dest.sz);
+        }
+
         /* Handle reinterpret casts:
          *  cast(wchar[3])"abcd"c --> [\u6261, \u6463, \u0000]
          *  cast(wchar[2])"abcd"c --> [\u6261, \u6463]
@@ -2533,16 +2552,8 @@ Expression castTo(Expression e, Scope* sc, Type t, Type att = null)
 
             /* If larger than source, pad with zeros.
              */
-            const fullSize = (se.length + 1) * se.sz; // incl. terminating 0
-            if (fullSize > (e.length + 1) * e.sz)
-            {
-                void* s = mem.xmalloc_noscan(fullSize);
-                const srcSize = e.length * e.sz;
-                const data = se.peekData();
-                memcpy(s, data.ptr, srcSize);
-                memset(s + srcSize, 0, fullSize - srcSize);
-                se.setData(s, se.length, se.sz);
-            }
+            if ((se.length + 1) * se.sz > (e.length + 1) * e.sz)
+                resizeString(se, e.peekData(), se.length);
             return se;
         }
 
@@ -2713,13 +2724,8 @@ Expression castTo(Expression e, Scope* sc, Type t, Type att = null)
             if (dim2 != se.length)
             {
                 // Copy when changing the string literal
-                const newsz = se.sz;
-                const d = (dim2 < se.length) ? dim2 : se.length;
-                void* s = mem.xmalloc_noscan((dim2 + 1) * newsz);
-                memcpy(s, se.peekData().ptr, d * newsz);
-                // Extend with 0, add terminating 0
-                memset(s + d * newsz, 0, (dim2 + 1 - d) * newsz);
-                se.setData(s, dim2, newsz);
+                const n = dim2 < se.length ? dim2 : se.length;
+                resizeString(se, se.peekData()[0 .. n * se.sz], dim2);
             }
         }
         se.type = t;

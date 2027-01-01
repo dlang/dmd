@@ -172,7 +172,7 @@ int cv_namestring(ubyte* p, const(char)* name, int length = -1)
 {
     size_t len = (length >= 0) ? length : strlen(name);
     size_t numBytesWritten = len + ((length < 0) ? 1 : 0);
-    memcpy(p, name, numBytesWritten);
+    p[0 .. numBytesWritten] = cast(const(ubyte)[]) name[0 .. numBytesWritten];
     if(config.flags2 & CFG2gms)
     {
         for(int i = 0; i < len; i++)
@@ -203,7 +203,7 @@ debtyp_t* debtyp_alloc(uint length)
 debug
 {
     d = cast(debtyp_t*) mem_malloc(len /*+ 1*/);
-    memset(d, 0xAA, len);
+    (cast(ubyte*)d)[0 .. len] = 0xAA;
 //    (cast(char*)d)[len] = 0x2E;
 }
 else
@@ -216,7 +216,7 @@ else
     if (pad)
     {
         __gshared const ubyte[3] padx = [0xF3, 0xF2, 0xF1];
-        memcpy(d.data.ptr + length - pad, padx.ptr + 3 - pad, pad);
+        d.data.ptr[length - pad .. length] = padx[$ - pad .. $];
     }
     //printf("debtyp_alloc(%d) = %p\n", length, d);
     return d;
@@ -236,7 +236,7 @@ debug
     assert(d.length <= ushort.max);
     uint len = debtyp_t.sizeof - (d.data).sizeof + d.length;
 //    assert((cast(char*)d)[len] == 0x2E);
-    memset(d, 0x55, len);
+    (cast(ubyte*)d)[0 .. len] = 0x55;
     mem_free(d);
 }
 else
@@ -327,13 +327,13 @@ void cv_init()
     if (!ftdbname)
         ftdbname = cast(char*)"symc.tdb".ptr;
 
-    memset(&cgcv,0,cgcv.sizeof);
+    cgcv = Cgcv.init;
     cgcv.sz_idx = 2;
     cgcv.LCFDoffset = LCFD32offset;
     cgcv.LCFDpointer = LCFD16pointer;
 
     debtypvec = vec_calloc(DEBTYPVECDIM);
-    memset(debtyphash.ptr,0,debtyphash.sizeof);
+    debtyphash[] = 0;
 
     if (reset_symbuf)
     {

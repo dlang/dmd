@@ -59,8 +59,8 @@ public void win64_pdata(ref Symbol sf, targ_size_t localsize)
     size_t sflen = strlen(sf.Sident.ptr);
     char* pdata_name = cast(char*)(sflen >= ALLOCA_LIMIT ? malloc(7 + sflen + 1) : alloca(7 + sflen + 1));
     assert(pdata_name);
-    memcpy(pdata_name, "$pdata$".ptr, 7);
-    memcpy(pdata_name + 7, sf.Sident.ptr, sflen + 1);      // include terminating 0
+    pdata_name[0 .. 7] = "$pdata$";
+    pdata_name[7 .. 7 + sflen + 1] = sf.Sident.ptr[0 .. sflen + 1];      // include terminating 0
 
     Symbol* spdata = symbol_name(pdata_name[0 .. 7 + sflen],SC.static_,tstypes[TYint]);
     symbol_keep(spdata);
@@ -114,8 +114,8 @@ private ref Symbol win64_unwind(ref Symbol sf, targ_size_t localsize)
     size_t sflen = strlen(sf.Sident.ptr);
     char* unwind_name = cast(char*)(sflen >= ALLOCA_LIMIT ? malloc(8 + sflen + 1) : alloca(8 + sflen + 1));
     assert(unwind_name);
-    memcpy(unwind_name, "$unwind$".ptr, 8);
-    memcpy(unwind_name + 8, sf.Sident.ptr, sflen + 1);     // include terminating 0
+    unwind_name[0 .. 8] = "$unwind$";
+    unwind_name[8 .. 8 + sflen + 1] = sf.Sident.ptr[0 .. sflen + 1];     // include terminating 0
 
     Symbol* sunwind = symbol_name(unwind_name[0 .. 8 + sflen],SC.static_,tstypes[TYint]);
     symbol_keep(sunwind);

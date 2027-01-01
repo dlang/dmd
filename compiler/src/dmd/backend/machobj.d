@@ -2312,7 +2312,7 @@ int MachObj_getsegment(const(char)* sectname, const(char)* segname,
          pseg.relocations.reset();
          auto save = pseg.relocations;
          OutBuffer* b1 = pseg.SDbuf;
-         memset(pseg, 0, seg_data.sizeof);
+         *pseg = seg_data.init;
          if (b1)
              b1.reset();
          pseg.relocations = save;
@@ -2454,8 +2454,8 @@ int MachObj_thread_vars(ref Symbol s, out targ_size_t offset, bool bss)
         char[DEST_LEN] dest = void;
         auto name = SmallBuffer!char(1 + len + suffix.length, dest[]);
         name[0] = '_';
-        memcpy(name.ptr + 1, s.Sident.ptr, len);
-        memcpy(name.ptr + 1 + len, suffix.ptr, suffix.length);
+        name[1 .. 1 + len] = s.Sident.ptr[0 .. len];
+        name[1 + len .. $] = suffix;
         si = symbol_name(name[], SC.locstat, type_fake(TYint));
     }
 
@@ -2586,7 +2586,7 @@ char* obj_mangle2(Symbol* s,char* dest)
         case Mangle.fortran:
             if (len >= DEST_LEN)
                 dest = cast(char*)mem_malloc(len + 1);
-            memcpy(dest,name,len + 1);  // copy in name and ending 0
+            dest[0 .. len + 1] = name[0 .. len + 1];  // copy in name and ending 0
             for (char* p = dest; *p; p++)
                 *p = cast(char)toupper(*p);
             break;
@@ -2601,9 +2601,9 @@ char* obj_mangle2(Symbol* s,char* dest)
                 size_t destlen = len + 1 + n + 1; // n does not include terminating 0
                 if (destlen > DEST_LEN)
                     dest = cast(char*)mem_malloc(destlen);
-                memcpy(dest,name,len);
+                dest[0 .. len] = name[0 .. len];
                 dest[len] = '@';
-                memcpy(dest + len + 1, buffer.ptr, n + 1);
+                dest[len + 1 .. destlen] = buffer[0 .. n + 1];
                 break;
             }
             goto case;
@@ -2612,7 +2612,7 @@ char* obj_mangle2(Symbol* s,char* dest)
         case 0:
             if (len >= DEST_LEN)
                 dest = cast(char*)mem_malloc(len + 1);
-            memcpy(dest,name,len+1);// copy in name and trailing 0
+            dest[0 .. len + 1] = name[0 .. len + 1];  // copy in name and trailing 0
             break;
 
         case Mangle.c:
@@ -2624,7 +2624,7 @@ char* obj_mangle2(Symbol* s,char* dest)
             if (len >= DEST_LEN - 1)
                 dest = cast(char*)mem_malloc(1 + len + 1);
             dest[0] = '_';
-            memcpy(dest + 1,name,len+1);// copy in name and trailing 0
+            dest[1 .. len + 2] = name[0 .. len + 1];  // copy in name and trailing 0
             break;
 
 

@@ -16,7 +16,6 @@ module dmd.backend.dt;
 
 import core.stdc.stdio;
 import core.stdc.stdlib;
-import core.stdc.string;
 
 import dmd.backend.cc;
 import dmd.backend.cdef;
@@ -318,7 +317,7 @@ nothrow:
         {
             dt = dt_calloc(DT.ibytes);
             dt.DTn = cast(ubyte) data.length;
-            memcpy(dt.DTdata.ptr, data.ptr, data.length);
+            dt.DTdata[0 .. data.length] = cast(const(byte)[]) data;
         }
         else
         {
@@ -353,8 +352,7 @@ nothrow:
         dt.DTabytes = offset;
 
         dt.DTpbytes[0 .. data.length] = data[];
-        if (nzeros)
-            memset(dt.DTpbytes.ptr + data.length, 0, nzeros);
+        (cast(ubyte[]) dt.DTpbytes[data.length .. $])[] = 0;
 
         assert(!*pTail);
         *pTail = dt;
@@ -610,7 +608,7 @@ nothrow:
 
         const n = size * count;
         assert(n >= size);
-        void* p = mem_malloc(n);
+        auto p = (cast(byte*)mem_malloc(n))[0 .. n];
         size_t offset = 0;
 
         for (dt_t* dtn = dt; dtn; dtn = dtn.DTnext)
@@ -618,15 +616,15 @@ nothrow:
             switch (dtn.dt)
             {
                 case DT.nbytes:
-                    memcpy(p + offset, dtn.DTpbytes.ptr, dtn.DTpbytes.length);
+                    p[offset .. offset + dtn.DTpbytes.length] = cast(const(byte)[]) dtn.DTpbytes;
                     offset += dtn.DTpbytes.length;
                     break;
                 case DT.ibytes:
-                    memcpy(p + offset, dtn.DTdata.ptr, dtn.DTn);
+                    p[offset .. offset + dtn.DTn] = dtn.DTdata[0 .. dtn.DTn];
                     offset += dtn.DTn;
                     break;
                 case DT.azeros:
-                    memset(p + offset, 0, cast(uint)dtn.DTazeros);
+                    p[offset .. offset + cast(size_t)dtn.DTazeros] = 0;
                     offset += dtn.DTazeros;
                     break;
                 default:
@@ -636,15 +634,17 @@ nothrow:
         }
         assert(offset == size);
 
-        for (size_t i = 1; i < count; ++i)
+        // Double the initialized prefix on each iteration.
+        while (offset < p.length)
         {
-            memcpy(p + offset, p, size);
-            offset += size;
+            const remaining = p.length - offset;
+            const chunk = remaining < offset ? remaining : offset;
+            p[offset .. offset + chunk] = p[0 .. chunk];
+            offset += chunk;
         }
 
         dt_t* dtx = dt_calloc(DT.nbytes);
-        dtx.DTpbytes = p[0 .. size * count];
-
+        dtx.DTpbytes = p;
 
         assert(!*pTail);
         *pTail = dtx;
@@ -693,7 +693,7 @@ private dt_t* dt_calloc(DT dtx)
     }
 
     dt_freelist = dt.DTnext;
-    debug memset(dt, 0xBE, (*dt).sizeof);
+    debug { (cast(ubyte*)dt)[0 .. dt_t.sizeof] = 0xBE; }
     dt.DTnext = null;
     dt.dt = dtx;
     return dt;
@@ -718,7 +718,7 @@ dt_t* dt_get_nzeros(uint n)
 private
 void[] memArrayCopy(const(void)[] array)
 {
-    auto p = mem_malloc(array.length);
-    memcpy(p, array.ptr, array.length);
-    return p[0 .. array.length];
+    auto copy = mem_malloc(array.length)[0 .. array.length];
+    copy[] = array;
+    return copy;
 }

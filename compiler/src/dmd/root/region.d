@@ -12,7 +12,6 @@
 module dmd.root.region;
 
 import core.stdc.stdio;
-import core.stdc.string;
 import core.stdc.stdlib;
 
 import dmd.root.rmem;
@@ -149,12 +148,12 @@ unittest
     p = reg.malloc(100);
     assert(p !is null);
     assert(reg.contains(p));
-    memset(p, 0, 100);
+    (cast(ubyte*)p)[0 .. 100] = 0;
 
     p = reg.malloc(100);
     assert(p !is null);
     assert(reg.contains(p));
-    memset(p, 0, 100);
+    (cast(ubyte*)p)[0 .. 100] = 0;
 
     assert(reg.size() > 0);
     assert(!reg.contains(&reg));

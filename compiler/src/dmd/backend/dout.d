@@ -927,7 +927,7 @@ void writefunc2(Symbol* sfunc, ref GlobalOptimizer go, ref BlockOpt bo)
     bool anyasm = false;
     for (block* b = bo.startblock; b; b = b.Bnext)
     {
-        memset(&b._BLU,0,block.sizeof - block._BLU.offsetof);
+        (cast(ubyte*)b)[block._BLU.offsetof .. block.sizeof] = 0;
         if (b.Belem)
         {   outelem(b.Belem);
             if (b.Belem.Eoper == OPhalt)
@@ -1214,7 +1214,7 @@ Symbol* out_readonly_sym(tym_t ty, void[] data)
 
         r.length = data.length;
         r.sym = s;
-        memcpy(r.p.ptr, data.ptr, data.length);
+        r.p[0 .. data.length] = cast(const(ubyte)[]) data;
     }
     return s;
 }

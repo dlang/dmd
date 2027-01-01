@@ -186,7 +186,7 @@ final class LibElf : Library
                                 break;
                         }
                         auto n = cast(char*)Mem.check(malloc(i + 1));
-                        memcpy(n, filenametab + foff, i);
+                        n[0 .. i] = filenametab[foff .. foff + i];
                         n[i] = 0;
                         om.name = n[0 .. i];
                     }
@@ -471,9 +471,9 @@ private:
             if (libbuf.length & 1)
                 libbuf.writeByte('\n');
             // header
-            memset(&h, ' ', ElfLibHeader.sizeof);
-            h.object_name[0] = '/';
-            h.object_name[1] = '/';
+            foreach (ref field; h.tupleof)
+                field[] = ' ';
+            h.object_name[0 .. 2] = "//";
             size_t len = snprintf(h.file_size.ptr, ELF_FILE_SIZE_SIZE, "%u", noffset);
             assert(len < ELF_FILE_SIZE_SIZE);
             h.file_size[len] = ' '; // overwrite 0 with ' '

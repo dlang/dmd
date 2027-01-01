@@ -2133,8 +2133,10 @@ private bool readFromStdin(ref OutBuffer sink, ErrorSink eSink) nothrow
             }
             if (feof(stdin)) // successful completion
             {
-                memset(buffer.ptr + filled, '\0', 16);
-                sink.setsize(j * BufIncrement + filled);
+                const length = j * buffer.length + filled;
+                sink.setsize(length);
+                sink.fill0(16);
+                sink.setsize(length);
                 return false;
             }
         } while (filled < BufIncrement);

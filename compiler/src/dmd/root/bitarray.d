@@ -50,7 +50,8 @@ struct BitArray
         if (!len)
             length(b.len);
         assert(len == b.len);
-        memcpy(ptr, b.ptr, bytes(len));
+        const nchunks = chunks(len);
+        ptr[0 .. nchunks] = b.ptr[0 .. nchunks];
     }
 
     bool opIndex(size_t idx) const @nogc nothrow pure
@@ -79,7 +80,7 @@ struct BitArray
 
     void zero() @nogc nothrow pure
     {
-        memset(ptr, 0, bytes(len));
+        ptr[0 .. chunks(len)] = 0;
     }
 
     /******

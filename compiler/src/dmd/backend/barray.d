@@ -15,7 +15,6 @@ module dmd.backend.barray;
 
 import core.stdc.stdio;
 import core.stdc.stdlib;
-import core.stdc.string;
 
 nothrow:
 @safe:
@@ -92,7 +91,10 @@ struct Barray(T)
         const i = array.length;
         setLength(i + 1);
         auto p = &array[i];
-        memset(p, 0, T.sizeof);
+        static if (__VERSION__ >= 2_083 && __traits(isZeroInit, T))
+            *p = T.init;
+        else
+            (cast(ubyte*)p)[0 .. T.sizeof] = 0;
         return p;
     }
 

@@ -264,11 +264,10 @@ bool parseConfFile(ref StringTable!(char*) environment, const(char)[] filename, 
                     }
                     else
                     {
-                        auto len2 = j - k;
-                        auto p = cast(char*)Mem.check(malloc(len2));
-                        len2--;
-                        memcpy(p, &line[k + 1], len2);
-                        p[len2] = 0;
+                        const name = line[k + 1 .. j];
+                        auto p = cast(char*)Mem.check(malloc(name.length + 1));
+                        p[0 .. name.length] = name;
+                        p[name.length] = 0;
                         Port.strupr(p);
                         const penv = readFromEnv(environment, p);
                         if (penv)

@@ -12,7 +12,6 @@
 module dmd.templatesem;
 
 import core.stdc.stdio;
-import core.stdc.string;
 import dmd.aggregate;
 import dmd.aliasthis;
 import dmd.arraytypes;
@@ -3697,8 +3696,7 @@ bool findBestMatch(TemplateInstance ti, Scope* sc, ArgumentList argumentList)
             td_ambig = null;
             td_best = td;
             m_best = m;
-            ti.tdtypes.setDim(dedtypes.length);
-            memcpy(ti.tdtypes.tdata(), dedtypes.tdata(), ti.tdtypes.length * (void*).sizeof);
+            ti.tdtypes = dedtypes.move();
             return 0;
         });
 
@@ -4192,7 +4190,7 @@ private MATCHpair deduceFunctionTemplateMatch(TemplateDeclaration td, TemplateIn
         else
             n = ntargs;
 
-        memcpy(dedargs.tdata(), tiargs.tdata(), n * (*dedargs.tdata()).sizeof);
+        dedargs.peekSlice[0 .. n] = tiargs.peekSlice[0 .. n];
 
         for (size_t i = 0; i < n; i++)
         {
@@ -7409,7 +7407,7 @@ MATCH deduceType(scope RootObject o, scope Scope* sc, scope Type tparam,
                 }
 
                 // If we got at least one match, copy the known types into dedtypes
-                memcpy(dedtypes.tdata(), best.tdata(), best.length * (void*).sizeof);
+                dedtypes.peekSlice[] = best.peekSlice;
                 result = MATCH.convert;
                 return;
             }
@@ -7869,8 +7867,7 @@ private void deduceBaseClassParameters(ref BaseClass b, Scope* sc, Type tparam, 
     if (TemplateInstance parti = b.sym ? b.sym.parent.isTemplateInstance() : null)
     {
         // Make a temporary copy of dedtypes so we don't destroy it
-        auto tmpdedtypes = new Objects(dedtypes.length);
-        memcpy(tmpdedtypes.tdata(), dedtypes.tdata(), dedtypes.length * (void*).sizeof);
+        auto tmpdedtypes = dedtypes.copy();
 
         auto t = new TypeInstance(Loc.initial, parti);
         MATCH m = deduceType(t, sc, tparam, parameters, *tmpdedtypes);
@@ -7878,7 +7875,7 @@ private void deduceBaseClassParameters(ref BaseClass b, Scope* sc, Type tparam, 
         {
             // If this is the first ever match, it becomes our best estimate
             if (numBaseClassMatches == 0)
-                memcpy(best.tdata(), tmpdedtypes.tdata(), tmpdedtypes.length * (void*).sizeof);
+                best[][] = (*tmpdedtypes)[];
             else
                 for (size_t k = 0; k < tmpdedtypes.length; ++k)
                 {

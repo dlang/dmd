@@ -99,7 +99,7 @@ struct VecGlobal
                 case 2:     v[1] = 0;  goto case 1;
                 case 1:     v[0] = 0;
                             break;
-                default:    memset(v,0,dim * vec_base_t.sizeof);
+                default:    v[0 .. dim] = 0;
                             break;
             }
             goto L1;
@@ -150,7 +150,7 @@ struct VecGlobal
         if (vc)
         {
           L1:
-            memcpy(vc,v - 2,nbytes);
+            vc[0 .. dim + 2] = (v - 2)[0 .. dim + 2];
             count++;
             result = vc + 2;
         }
@@ -271,8 +271,8 @@ vec_t vec_realloc(vec_t v, size_t numbits)
     vec_t newv = vec_calloc(numbits);
     if (newv)
     {
-        const nbytes = (vec_dim(v) < vec_dim(newv)) ? vec_dim(v) : vec_dim(newv);
-        memcpy(newv,v,nbytes * vec_base_t.sizeof);
+        const dim = (vec_dim(v) < vec_dim(newv)) ? vec_dim(v) : vec_dim(newv);
+        newv[0 .. dim] = v[0 .. dim];
         vec_clearextrabits(newv);
     }
     vec_free(v);
@@ -563,7 +563,7 @@ pure
 void vec_clear(vec_t v)
 {
     if (v)
-        memset(v, 0, v[0].sizeof * vec_dim(v));
+        v[0 .. vec_dim(v)] = 0;
 }
 
 /****************
@@ -576,7 +576,7 @@ void vec_set(vec_t v)
 {
     if (v)
     {
-        memset(v, ~0, v[0].sizeof * vec_dim(v));
+        v[0 .. vec_dim(v)] = vec_base_t.max;
         vec_clearextrabits(v);
     }
 }
@@ -599,7 +599,8 @@ void vec_copy(vec_t to, const vec_t from)
                     cast(int) (from ? vec_numbits(from): 0));
         }
         assert(to && from && vec_numbits(to) == vec_numbits(from));
-        memcpy(to, from, to[0].sizeof * vec_dim(to));
+        const dim = vec_dim(to);
+        to[0 .. dim] = from[0 .. dim];
     }
 }
 

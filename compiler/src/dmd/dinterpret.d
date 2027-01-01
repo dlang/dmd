@@ -6388,8 +6388,9 @@ private Expression moveToRegion(UnionExp* pue, Expression e)
         case EXP.goto_:          return CTFEExp.gotoexp;
         default:                 break;
     }
-    auto p = ctfeGlobals.region.malloc(uexp.size);
-    return cast(Expression)memcpy(p, cast(void*)uexp, uexp.size);
+    auto copy = cast(Expression)ctfeGlobals.region.malloc(uexp.size);
+    shallowCopy(copy, uexp, uexp.size);
+    return copy;
 }
 
 private

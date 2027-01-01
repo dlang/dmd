@@ -15,7 +15,6 @@ module dmd.backend.x86.cgreg;
 
 import core.stdc.stdio;
 import core.stdc.stdlib;
-import core.stdc.string;
 
 import dmd.backend.backconfig : debugr;
 import dmd.backend.blockopt : bo;
@@ -76,7 +75,7 @@ void cgreg_init()
             el_weights(cast(int)bi,b.Belem,b.Bweight);
         }
     }
-    memset(regrange.ptr, 0, regrange.sizeof);
+    regrange[] = null;
 
     // Make adjustments to symbols we might stick in registers
     foreach (s; globsym[])

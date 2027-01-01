@@ -15,12 +15,12 @@ module dmd.tokens;
 
 import core.stdc.ctype;
 import core.stdc.stdio;
-import core.stdc.string;
 import dmd.identifier;
 import dmd.location;
 import dmd.root.ctfloat;
 import dmd.common.outbuffer;
 import dmd.root.rmem;
+import dmd.root.string : toCString;
 import dmd.root.utf;
 
 enum TOK : ubyte
@@ -952,11 +952,7 @@ nothrow:
         if (interpolatedSet is null)
             interpolatedSet = new InterpolatedSet;
 
-        auto s = cast(char*)mem.xmalloc_noscan(str.length + 1);
-        memcpy(s, str.ptr, str.length);
-        s[str.length] = 0;
-
-        interpolatedSet.parts ~= cast(string) s[0 .. str.length];
+        interpolatedSet.parts ~= cast(string) str.toCString();
         interpolatedSet.locs ~= loc;
     }
 
@@ -970,12 +966,7 @@ nothrow:
         value = TOK.string_;
         len = cast(uint)str.length;
         if (len)
-        {
-            auto s = cast(char*)mem.xmalloc_noscan(len + 1);
-            memcpy(s, str.ptr, len);
-            s[len] = 0;
-            ustring = s;
-        }
+            ustring = str.toCString().ptr;
         else
             ustring = "";
         postfix = 0;
