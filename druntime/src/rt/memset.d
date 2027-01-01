@@ -1,5 +1,5 @@
 /**
- * Contains a memset implementation used by compiler-generated code.
+ * Compatibility entry points for objects produced by older compilers.
  *
  * Copyright: Copyright Digital Mars 2004 - 2026
  * License:   $(HTTP www.boost.org/LICENSE_1_0.txt, Boost License 1.0)
@@ -9,144 +9,83 @@
 
 module rt.memset;
 
-extern (C)
-{
-    // Functions from the C library.
-    void *memcpy(void *, void *, size_t);
-}
+import core.internal.array.filling : _d_arrayfill;
+
+version (D_SIMD) import core.simd : void16;
 
 extern (C):
 
+struct d_cdouble { double re, im; }
+struct d_creal { real re, im; }
+
+deprecated("For compatibility with older compilers only"):
+
 short *_memset16(short *p, short value, size_t count)
 {
-    short *pstart = p;
-    short *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
 
 int *_memset32(int *p, int value, size_t count)
 {
-version (D_InlineAsm_X86)
-{
-    asm
-    {
-        mov     EDI,p           ;
-        mov     EAX,value       ;
-        mov     ECX,count       ;
-        mov     EDX,EDI         ;
-        rep                     ;
-        stosd                   ;
-        mov     EAX,EDX         ;
-    }
-}
-else
-{
-    int *pstart = p;
-    int *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
-}
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
 
 long *_memset64(long *p, long value, size_t count)
 {
-    long *pstart = p;
-    long *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
-
-struct d_cdouble { double re, im; }
 
 d_cdouble *_memset128(d_cdouble *p, d_cdouble value, size_t count)
 {
-    d_cdouble *pstart = p;
-    d_cdouble *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
 
 void[] *_memset128ii(void[] *p, void[] value, size_t count)
 {
-    void[] *pstart = p;
-    void[] *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
 
 real *_memset80(real *p, real value, size_t count)
 {
-    real *pstart = p;
-    real *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
-
-struct d_creal { real re, im; }
 
 d_creal *_memset160(d_creal *p, d_creal value, size_t count)
 {
-    d_creal *pstart = p;
-    d_creal *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
 
 void *_memsetn(void *p, void *value, int count, size_t sizelem)
-{   void *pstart = p;
-    int i;
-
-    for (i = 0; i < count; i++)
-    {
-        memcpy(p, value, sizelem);
-        p = cast(void *)(cast(char *)p + sizelem);
-    }
-    return pstart;
+{
+    if (count > 0)
+        _d_arrayfill(p, value, count, sizelem);
+    return p;
 }
 
 float *_memsetFloat(float *p, float value, size_t count)
 {
-    float *pstart = p;
-    float *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
 
 double *_memsetDouble(double *p, double value, size_t count)
 {
-    double *pstart = p;
-    double *ptop;
-
-    for (ptop = &p[count]; p < ptop; p++)
-        *p = value;
-    return pstart;
+    _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
+    return p;
 }
 
 version (D_SIMD)
 {
-    import core.simd;
-
     void16* _memsetSIMD(void16 *p, void16 value, size_t count)
     {
-        foreach (i; 0..count)
-            p[i] = value;
+        _d_arrayfill!(typeof(value)[], false)(p[0 .. count], value);
         return p;
     }
 }

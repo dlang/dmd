@@ -4809,6 +4809,7 @@ public import core.internal.array.construction : _d_arraysetctor;
 public import core.internal.array.arrayassign : _d_arrayassign_l;
 public import core.internal.array.arrayassign : _d_arrayassign_r;
 public import core.internal.array.arrayassign : _d_arraysetassign;
+public import core.internal.array.filling : _d_arrayfill;
 public import core.internal.cast_: _d_cast;
 
 public import core.internal.dassert: _d_assert_fail;

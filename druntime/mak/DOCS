@@ -52,6 +52,7 @@ DOCS=\
 	$(DOCDIR)\core_internal_array_concatenation.html \
 	$(DOCDIR)\core_internal_array_duplication.html \
 	$(DOCDIR)\core_internal_array_equality.html \
+	$(DOCDIR)\core_internal_array_filling.html \
 	$(DOCDIR)\core_internal_array_operations.html \
 	$(DOCDIR)\core_internal_array_utils.html \
 	$(DOCDIR)\core_internal_array_appending.html \

@@ -56,6 +56,7 @@ SRCS=\
 	src\core\internal\array\comparison.d \
 	src\core\internal\array\construction.d \
 	src\core\internal\array\equality.d \
+	src\core\internal\array\filling.d \
 	src\core\internal\array\casting.d \
 	src\core\internal\array\capacity.d \
 	src\core\internal\array\concatenation.d \
