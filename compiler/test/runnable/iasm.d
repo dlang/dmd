@@ -19,6 +19,7 @@ else version (D_PIE)
 else version (D_InlineAsm_X86)
 {
 
+// Initializer temporaries would shift the frame offsets checked below.
 struct M128 { int a,b,c,d; };
 struct M64 { int a,b; };
 
@@ -714,7 +715,7 @@ void test13()
 {
     int m32;
     long m64;
-    M128 m128;
+    M128 m128 = void;
     ubyte *p;
     static ubyte[] data =
     [
@@ -1131,7 +1132,7 @@ void test14()
     short m16;
     int m32;
     long m64;
-    M128 m128;
+    M128 m128 = void;
     ubyte *p;
     static ubyte[] data =
     [
@@ -1882,7 +1883,7 @@ void test15()
 {
     int m32;
     long m64;
-    M128 m128;
+    M128 m128 = void;
     ubyte *p;
     static ubyte[] data =
     [
@@ -2231,7 +2232,7 @@ void test22()
         0x0F, 0xC7, 0x4D, 0xF8  // cmpxchg8b
     ];
     int i;
-    M64 m64;
+    M64 m64 = void;
 
     asm
     {
@@ -2256,7 +2257,7 @@ void test23()
     short m16;
     int m32;
     long m64;
-    M128 m128;
+    M128 m128 = void;
     ubyte *p;
     static ubyte[] data =
     [
@@ -4126,8 +4127,8 @@ void bar56()
 void test57()
 {
     ubyte* p;
-    M64  m64;
-    M128 m128;
+    M64  m64 = void;
+    M128 m128 = void;
     static ubyte[] data =
     [
         0x0F, 0x3A, 0x0F, 0xCA,       0x03,    // palignr   MM1,  MM2, 3
@@ -4301,8 +4302,8 @@ void test58()
     byte   m8;
     short m16;
     int   m32;
-    M64   m64;
-    M128 m128;
+    M64   m64 = void;
+    M128 m128 = void;
     static ubyte[] data =
     [
   0x66,       0x0F, 0x3A, 0x0D, 0xCA,        3,// blendpd  XMM1,XMM2,0x3
@@ -4595,8 +4596,8 @@ void test59()
     byte   m8;
     short m16;
     int   m32;
-    M64   m64;
-    M128 m128;
+    M64   m64 = void;
+    M128 m128 = void;
     static ubyte[] data =
     [
 0xF2,       0x0F, 0x38, 0xF0, 0xC1,           // crc32   EAX,  CL
