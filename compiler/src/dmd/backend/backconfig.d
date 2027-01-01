@@ -329,6 +329,15 @@ void out_config_init(
         cfg.objfmt = OBJ_ELF;
     }
 
+    if (!arm)
+    {
+        /* 32 bit 386/IA-32 CPUs prior to 1999 did not have XMM registers.
+         * Not using them results in slower code and non-IEEE754 floating point results.
+         * The following regards them as obsolete.
+         */
+        cfg.fpxmmregs = true;
+    }
+
     cfg.flags2 |= CFG2nodeflib;      // no default library
     cfg.flags3 |= CFG3eseqds;
 static if (0)
