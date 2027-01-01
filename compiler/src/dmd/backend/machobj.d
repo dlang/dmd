@@ -2448,18 +2448,15 @@ int MachObj_thread_vars(ref Symbol s, out targ_size_t offset, bool bss)
      */
     Symbol* si;
     {
+        import dmd.common.smallbuffer : SmallBuffer;
+        enum suffix = "$tlv$init";
+        const len = strlen(s.Sident.ptr);
         char[DEST_LEN] dest = void;
-        size_t len = strlen(s.Sident.ptr);
-        char* destr = dest.ptr;
-        if (len > DEST_LEN)
-            destr = cast(char*)mem_malloc(len + 1);
-        destr[0] = '_';
-        memcpy(destr + 1, s.Sident.ptr, len);
-        memcpy(destr + 1 + len, "$tlv$init".ptr, 9); // includes terminating 0
-        si = symbol_name(destr[0 .. 1 + len + 9], SC.locstat, type_fake(TYint));
-
-        if (destr != dest.ptr)
-            mem_free(dest.ptr);
+        auto name = SmallBuffer!char(1 + len + suffix.length, dest[]);
+        name[0] = '_';
+        memcpy(name.ptr + 1, s.Sident.ptr, len);
+        memcpy(name.ptr + 1 + len, suffix.ptr, suffix.length);
+        si = symbol_name(name[], SC.locstat, type_fake(TYint));
     }
 
     /* write _ident$tlv$init to __thread_bss / __thread_data section
