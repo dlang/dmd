@@ -2456,10 +2456,11 @@ elem* toElem(Expression e, ref IRState irs, StmtState* stmtstate = null)
             // which we do if the 'next' types match
             if (ae.memset == MemorySet.blockAssign)
             {
-                Type tb = ta.nextOf().toBasetype();
-                assert(ae.op == EXP.blit || (!needsPostblit(tb) && !needsDtor(tb)),
+                // Special enums such as c_complex_float have a distinct ABI.
+                Type elementType = ta.nextOf();
+                assert(ae.op == EXP.blit || (!needsPostblit(elementType) && !needsDtor(elementType)),
                        "Nontrivial fills must be lowered to _d_arraysetctor or _d_arraysetassign");
-                uint sz = cast(uint)tb.size();
+                uint sz = cast(uint)elementType.size();
 
                 elem* n1 = toElem(are.e1, irs);
                 elem* elwr = are.lwr ? toElem(are.lwr, irs) : null;
@@ -2544,7 +2545,7 @@ elem* toElem(Expression e, ref IRState irs, StmtState* stmtstate = null)
                     n1 = el_bin(OPadd, TYnptr, n1, elwr2);
                     enbytes = el_bin(OPmin, TYsize_t, eupr, elwr);
                 }
-                elem* e = fillData(irs, tb, n1, enbytes, ae.e2, are, stmtstate, einit);
+                elem* e = fillData(irs, elementType, n1, enbytes, ae.e2, are, stmtstate, einit);
                 return setResult(e);
             }
             else
@@ -7102,7 +7103,7 @@ elem* toElemStructLit(StructLiteralExp sle, ref IRState irs, EXP op, Symbol* sym
             {
                 assert(op == EXP.blit || op == EXP.construct || (!needsPostblit(t2b) && !needsDtor(t2b)));
                 elem* edim = el_long(TYsize_t, t1b.size() / t2b.size());
-                e1 = fillData(irs, t2b, e1, edim, element);
+                e1 = fillData(irs, element.type, e1, edim, element);
             }
             e = el_combine(e, e1);
             continue;

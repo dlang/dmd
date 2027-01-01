@@ -76,9 +76,23 @@ void testFillBounds()
         assert(address == cast(size_t) &addresses);
 }
 
+void testComplexFill()
+{
+    import core.stdc.config : c_complex_float;
+
+    c_complex_float[2] values;
+    assert(values[1].re == 0 && values[1].im == 0);
+
+    static struct Row { c_complex_float[2] data; }
+    values[0] = c_complex_float(1, 2);
+    auto row = Row(values[0]);
+    assert(row.data[1].re == 1 && row.data[1].im == 2);
+}
+
 int main()
 {
     testFillBounds();
+    testComplexFill();
     Tests!byte.test1();
     Tests!short.test1();
     Tests!int.test1();
