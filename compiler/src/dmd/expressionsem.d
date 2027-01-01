@@ -15573,9 +15573,12 @@ private extern (C++) final class ExpressionSemanticVisitor : Visitor
 
         if (exp.e1.type.toBasetype().ty == Tsarray ||
             exp.e2.type.toBasetype().ty == Tsarray)
-            eSink.deprecation(exp.loc, "identity comparison of static arrays "
+        {
+            eSink.error(exp.loc, "identity comparison of static arrays "
                 ~ "implicitly coerces them to slices, "
                 ~ "which are compared by reference");
+            return setError();
+        }
 
         result = exp;
     }

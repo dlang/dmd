@@ -1,0 +1,15 @@
+Comparing static arrays with `is` is now an error
+
+This used to give a deprecation, it is now an error:
+---
+int[2] a, b;
+
+bool x = a is b; // Error: identity comparison of static arrays
+---
+
+It compared the addresses of the arrays, not their elements.
+Use `==` to compare the elements, or slice both arrays to compare the addresses:
+---
+bool sameElements = a == b;
+bool sameMemory = a[] is b[];
+---
