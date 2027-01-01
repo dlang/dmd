@@ -87,7 +87,7 @@ Params:
 
 Returns: true iff `os` contains the current targetOS.
 */
-bool isCurrentTargetOS(TargetOS os) @safe
+bool isCurrentTargetOS(TargetOS os) pure @safe
 {
     return (os & targetOS) > 0;
 }
@@ -98,15 +98,10 @@ Params:
     w = ASCII i string to capitalize
 Returns: capitalized string
 */
-private string capitalize(string w) @trusted
+private string capitalize(string w) pure @safe
 {
     if (w.length && w[0] >= 'a' && w[0] <= 'z')
-    {
-        char[] result = new char[] (w.length);
-        result[0] = cast(char)(w[0] + 'A' - 'a');
-        result[1 .. $] = w[1 .. $];
-        w = cast(string) result;
-    }
+        return cast(char)(w[0] + 'A' - 'a') ~ w[1 .. $];
     return w;
 }
 
@@ -1154,7 +1149,7 @@ struct CLIUsage
     static string usage() @safe
     {
         enum maxFlagLength = 18;
-        enum s = () {
+        enum string s = () {
             char[] buf;
             foreach (option; Usage.options)
             {
@@ -1182,7 +1177,7 @@ struct CLIUsage
                     buf ~= "\n";
                 }
             }
-            return cast(string) buf;
+            return buf;
         }();
         return s;
     }

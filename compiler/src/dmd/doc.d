@@ -3459,8 +3459,8 @@ struct MarkdownLink
         if (inPointy)
             return false;
     LReturnHref:
-        auto href = slice[iHrefStart .. j].dup;
-        this.href = cast(string) percentEncode(removeEscapeBackslashes(href)).replaceChar(',', "$(COMMA)");
+        this.href = percentEncode(removeEscapeBackslashes(slice[iHrefStart .. j].dup)).
+            replaceChar(',', "$(COMMA)");
         i = j;
         if (inPointy)
             ++i;
@@ -3521,8 +3521,7 @@ struct MarkdownLink
         }
         return false;
     LEndTitle:
-        auto title = slice[iTitleStart .. j].dup;
-        this.title = cast(string) removeEscapeBackslashes(title).
+        this.title = removeEscapeBackslashes(slice[iTitleStart .. j].dup).
             replaceChar(',', "$(COMMA)").
             replaceChar('"', "$(QUOTE)");
         i = j + 1;
@@ -3614,7 +3613,7 @@ struct MarkdownLink
      *  s = the string to remove escaping backslashes from
      * Returns: `s` without escaping backslashes in it
      */
-    private static char[] removeEscapeBackslashes(char[] s) @safe
+    private static char[] removeEscapeBackslashes(char[] s) pure @safe
     {
         if (!s.length)
             return s;

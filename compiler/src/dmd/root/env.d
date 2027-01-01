@@ -33,14 +33,14 @@ Returns:
 bool putenvRestorable(const(char)[] name, const(char)[] value) nothrow
 {
     saveEnvVar(name);
-    const nameValue = allocNameValue(name, value);
-    const result = putenv(cast(char*)nameValue.ptr);
+    auto nameValue = allocNameValue(name, value);
+    const result = putenv(nameValue.ptr);
     version (Windows)
-        mem.xfree(cast(void*)nameValue.ptr);
+        mem.xfree(nameValue.ptr);
     else
     {
         if (result)
-            mem.xfree(cast(void*)nameValue.ptr);
+            mem.xfree(nameValue.ptr);
     }
     return result ? true : false;
 }
@@ -52,9 +52,9 @@ Params:
     name = name of the variable
     value = value of the variable
 Returns:
-    a newly allocated variable that can be added to the global environment
+    a newly allocated, mutable variable that can be added to the global environment
 */
-string allocNameValue(const(char)[] name, const(char)[] value) nothrow
+char[] allocNameValue(const(char)[] name, const(char)[] value) pure nothrow
 {
     const length = name.length + 1 + value.length;
     auto str = (cast(char*)mem.xmalloc_noscan(length + 1))[0 .. length];
@@ -62,7 +62,7 @@ string allocNameValue(const(char)[] name, const(char)[] value) nothrow
     str[name.length] = '=';
     str[name.length + 1 .. length] = value[];
     str.ptr[length] = '\0';
-    return cast(string)str;
+    return str;
 }
 
 /// Holds the original values of environment variables when they are overwritten.

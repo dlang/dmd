@@ -517,7 +517,7 @@ void toObjFile(Dsymbol ds, bool multiobj)
             s.Sclass = SC.global;
 
             {
-                string userDefinedSection;
+                const(char)[] userDefinedSection;
 
                 // find the @section("name") uda
                 foreachUdaNoSemantic(vd, (e) {
@@ -543,7 +543,7 @@ void toObjFile(Dsymbol ds, bool multiobj)
                     auto se = (*sle.elements)[0].isStringExp();
                     assert(se);
 
-                    userDefinedSection = cast(string)se.toUTF8(vd._scope).toStringz();
+                    userDefinedSection = se.toUTF8(vd._scope).toStringz();
                     return 0;
                 });
 

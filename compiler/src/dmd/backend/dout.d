@@ -1157,7 +1157,7 @@ void out_reset()
 }
 
 @trusted public
-Symbol* out_readonly_sym(tym_t ty, void[] data)
+Symbol* out_readonly_sym(tym_t ty, scope void[] data)
 {
     static if (0)
     {

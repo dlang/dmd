@@ -119,7 +119,7 @@ unittest
  * Result:
  *      0-terminated copy of s
  */
-char[] toCString(scope const(char)[] s) nothrow
+char[] toCString(scope const(char)[] s) pure nothrow
 {
     return (s is null ? "" : s).xarraydup;
 }

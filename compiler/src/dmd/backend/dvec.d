@@ -251,11 +251,22 @@ void vec_free(vec_t v)
 }
 
 /**************************
+ * Access the storage of a bit vector without its header.
+ * Params:
+ *      v = non-null vector allocated by this module
+ * Returns:
+ *      a slice of the words containing the vector's bits
+ */
+private @trusted pure inout(vec_base_t)[] vec_slice(return scope inout vec_t v)
+{
+    return v[0 .. vec_dim(v)];
+}
+
+/**************************
  * Realloc a vector to have numbits bits in it.
  * Extra bits are set to 0.
  */
 
-@trusted
 vec_t vec_realloc(vec_t v, size_t numbits)
 {
     /*printf("vec_realloc(%p,%d)\n",v,numbits);*/
@@ -271,8 +282,10 @@ vec_t vec_realloc(vec_t v, size_t numbits)
     vec_t newv = vec_calloc(numbits);
     if (newv)
     {
-        const dim = (vec_dim(v) < vec_dim(newv)) ? vec_dim(v) : vec_dim(newv);
-        newv[0 .. dim] = v[0 .. dim];
+        const src = vec_slice(v);
+        auto dst = vec_slice(newv);
+        const dim = src.length < dst.length ? src.length : dst.length;
+        dst[0 .. dim] = src[0 .. dim];
         vec_clearextrabits(newv);
     }
     vec_free(v);
@@ -558,25 +571,23 @@ void vec_sub(vec_t v1, const(vec_base_t)* v2, const(vec_base_t)* v3)
  * Clear vector.
  */
 
-@trusted
 pure
 void vec_clear(vec_t v)
 {
     if (v)
-        v[0 .. vec_dim(v)] = 0;
+        vec_slice(v)[] = 0;
 }
 
 /****************
  * Set vector.
  */
 
-@trusted
 pure
 void vec_set(vec_t v)
 {
     if (v)
     {
-        v[0 .. vec_dim(v)] = vec_base_t.max;
+        vec_slice(v)[] = vec_base_t.max;
         vec_clearextrabits(v);
     }
 }
@@ -585,7 +596,6 @@ void vec_set(vec_t v)
  * Copy vector.
  */
 
-@trusted
 pure
 void vec_copy(vec_t to, const vec_t from)
 {
@@ -599,8 +609,7 @@ void vec_copy(vec_t to, const vec_t from)
                     cast(int) (from ? vec_numbits(from): 0));
         }
         assert(to && from && vec_numbits(to) == vec_numbits(from));
-        const dim = vec_dim(to);
-        to[0 .. dim] = from[0 .. dim];
+        vec_slice(to)[] = vec_slice(from);
     }
 }
 

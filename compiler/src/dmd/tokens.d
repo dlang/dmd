@@ -952,7 +952,7 @@ nothrow:
         if (interpolatedSet is null)
             interpolatedSet = new InterpolatedSet;
 
-        interpolatedSet.parts ~= cast(string) str.toCString();
+        interpolatedSet.parts ~= str.toCString();
         interpolatedSet.locs ~= loc;
     }
 

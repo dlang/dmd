@@ -154,11 +154,11 @@ public:
         return this;
     }
 
-    extern (D) ref Array pushSlice(T[] a) return pure nothrow
+    extern (D) ref Array pushSlice(T[] a) return pure nothrow @safe
     {
         const oldLength = length;
         setDim(oldLength + a.length);
-        data[oldLength .. length] = a;
+        this[][oldLength .. $] = a;
         return this;
     }
 

@@ -245,7 +245,7 @@ struct OutBuffer
         put(data[0 .. nbytes]);
     }
 
-    void write(scope const(void)[] buf) pure nothrow @nogc @trusted
+    void write(scope const(void)[] buf) pure nothrow @nogc @safe
     {
         if (doindent && !notlinehead)
             indent();

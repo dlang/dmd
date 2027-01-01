@@ -984,7 +984,6 @@ elem* el_long(tym_t t,targ_llong val)
  * Returns:
  *      created OPconst elem
  */
-@trusted
 elem* el_vectorConst(tym_t ty, ulong val)
 {
     elem* e = el_calloc();
@@ -1232,7 +1231,7 @@ int el_countCommas(const(elem)* e)
  *      dest = space for one real component, including target padding
  *      value = constant in the host representation
  */
-private @trusted void writeReal(ubyte[] dest, ref const targ_real value)
+private @trusted void writeReal(scope ubyte[] dest, ref const targ_real value)
 {
     enum payload = targ_real.sizeof < 10 ? targ_real.sizeof : 10;
     const n = dest.length < payload ? dest.length : payload;
@@ -1337,8 +1336,7 @@ elem* el_convfloat(ref GlobalOptimizer go, elem* e)
  * Returns:
  *      read-only constant variable
  */
-private @trusted
-elem* el_convreal(ref GlobalOptimizer go, elem* e)
+private elem* el_convreal(ref GlobalOptimizer go, elem* e)
 {
     //printf("el_convreal()\n"); elem_print(e);
     ubyte[32] buffer = void;
@@ -1346,7 +1344,6 @@ elem* el_convreal(ref GlobalOptimizer go, elem* e)
     tym_t ty = e.Ety;
     int sz = tysize(ty);
     assert(sz <= buffer.length);
-    void* p;
     switch (tybasic(ty))
     {
         case TYreal:
@@ -1354,13 +1351,11 @@ elem* el_convreal(ref GlobalOptimizer go, elem* e)
             /* The size, alignment, and padding of long doubles may be different
              * from host to target
              */
-            p = buffer.ptr;
             // TODO AArch64 these are supposed to be 128 bit floats, not 80 bit
             writeReal(buffer[0 .. sz], e.Vreal);
             break;
 
         case TYcreal:
-            p = buffer.ptr;
             writeReal(buffer[0 .. tysize(TYreal)], e.Vcreal.re);
             writeReal(buffer[tysize(TYreal) .. sz], e.Vcreal.im);
             break;
@@ -1379,7 +1374,7 @@ elem* el_convreal(ref GlobalOptimizer go, elem* e)
         printf("\n");
     }
 
-    Symbol* s  = out_readonly_sym(ty, p[0 .. sz]);
+    Symbol* s  = out_readonly_sym(ty, buffer[0 .. sz]);
     el_free(e);
 
     elem* ep = el_ptr(s);

@@ -1021,7 +1021,7 @@ extern (C++) final class StringExp : Expression
      *  tyto = encoding type of the result
      *  zero = add terminating 0
      */
-    void writeTo(void* dest, bool zero, int tyto = 0) const
+    void writeTo(void* dest, bool zero, int tyto = 0) const pure
     {
         int encSize;
         switch (tyto)
@@ -1174,7 +1174,7 @@ extern (C++) final class StringExp : Expression
      * Convert string contents to a 0 terminated string,
      * allocated by mem.xmalloc().
      */
-    extern (D) const(char)[] toStringz() const
+    extern (D) const(char)[] toStringz() const pure
     {
         assert(sz == 1);
         auto nbytes = length * sz;
