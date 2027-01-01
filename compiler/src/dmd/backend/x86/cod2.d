@@ -357,7 +357,7 @@ void cdorth(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
             ((e2oper == OPrelconst || e2oper == OPconst) && !e1.Ecount &&
              (e1oper == OPmul || e1oper == OPshl) &&
              e1.E2.Eoper == OPconst &&
-             ssindex(e1oper,e1.E2.Vuns)
+             ssindex(e1oper, el_tolong(e1.E2))
             ) ||
             e1.Ecount
            )
