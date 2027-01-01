@@ -5598,9 +5598,11 @@ public:
             return;
 
         UnionExp e1tmp = void;
+        e1 = paintTypeOntoLiteral(e.e1.type, e1);
         e1 = resolveSlice(e1, &e1tmp);
 
         UnionExp e2tmp = void;
+        e2 = paintTypeOntoLiteral(e.e2.type, e2);
         e2 = resolveSlice(e2, &e2tmp);
 
         /* e1 and e2 can't go on the stack because of x~[y] and [x]~y will
