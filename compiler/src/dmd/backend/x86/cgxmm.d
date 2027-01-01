@@ -1454,8 +1454,9 @@ static if (0)
 
     void loadInteger()
     {
-        // Integer arithmetic requires a general register before the broadcast.
-        regm_t source = OTleaf(e1.Eoper) || e1.Eoper == OPind ? retregs : ALLREGS;
+        // Address calculations and integer arithmetic need a general register.
+        const op = e1.Eoper;
+        regm_t source = op == OPvar || op == OPconst || op == OPind ? retregs : ALLREGS;
         codelem(cg, cdb, e1, source, true);
         fixresult(cg, cdb, e1, source, retregs);
     }

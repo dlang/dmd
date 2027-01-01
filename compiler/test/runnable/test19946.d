@@ -69,6 +69,11 @@ void testFillBounds()
     fillRows(rows.ptr, 3, 42);
     foreach (j, x; rows)
         assert(x == 42 + j / 4);
+
+    size_t[4] addresses;
+    addresses[] = cast(size_t) &addresses;
+    foreach (address; addresses)
+        assert(address == cast(size_t) &addresses);
 }
 
 int main()
