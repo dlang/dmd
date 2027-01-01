@@ -1830,7 +1830,7 @@ static if (0) // && MARS
         return e;
 
     case OPvecfill:
-        switch (tybasic(e.Ety))
+        switch (tyvecfill(e.Ety, e1.Ety))
         {
             // 16 byte vectors
             case TYfloat4:

@@ -273,6 +273,31 @@ uint tyxmmreg(tym_t ty) { return tytab[ty & 0xFF] & TYFLxmmreg; }
 // Is a vector type
 bool tyvector(tym_t ty) { return tybasic(ty) >= TYfloat4 && tybasic(ty) <= TYullong4; }
 
+// A cast may change the apparent vector type. The broadcast lanes
+// still have the type of the scalar operand.
+tym_t tyvecfill(tym_t result, tym_t scalar)
+{
+    const size = tysize(result);
+    assert(size == 16 || size == 32);
+    const x16 = size == 16;
+    switch (tybasic(scalar))
+    {
+        case TYfloat:   return x16 ? TYfloat4  : TYfloat8;
+        case TYdouble:  return x16 ? TYdouble2 : TYdouble4;
+        case TYschar:   return x16 ? TYschar16 : TYschar32;
+        case TYuchar:   return x16 ? TYuchar16 : TYuchar32;
+        case TYshort:   return x16 ? TYshort8  : TYshort16;
+        case TYushort:  return x16 ? TYushort8 : TYushort16;
+        case TYint:
+        case TYlong:    return x16 ? TYlong4   : TYlong8;
+        case TYuint:
+        case TYulong:   return x16 ? TYulong4  : TYulong8;
+        case TYllong:   return x16 ? TYllong2  : TYllong4;
+        case TYullong:  return x16 ? TYullong2 : TYullong4;
+        default:        assert(0);
+    }
+}
+
 /* Types that are chars or shorts       */
 @trusted
 uint tyshort(tym_t ty) { return tytab[ty & 0xFF] & TYFLshort; }

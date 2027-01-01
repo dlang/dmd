@@ -1450,35 +1450,14 @@ static if (0)
     }
 }
 
-    /* e.Ety only gives us the size of the result vector, not its type.
-     * We must combine it with the vector element type, e1.Ety, to
-     * form the resulting vector type, ty.
-     * The reason is someone may have painted the result of the OPvecfill to
-     * a different vector type.
-     */
-    const sz = tysize(e.Ety);
-    const ty1 = tybasic(e1.Ety);
-    assert(sz == 16 || sz == 32);
-    const bool x16 = (sz == 16);
+    const ty = tyvecfill(e.Ety, e1.Ety);
 
-    tym_t ty;
-    switch (ty1)
+    void loadInteger()
     {
-        case TYfloat:   ty = x16 ? TYfloat4  : TYfloat8;   break;
-        case TYdouble:  ty = x16 ? TYdouble2 : TYdouble4;  break;
-        case TYschar:   ty = x16 ? TYschar16 : TYschar32;  break;
-        case TYuchar:   ty = x16 ? TYuchar16 : TYuchar32;  break;
-        case TYshort:   ty = x16 ? TYshort8  : TYshort16;  break;
-        case TYushort:  ty = x16 ? TYushort8 : TYushort16; break;
-        case TYint:
-        case TYlong:    ty = x16 ? TYlong4   : TYlong8;    break;
-        case TYuint:
-        case TYulong:   ty = x16 ? TYulong4  : TYulong8;   break;
-        case TYllong:   ty = x16 ? TYllong2  : TYllong4;   break;
-        case TYullong:  ty = x16 ? TYullong2 : TYullong4;  break;
-
-        default:
-            assert(0);
+        // Integer arithmetic requires a general register before the broadcast.
+        regm_t source = OTleaf(e1.Eoper) || e1.Eoper == OPind ? retregs : ALLREGS;
+        codelem(cg, cdb, e1, source, true);
+        fixresult(cg, cdb, e1, source, retregs);
     }
 
     switch (ty)
@@ -1699,7 +1678,7 @@ static if (0)
             }
             else
             {
-                codelem(cg,cdb,e1,retregs,true); // eval left leaf
+                loadInteger();
                 const reg = cast(reg_t)(findreg(retregs) - XMM0);
                 getregs(cdb,retregs);
                 if (config.avx >= 2)
@@ -1767,7 +1746,7 @@ static if (0)
             }
             else
             {
-                codelem(cg,cdb,e1,retregs,true); // eval left leaf
+                loadInteger();
                 const reg = cast(reg_t)(findreg(retregs) - XMM0);
                 getregs(cdb,retregs);
                 if (config.avx >= 2)
