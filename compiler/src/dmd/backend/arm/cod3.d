@@ -1991,52 +1991,26 @@ if ((ins & 0x9F00_0000) == 0x9000_0000)
                 }
                 else if (op24 == 1) // Load/store register (unsigned immediate)
                 {
-                    uint VR = field(ins,26,26);
-                    //printf("sz: %d shift: %d VR: %d opc: %d\n", field(ins,31,30), VR, shift, opc);
+                    const size = shift;
+                    const VR = field(ins,26,26);
                     if (opc & 2 && shift == 0 && VR == 1)
                         shift = 4;
                     assert(field(ins,29,27) == 7);
-                    uint imm12 = field(ins,21,10); // unsigned 12 bits
-                    //printf("shift: %d offset: x%llx imm12: x%x\n", shift, offset, imm12);
-                    offset += imm12 << shift;      // add in imm
-                    if (offset & ((1 << shift) - 1)) // misaligned access
-                    {
-                        if (offset < 0x100)            // only unsigned 8 bits of offset
-                        {
-                            ins = setField(ins,25,24,0);       // switch to Load/store register (unscaled immediate)
-                            ins = setField(ins,21,10,cast(uint)offset << 2);
-                        }
-                        else
-                            goto Lextra;
-                    }
+                    offset += field(ins,21,10) << shift;
+                    if (!(offset & ((1 << shift) - 1)) && (offset >> shift) < 0x1000)
+                        ins = setField(ins,21,10,cast(uint)(offset >> shift));
+                    else if (offset < 0x100)
+                        ins = INSTR.ldst_unscaled(size,VR,opc,cast(uint)offset,Rn,Rt);
                     else
                     {
-                        imm12 = cast(uint)(offset >> shift);
-//printf("offset: %llu x%llx shift: %d imm12: x%x\n", offset,offset,shift,imm12);
-                        if (imm12 < 0x1000)
-                            ins = setField(ins,21,10,imm12);
-                        else
-                        {
-                        Lextra:
-                            // insert extra instruction to load the offset using scratch register R16
-                            enum R16 = 16;              // scratch register
-                            // add R16,Rn,(imm12 >> 12) << 12 // https://www.scs.stanford.edu/~zyedidia/arm64/add_addsub_imm.html
-                            const reg_t Rn2 = cast(reg_t)field(ins,9,5);
-                            uint ins2 = INSTR.add_addsub_imm(1,1,imm12>>12,Rn2,R16);
-                            c.Iop = ins2;
-                            c.IFL1 = FL.unde;
-                            c.IEV1.Vpointer = 0;
-
-                            // ldr Rt,[R16,#imm12 & 0xFFF] // https://www.scs.stanford.edu/~zyedidia/arm64/ldr_imm_gen.html
-                            ins = setField(ins,9,5,R16);
-                            ins = setField(ins,21,10,imm12 & 0xFFF);
-
-                            code* c2 = code_calloc();
-                            c2.Iop = ins;
-                            c2.next = c.next;
-                            c.next = c2;
-                            continue;
-                        }
+                        // The frame displacement fits neither scaled nor unscaled addressing.
+                        enum R16 = 16;
+                        CodeBuilder cdb;
+                        cdb.ctor();
+                        movregconstant(cdb,R16,offset,1);
+                        cdb.gen1(INSTR.ldst_regoff(size,VR,opc,R16,Extend.UXTX,0,Rn,Rt));
+                        cdb.patch(c);
+                        continue;
                     }
                 }
                 else if (op24 == 0 && op11)       // postinc or predec

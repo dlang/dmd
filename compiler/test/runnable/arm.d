@@ -52,7 +52,29 @@ int testmovregconst()
 
 /******************************************************/
 
+int testFrameOffset()
+{
+    static struct Frame
+    {
+        align(1):
+        ubyte[257] padding;
+        uint value;
+    }
+
+    pragma(inline, false)
+    static uint exchange(ref Frame frame)
+    {
+        const old = frame.value;
+        frame.value = 42;
+        return old;
+    }
+
+    Frame frame = void;
+    frame.value = 0x12345678;
+    return exchange(frame) != 0x12345678 || frame.value != 42;
+}
+
 extern(C) int main()
 {
-    return testmovregconst();
+    return testmovregconst() | testFrameOffset();
 }
