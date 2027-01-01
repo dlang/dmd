@@ -2064,16 +2064,19 @@ MATCH cimplicitConvTo(Expression e, Type t)
 
 /*****************************************
  */
-Type toStaticArrayType(SliceExp e)
+Type toStaticArrayType(SliceExp e, bool exact = false)
 {
-    static Expression stripCasts(Expression e)
+    Expression stripCasts(Expression e)
     {
+        // Code generation must preserve narrowing casts in the actual bounds.
+        if (exact)
+            return e;
         for (auto ce = e.isCastExp(); ce; ce = e.isCastExp())
             e = ce.e1;
         return e;
     }
 
-    static bool inferSliceLength(Expression lwr, Expression upr, out size_t len)
+    bool inferSliceLength(Expression lwr, Expression upr, out size_t len)
     {
         lwr = stripCasts(lwr.optimize(WANTvalue));
         upr = stripCasts(upr.optimize(WANTvalue));

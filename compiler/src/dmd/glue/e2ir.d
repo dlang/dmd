@@ -349,11 +349,12 @@ void toTraceGC(ref IRState irs, elem* e, Loc loc)
  *      e = Expression to convert
  *      irs = context
  *      ehidden = lvalue element to place the value, if any
+ *      stmtstate = context for inlining statements before using the result
  * Returns:
  *      generated elem tree
  */
 package(dmd.glue)
-elem* toElemDtor(Expression e, ref IRState irs, elem* ehidden = null)
+elem* toElemDtor(Expression e, ref IRState irs, elem* ehidden = null, StmtState* stmtstate = null)
 {
     //printf("Expression.toElemDtor() %s\n", e.toChars());
 
@@ -386,7 +387,7 @@ elem* toElemDtor(Expression e, ref IRState irs, elem* ehidden = null)
         er = el_combine(er, eh);
     }
     else
-        er = toElem(e, irs);
+        er = toElem(e, irs, stmtstate);
     const endi = irs.varsInScope.length;
 
     irs.mayThrow = mayThrowSave;
@@ -686,10 +687,11 @@ elem* toEfilenamePtr(Module m)
  * Params:
  *      e = expression tree
  *      irs = context
+ *      stmtstate = pass only when the expression can execute before the entire elem tree
  * Returns:
  *      backend elem tree
  */
-elem* toElem(Expression e, ref IRState irs)
+elem* toElem(Expression e, ref IRState irs, StmtState* stmtstate = null)
 {
     elem* visit(Expression e)
     {
@@ -1007,7 +1009,7 @@ elem* toElem(Expression e, ref IRState irs)
     elem* visitDeclaration(DeclarationExp de)
     {
         //printf("DeclarationExp.toElem() %s\n", de.toChars());
-        elem* e = Dsymbol_toElem(de.declaration, irs);
+        elem* e = Dsymbol_toElem(de.declaration, irs, stmtstate);
         if (e && de.type && de.type.toBasetype().ty == Tvoid)
             e.Ety = TYvoid;
         return e;
@@ -2454,9 +2456,9 @@ elem* toElem(Expression e, ref IRState irs)
             // which we do if the 'next' types match
             if (ae.memset == MemorySet.blockAssign)
             {
-                // Do a memset for array[]=v
-                //printf("Lpair %s\n", ae.toChars());
                 Type tb = ta.nextOf().toBasetype();
+                assert(ae.op == EXP.blit || (!needsPostblit(tb) && !needsDtor(tb)),
+                       "Nontrivial fills must be lowered to _d_arraysetctor or _d_arraysetassign");
                 uint sz = cast(uint)tb.size();
 
                 elem* n1 = toElem(are.e1, irs);
@@ -2513,8 +2515,6 @@ elem* toElem(Expression e, ref IRState irs)
                 einit = el_combine(einit, elwrx);
                 einit = el_combine(einit, euprx);
 
-                elem* evalue = toElem(ae.e2, irs);
-
                 version (none)
                 {
                     printf("n1\n");         elem_print(n1);
@@ -2536,7 +2536,6 @@ elem* toElem(Expression e, ref IRState irs)
                     einit = el_combine(einit, eb);
                 }
 
-                elem* elength;
                 if (elwr)
                 {
                     el_free(enbytes);
@@ -2544,14 +2543,8 @@ elem* toElem(Expression e, ref IRState irs)
                     elwr2 = el_bin(OPmul, TYsize_t, elwr2, el_long(TYsize_t, sz));
                     n1 = el_bin(OPadd, TYnptr, n1, elwr2);
                     enbytes = el_bin(OPmin, TYsize_t, eupr, elwr);
-                    elength = el_copytree(enbytes);
                 }
-                else
-                    elength = el_copytree(enbytes);
-                elem* e = setArray(are.e1, n1, enbytes, tb, evalue, irs, ae.op);
-                e = el_pair(TYdarray, elength, e);
-                e = el_combine(einit, e);
-                //elem_print(e);
+                elem* e = fillData(irs, tb, n1, enbytes, ae.e2, are, stmtstate, einit);
                 return setResult(e);
             }
             else
@@ -2741,71 +2734,27 @@ elem* toElem(Expression e, ref IRState irs)
                 return setResult2(e);
             }
 
-        //if (ae.op == EXP.construct) printf("construct\n");
-        if (auto t1s = t1b.isTypeStruct())
+        if (t1b.ty == Tstruct || t1b.ty == Tsarray)
         {
-            if (ae.e2.op == EXP.int64)
-            {
+            auto sle = t1b.ty == Tstruct ? ae.e2.isStructLiteralExp() : null;
+            if (t1b.ty == Tstruct && ae.e2.op == EXP.int64)
                 assert(ae.op == EXP.blit);
-
-                /* Implement:
-                 *  (struct = 0)
-                 * with:
-                 *  memset(&struct, 0, struct.sizeof)
-                 */
-                uint sz = cast(uint)ae.e1.type.size();
-
-                elem* el = e1;
-                elem* enbytes = el_long(TYsize_t, sz);
-                elem* evalue = el_long(TYuchar, 0);
-
-                el = el_una(OPaddr, TYnptr, el);
-                elem* e = el_param(enbytes, evalue);
-                e = el_bin(OPmemset,TYnptr,el,e);
-                return setResult2(e);
-            }
-
-            //printf("toElemBin() '%s'\n", ae.toChars());
-
-            if (auto sle = ae.e2.isStructLiteralExp())
+            if (ae.op == EXP.blit && ae.e2.op == EXP.int64 ||
+                sle && (sle.useStaticInit || sle.elements && _isZeroInit(sle) && !sle.sd.isNested()) &&
+                sle.type.isZeroInit(sle.loc))
             {
-                static bool allZeroBits(ref Expressions exps)
-                {
-                    foreach (e; exps[])
-                    {
-                        /* The expression types checked can be expanded to include
-                         * floating point, struct literals, and array literals.
-                         * Just be careful to return false for -0.0
-                         */
-                        if (!e ||
-                            e.op == EXP.int64 && e.isIntegerExp().toInteger() == 0 ||
-                            e.op == EXP.null_)
-                            continue;
-                        return false;
-                    }
-                    return true;
-                }
-
-                /* Use a memset to 0
-                 */
-                if ((sle.useStaticInit ||
-                     sle.elements && _isZeroInit(sle) && !sle.sd.isNested()) &&
-                    ae.e2.type.isZeroInit(ae.e2.loc))
-                {
-                    elem* enbytes = el_long(TYsize_t, ae.e1.type.size());
-                    elem* evalue = el_long(TYuchar, 0);
-                    elem* el = el_una(OPaddr, TYnptr, e1);
-                    elem* e = el_bin(OPmemset,TYnptr, el, el_param(enbytes, evalue));
-                    return setResult2(e);
-                }
-
-                if (ae.op == EXP.construct || ae.op == EXP.blit)
-                {
-                    elem* e = toElemRVO(sle, e1, irs);
-                    return setResult2(e);
-                }
+                auto dst = el_una(OPaddr, TYnptr, e1);
+                auto bytes = el_long(TYsize_t, ae.e1.type.size());
+                auto zero = new IntegerExp(ae.loc, 0, Type.tuns8);
+                return setResult2(fillData(irs, Type.tuns8, dst, bytes, zero));
             }
 
+            if (sle && (ae.op == EXP.construct || ae.op == EXP.blit))
+                return setResult2(toElemRVO(sle, e1, irs));
+        }
+
+        if (t1b.ty == Tstruct)
+        {
             /* Implement:
              *  S struct = func()
              */
@@ -2825,27 +2774,6 @@ elem* toElem(Expression e, ref IRState irs)
         }
         else if (t1b.ty == Tsarray)
         {
-            if (ae.op == EXP.blit && ae.e2.op == EXP.int64)
-            {
-                /* Implement:
-                 *  (sarray = 0)
-                 * with:
-                 *  memset(&sarray, 0, struct.sizeof)
-                 */
-                elem* ey = null;
-                targ_size_t sz = ae.e1.type.size();
-
-                elem* el = e1;
-                elem* enbytes = el_long(TYsize_t, sz);
-                elem* evalue = el_long(TYuchar, 0);
-
-                el = el_una(OPaddr, TYnptr, el);
-                elem* e = el_param(enbytes, evalue);
-                e = el_bin(OPmemset,TYnptr,el,e);
-                e = el_combine(ey, e);
-                return setResult2(e);
-            }
-
             /* Implement:
              *  (sarray = sarray)
              */
@@ -2949,8 +2877,9 @@ elem* toElem(Expression e, ref IRState irs)
         }
         else
         {
-            elem* e = el_bin(OPeq, tym, e1, toElem(ae.e2, irs));
-            return setResult2(e);
+            // A plain variable has no LHS evaluation to move past the RHS.
+            elem* e2 = toElem(ae.e2, irs, e1.Eoper == OPvar ? stmtstate : null);
+            return setResult2(el_bin(OPeq, tym, e1, e2));
         }
         assert(0);
     }
@@ -3769,8 +3698,8 @@ elem* toElem(Expression e, ref IRState irs)
                 // Generate: stmp[0 .. dim] = e1
                 type* tarray = Type_toCtype(vae.type);
                 Symbol* stmp = symbol_genauto(tarray);
-                result = setArray(ve.e1, el_ptr(stmp), el_long(TYsize_t, tarray.Tdim),
-                                  ve.e1.type, toElem(ve.e1, irs), irs, EXP.blit);
+                result = fillData(irs, ve.e1.type, el_ptr(stmp),
+                                  el_long(TYsize_t, tarray.Tdim), ve.e1);
                 result = el_combine(result, el_var(stmp));
                 result.ET = tarray;
             }
@@ -4543,7 +4472,7 @@ elem* toElemRVO(Expression e, elem* ehidden, ref IRState irs, Type forceType = n
 /**************************************
  * Mirrors logic in Dsymbol_canThrow().
  */
-elem* Dsymbol_toElem(Dsymbol s, ref IRState irs)
+elem* Dsymbol_toElem(Dsymbol s, ref IRState irs, StmtState* stmtstate = null)
 {
     //printf("Dsymbol_toElem() %s\n", s.toChars());
     elem* e = null;
@@ -4570,7 +4499,7 @@ elem* Dsymbol_toElem(Dsymbol s, ref IRState irs)
             if (vd._init)
             {
                 if (auto ie = vd._init.isExpInitializer())
-                    e = toElem(ie.exp, irs);
+                    e = toElem(ie.exp, irs, stmtstate);
             }
 
             /* Mark the point of construction of a variable that needs to be destructed.
@@ -4708,7 +4637,6 @@ elem* ExpressionsToStaticArray(ref IRState irs, Loc loc, Expressions* exps, Symb
         size_t j = i + 1;
         if (el.isConst() || el.op == EXP.null_)
         {
-            // If the trivial elements are same values, do memcpy.
             while (j < dim)
             {
                 Expression en = (*exps)[j];
@@ -4722,7 +4650,6 @@ elem* ExpressionsToStaticArray(ref IRState irs, Loc loc, Expressions* exps, Symb
 
         /* Generate: *(&stmp + i * szelem) = element[i]
          */
-        elem* ep = toElem(el, irs);
         elem* ev = tybasic(stmp.Stype.Tty) == TYnptr ? el_var(stmp) : el_ptr(stmp);
         ev = el_bin(OPadd, TYnptr, ev, el_long(TYsize_t, offset + i * szelem));
 
@@ -4730,12 +4657,12 @@ elem* ExpressionsToStaticArray(ref IRState irs, Loc loc, Expressions* exps, Symb
         if (j == i + 1)
         {
             ev = el_una(OPind, te.Tty, ev);
-            eeq = elAssign(ev, ep, null, te);
+            eeq = elAssign(ev, toElem(el, irs), null, te);
         }
         else
         {
             elem* edim = el_long(TYsize_t, j - i);
-            eeq = setArray(el, ev, edim, telem, ep, irs, EXP.blit);
+            eeq = fillData(irs, telem, ev, edim, el);
         }
         e = el_combine(e, eeq);
         i = j;
@@ -6529,196 +6456,175 @@ StructDeclaration needsDtor(Type t)
     return null;
 }
 
-/*******************************************
- * Set an array pointed to by eptr to evalue:
- *      eptr[0..edim] = evalue;
- * Params:
- *      exp    = the expression for which this operation is performed
- *      eptr   = where to write the data to
- *      edim   = number of times to write evalue to eptr[]
- *      tb     = type of evalue
- *      evalue = value to write
- *      irs    = context
- *      op     = EXP.blit, EXP.assign, or EXP.construct
- * Returns:
- *      created IR code
- */
-elem* setArray(Expression exp, elem* eptr, elem* edim, Type tb, elem* evalue, ref IRState irs, int op)
+/** A minimal object.d may omit the hook. Generate foreach (ref x; dst) x = value
+ * with a blit so even structs with disabled assignment can be initialized. */
+private FuncDeclaration standaloneFill(Scope* sc, Type t)
 {
-    //elem_print(evalue);
-    assert(op == EXP.blit || op == EXP.assign || op == EXP.construct);
-    const sz = cast(uint)tb.size();
-    Type tb2 = tb;
+    import dmd.dsymbolsem : dsymbolSemantic;
+    import dmd.identifier : Identifier;
+    import dmd.semantic2 : semantic2;
+    import dmd.semantic3 : semantic3;
+    const loc = Loc.initial;
+    sc.inCfile = false; // The generated loop has D slice parameters.
+    auto dst = Identifier.generateId("__dst");
+    auto x = Identifier.generateId("__elem");
+    auto parameters = new Parameters(
+        new Parameter(loc, STC.none, t.arrayOf(), dst, null, null, null),
+        new Parameter(loc, STC.ref_, t, Id.p, null, null, null));
+    auto tf = new TypeFunction(ParameterList(parameters), Type.tvoid, LINK.d,
+                               STC.nothrow_ | STC.nogc | STC.pure_);
+    auto fd = new FuncDeclaration(loc, loc, Identifier.generateId("__arrayFill"), STC.static_, tf);
+    fd.isGenerated = true;
+    auto vars = new Parameters(new Parameter(loc, STC.ref_, null, x, null, null, null));
+    auto store = new BlitExp(loc, new IdentifierExp(loc, x), new IdentifierExp(loc, Id.p));
+    fd.fbody = new ForeachStatement(loc, TOK.foreach_, vars, new IdentifierExp(loc, dst),
+                                     new ExpStatement(loc, store), loc);
+    fd.dsymbolSemantic(sc);
+    fd.semantic2(sc);
+    fd.semantic3(sc);
+    return fd;
+}
 
-Lagain:
-    RTLSYM r;
-    switch (tb2.ty)
+/**
+ * Bind the fill to its actual destination, which can be a slice, the final
+ * storage of a literal or a field inside it. Snapshot the pattern once, even
+ * if it aliases the destination. A slice assignment yields the original slice.
+ */
+private elem* fillData(ref IRState irs, Type t, elem* dst, elem* count, Expression value,
+                       SliceExp slice = null, StmtState* stmtstate = null, elem* initial = null)
+{
+    import dmd.dsymbolsem : scopeCreateGlobal, search;
+    import dmd.funcsem : FuncResolveFlag, resolveFuncCall, functionSemantic3;
+    import dmd.inline : inlineGeneratedCall;
+    import dmd.optimize : optimize;
+
+    // _isZeroInit also accepts empty arrays and strings, which can have non-null pointers.
+    auto v = value.optimize(WANTvalue);
+    const zero = (v.op == EXP.int64 || v.op == EXP.null_ ||
+                  v.op == EXP.float64 || v.op == EXP.complex80) && _isZeroInit(v);
+
+    auto sc = scopeCreateGlobal(irs.m, irs.eSink);
+    scope(exit) sc.pop().pop();
+    const loc = Loc.initial;
+    Dsymbol hook;
+    if (!irs.Cfile)
     {
-        case Tfloat80:
-        case Timaginary80:
-            r = RTLSYM.MEMSET80;
-            break;
-        case Tcomplex80:
-            r = RTLSYM.MEMSET160;
-            break;
-        case Tcomplex64:
-            r = RTLSYM.MEMSET128;
-            break;
-        case Tfloat32:
-        case Timaginary32:
-            if (target.isX86)
-                goto default;          // legacy binary compatibility
-            r = RTLSYM.MEMSETFLOAT;
-            break;
-        case Tfloat64:
-        case Timaginary64:
-            if (target.isX86)
-                goto default;          // legacy binary compatibility
-            r = RTLSYM.MEMSETDOUBLE;
-            break;
-
-        case Tstruct:
-        {
-            if (target.isX86)
-                goto default;
-
-            TypeStruct tc = cast(TypeStruct)tb2;
-            StructDeclaration sd = tc.sym;
-            if (sd.numArgTypes() == 1)
-            {
-                tb2 = sd.argType(0);
-                goto Lagain;
-            }
-            goto default;
-        }
-
-        case Tvector:
-            if (sz != 16) // _memsetSIMD takes a void16
-                goto default;
-            r = RTLSYM.MEMSETSIMD;
-            break;
-
-        default:
-            switch (sz)
-            {
-                case 1:      r = RTLSYM.MEMSET8;    break;
-                case 2:      r = RTLSYM.MEMSET16;   break;
-                case 4:      r = RTLSYM.MEMSET32;   break;
-                case 8:      r = RTLSYM.MEMSET64;   break;
-                case 16:     r = (target.isX86_64 || target.isAArch64) ? RTLSYM.MEMSET128ii : RTLSYM.MEMSET128; break;
-                default:     r = RTLSYM.MEMSETN;    break;
-            }
-
-            /* Determine if we need to do postblit
-             */
-            if (op != EXP.blit)
-            {
-                if (needsPostblit(tb) || needsDtor(tb))
-                {
-                    if (op == EXP.construct)
-                        assert(0, "Trying to reference _d_arraysetctor, this should not happen!");
-                    else
-                        assert(0, "Trying to reference _d_arraysetassign, this should not happen!");
-                }
-            }
-
-            if ((target.isX86_64 || target.isAArch64) && tybasic(evalue.Ety) == TYstruct && r != RTLSYM.MEMSETN)
-            {
-                /* If this struct is in-memory only, i.e. cannot necessarily be passed as
-                 * a gp register parameter.
-                 * The trouble is that memset() is expecting the argument to be in a gp
-                 * register, but the argument pusher may have other ideas on I64.
-                 * MEMSETN is inefficient, though.
-                 */
-                if (tybasic(evalue.ET.Tty) == TYstruct)
-                {
-                    type* t1 = evalue.ET.Ttag.Sstruct.Sarg1type;
-                    type* t2 = evalue.ET.Ttag.Sstruct.Sarg2type;
-                    if (!t1 && !t2)
-                    {
-                        if (irs.target.os & Target.OS.Posix || sz > 8)
-                            r = RTLSYM.MEMSETN;
-                    }
-                    else if (irs.target.os & Target.OS.Posix &&
-                             r == RTLSYM.MEMSET128ii &&
-                             tyfloating(t1.Tty) &&
-                             tyfloating(t2.Tty))
-                        r = RTLSYM.MEMSET128;
-                }
-            }
-
-            if (r == RTLSYM.MEMSETN)
-            {
-                // void* _memsetn(void* p, void* value, int dim, int sizelem)
-                evalue = addressElem(evalue, tb);
-                elem* esz = el_long(TYsize_t, sz);
-                elem* e = el_params(esz, edim, evalue, eptr, null);
-                e = el_bin(OPcall,TYnptr,el_var(getRtlsym(r)),e);
-                return e;
-            }
-            break;
+        Dsymbol scopesym;
+        auto root = search(sc, loc, Id.empty, scopesym);
+        if (auto object = root.search(loc, Id.object))
+            hook = object.search(loc, Id._d_arrayfill);
     }
-    if (sz > 1 && sz <= 8 &&
-        evalue.Eoper == OPconst && el_allbits(evalue, 0))
+    if (!hook && (zero || t.isIntegral() && t.size() == 1))
     {
-        r = RTLSYM.MEMSET8;
-        edim = el_bin(OPmul, TYsize_t, edim, el_long(TYsize_t, sz));
-    }
-
-    if (irs.target.os == Target.OS.Windows && (irs.target.isX86_64 || irs.target.isAArch64) && sz > registerSize)
-    {
-        evalue = addressElem(evalue, tb);
-    }
-    // cast to the proper parameter type
-    else if (r != RTLSYM.MEMSETN)
-    {
-        tym_t tym;
-        switch (r)
-        {
-            case RTLSYM.MEMSET8:      tym = TYuchar;    break;
-            case RTLSYM.MEMSET16:     tym = TYshort;    break;
-            case RTLSYM.MEMSET32:     tym = TYlong;     break;
-            case RTLSYM.MEMSET64:     tym = TYllong;    break;
-            case RTLSYM.MEMSET80:     tym = TYreal;     break;
-            case RTLSYM.MEMSET160:    tym = TYcreal;    break;
-            case RTLSYM.MEMSET128:    tym = TYcdouble;  break;
-            case RTLSYM.MEMSET128ii:  tym = TYucent;    break;
-            case RTLSYM.MEMSETFLOAT:  tym = TYfloat;    break;
-            case RTLSYM.MEMSETDOUBLE: tym = TYdouble;   break;
-            case RTLSYM.MEMSETSIMD:   tym = TYfloat4;   break;
-            default:
-                assert(0);
-        }
-        // do a cast to tym
-        tym = tym | (evalue.Ety & ~mTYbasic);
-        if (evalue.Eoper == OPconst)
-        {
-            evalue = el_copytree(evalue);
-            evalue.Ety = tym;
-        }
+        import dmd.funcsem : genCfunc;
+        auto s = toSymbol(genCfunc(null, Type.tvoidptr, "memset"));
+        auto length = slice ? el_copytree(count) : null;
+        auto bytes = el_bin(OPmul, TYsize_t, count, el_long(TYsize_t, t.size()));
+        auto byteValue = toElem(value, irs);
+        if (zero)
+            byteValue = el_combine(byteValue, el_long(TYint, 0));
         else
+            byteValue = el_una(OPu16_32, TYint, el_una(OPu8_16, TYushort, byteValue));
+        auto call = el_bin(OPcall, TYnptr, el_var(s), el_params(bytes, byteValue, dst, null));
+        return slice ? el_combine(initial, el_pair(TYdarray, length, call)) : call;
+    }
+
+    auto fd = irs.getFunc();
+    VarExp temp(Type type)
+    {
+        import dmd.identifier : Identifier;
+        auto vd = new VarDeclaration(loc, type, Identifier.generateId("__fill"), null);
+        vd.storage_class = STC.temp | STC.nodtor;
+        vd._linkage = LINK.d;
+        vd.parent = fd;
+        return new VarExp(loc, vd);
+    }
+    IntegerExp knownCount;
+    if (hook)
+    {
+        if (count.Eoper == OPconst)
+            knownCount = new IntegerExp(loc, el_tolong(count), Type.tsize_t);
+        else if (slice && slice.lwr && !hasSideEffect(slice.lwr, true) && !hasSideEffect(slice.upr, true))
         {
-            evalue = addressElem(evalue, tb);
-            evalue = el_una(OPind, tym, evalue);
+            import dmd.dcast : toStaticArrayType;
+            if (auto a = toStaticArrayType(slice, true))
+                knownCount = new IntegerExp(loc, a.isTypeSArray().dim.toUInteger(), Type.tsize_t);
         }
     }
 
-    evalue = useOPstrpar(evalue);
-
-    // Be careful about parameter side effect ordering
-    if (r == RTLSYM.MEMSET8 ||
-        r == RTLSYM.MEMSET16 ||
-        r == RTLSYM.MEMSET32 ||
-        r == RTLSYM.MEMSET64)
+    auto dest = temp(knownCount ? t.pointerTo() : t.arrayOf());
+    auto args = new Expressions(dest);
+    VarExp pattern;
+    if (!zero)
     {
-        elem* e = el_param(edim, evalue);
-        return el_bin(OPmemset,TYnptr,eptr,e);
+        pattern = temp(t);
+        // Pass scalars in registers and let auto ref bind aggregates to the snapshot.
+        if (hook && (t.isIntegral() || t.ty == Tfloat32 || t.ty == Tfloat64))
+            pattern.var.storage_class |= STC.rvalue;
+        args.push(pattern);
+    }
+    FuncDeclaration fill;
+    if (hook)
+    {
+        sc.func = fd;
+        sc.parent = fd;
+        // Instantiate speculatively. A surviving call requests linkonce codegen.
+        sc.minst = null;
+        auto tiargs = new Objects(dest.type);
+        tiargs.push(new IntegerExp(loc, zero, Type.tbool));
+        if (knownCount)
+            tiargs.push(knownCount);
+        fill = resolveFuncCall(value.loc, sc, hook.toAlias(), tiargs, null, ArgumentList(args), FuncResolveFlag.standard);
     }
     else
+        fill = standaloneFill(sc, t);
+    if (!fill || !fill.functionSemantic3())
+        return dst;
+
+    auto call = new CallExp(loc, new VarExp(loc, fill, false), args);
+    call.type = Type.tvoid;
+    call.f = fill;
+    Statement body;
+    const canEmitLoop = stmtstate && (driverParams.optimize || irs.params.useInline);
+    auto lowered = inlineGeneratedCall(call, fd, irs.eSink, canEmitLoop ? &body : null);
+    if (lowered is call && fill.semanticRun < PASS.obj)
+        irs.deferToObj.push(fill);
+    auto target = toElem(dest, irs);
+    auto result = el_copytree(target);
+    if (!knownCount)
+        dst = el_pair(TYdarray, count, dst);
+    else if (slice)
+        result = el_pair(TYdarray, count, result);
+    else
+        el_free(count);
+    auto bind = el_combine(initial, el_bin(OPeq, target.Ety, target, dst));
+    auto data = pattern ? toElem(pattern, irs) : null;
+    if (!pattern)
+        bind = el_combine(bind, toElem(value, irs));
+    else if (value.isStructLiteralExp())
+        bind = el_combine(bind, toElemRVO(value, data, irs));
+    else
     {
-        elem* e = el_params(edim, evalue, eptr, null);
-        return el_bin(OPcall,TYnptr,el_var(getRtlsym(r)),e);
+        auto rhs = toElem(value, irs);
+        // Taking the address also materializes aggregates passed in registers.
+        if (tybasic(rhs.Ety) == TYstruct || tybasic(rhs.Ety) == TYarray)
+        {
+            auto src = addressElem(rhs, t);
+            auto to = el_una(OPaddr, TYnptr, data);
+            auto bytes = el_long(TYsize_t, t.size());
+            bind = el_combine(bind, el_bin(OPmemcpy, TYnptr, to, el_param(src, bytes)));
+        }
+        else
+            bind = el_combine(bind, elAssign(data, rhs, t, null));
     }
+    if (body)
+    {
+        import dmd.backend.blockopt : block_appendexp;
+        block_appendexp(irs.blx.curblock, bind);
+        Statement_toIR(body, irs, stmtstate);
+        return result;
+    }
+    return el_combine(el_combine(bind, toElem(lowered, irs)), result);
 }
 
 /*******************************************
@@ -6755,7 +6661,6 @@ elem* fillHole(Symbol* stmp, size_t poffset, size_t offset2, size_t maxoff)
                 break;
             default:
                 ty = TYlong;
-                // TODO: OPmemset is better if sz is much bigger than 4?
                 break;
         }
         e1 = el_bin(OPadd, TYnptr, e1, el_long(TYsize_t, poffset));
@@ -7186,18 +7091,18 @@ elem* toElemStructLit(StructLiteralExp sle, ref IRState irs, EXP op, Symbol* sym
         Type t2b = element.type.toBasetype();
         if (t1b.ty == Tsarray)
         {
-            elem* ep = toElem(element, irs);
             e1 = el_bin(OPadd, TYnptr, e1, el_long(TYsize_t, v.offset));
             if (t2b.implicitConvTo(t1b))
             {
                 elem* esize = el_long(TYsize_t, t1b.size());
-                ep = array_toPtr(element.type, ep);
+                auto ep = array_toPtr(element.type, toElem(element, irs));
                 e1 = el_bin(OPmemcpy, TYnptr, e1, el_param(ep, esize));
             }
             else
             {
+                assert(op == EXP.blit || op == EXP.construct || (!needsPostblit(t2b) && !needsDtor(t2b)));
                 elem* edim = el_long(TYsize_t, t1b.size() / t2b.size());
-                e1 = setArray(element, e1, edim, t2b, ep, irs, op == EXP.construct ? EXP.blit : op);
+                e1 = fillData(irs, t2b, e1, edim, element);
             }
             e = el_combine(e, e1);
             continue;

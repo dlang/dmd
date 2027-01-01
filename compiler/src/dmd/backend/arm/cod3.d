@@ -370,7 +370,11 @@ void gen_storecse(ref CodeBuilder cdb, tym_t tym, reg_t reg, size_t slot)
     cs.Sextend = 0;
     cs.IEV1.Vsym = null;
     cs.IEV1.Voffset = slot;
-    storeToEA(cs, reg, tysize(tym));
+    // A slice occupies two registers, each saved in its own slot.
+    uint sz = tysize(tym);
+    if (isRegisterPair(true, tym, 0))
+        sz /= 2;
+    storeToEA(cs, reg, sz);
     assert(cs.Iop);
     cdb.gen(&cs);
 }
@@ -398,9 +402,9 @@ void gen_loadcse(ref CodeBuilder cdb, tym_t tym, reg_t reg, size_t slot)
     cs.IEV1.Vsym = null;
     cs.IEV1.Voffset = slot;
     uint szr = tysize(tym);
-    if (szr > 8)
-        szr = 8;
-    uint szw = szr == 8 ? 8 : 4;
+    if (isRegisterPair(true, tym, 0))
+        szr /= 2;
+    uint szw = szr < 4 ? 4 : szr;
     loadFromEA(cs, reg, szw, szr);
     cdb.gen(&cs);
 }

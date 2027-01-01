@@ -77,7 +77,7 @@ package(dmd.glue):
 
 private:  // detect unmarked symbols that should be public
 
-alias StmtState = dmd.stmtstate.StmtState!block;
+package(dmd.glue) alias StmtState = dmd.stmtstate.StmtState!block;
 
 package(dmd.glue)
 void elem_setLoc(elem* e, Loc loc) nothrow
@@ -603,7 +603,7 @@ void Statement_toIR(Statement s, ref IRState irs, StmtState* stmtstate)
 
             // Pass shidden in ehidden for URVO
             elem* ehidden = urvo ? el_var(irs.shidden) : null;
-            e = toElemDtor(s.exp, irs, ehidden);
+            e = toElemDtor(s.exp, irs, ehidden, stmtstate);
             assert(e);
 
             if (nrvo || urvo)
@@ -624,12 +624,12 @@ void Statement_toIR(Statement s, ref IRState irs, StmtState* stmtstate)
         else if (tf.isRef)
         {
             // Reference return, so convert to a pointer
-            e = toElemDtor(s.exp, irs);
+            e = toElemDtor(s.exp, irs, null, stmtstate);
             e = addressElem(e, s.exp.type.pointerTo());
         }
         else
         {
-            e = toElemDtor(s.exp, irs);
+            e = toElemDtor(s.exp, irs, null, stmtstate);
             assert(e);
         }
 
@@ -650,7 +650,8 @@ void Statement_toIR(Statement s, ref IRState irs, StmtState* stmtstate)
             !(isAssertFalse(s.exp))) // `assert(0)` not meant to be covered
             incUsage(irs, s.loc);
 
-        block_appendexp(blx.curblock, toElemDtor(s.exp, irs));
+        auto e = toElemDtor(s.exp, irs, null, stmtstate);
+        block_appendexp(blx.curblock, e);
 
         // goto the next block
         block* b = blx.curblock;

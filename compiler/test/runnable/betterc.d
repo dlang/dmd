@@ -43,8 +43,95 @@ extern (C) void main()
     testRuntimeLowerings();
     test18457();
     test20737();
+    test19579();
     ctfeOnly();
     test24442();
+}
+
+// https://github.com/dlang/dmd/issues/19579
+
+void test19579()
+{
+    static void fill(T)(T[] dst, T pattern) pure nothrow @nogc
+    {
+        dst[] = pattern;
+    }
+
+    alias Types(T...) = T;
+    static foreach (T; Types!(float, double, real))
+    {{
+        T[5] a;
+        assert(a[0] is T.init);
+        fill(a[1 .. $], cast(T) 3.5);
+        assert(a[1] == 3.5 && a[4] == 3.5);
+        a[1 .. 4] = -0.0;
+        assert(a[1] is -cast(T) 0.0 && a[3] is -cast(T) 0.0);
+        assert(a[0] is T.init && a[4] == 3.5);
+    }}
+
+    static struct Pattern
+    {
+        int[3] data;
+        @disable void opAssign(Pattern);
+    }
+    Pattern[3] patterns = void;
+    fill(patterns[], Pattern([1, 2, 3]));
+    assert(patterns[2].data[2] == 3);
+
+    static struct Byte { ubyte b; }
+    Byte[5] bytes;
+    fill(bytes[1 .. 4], Byte(0xe5));
+    assert(bytes[1].b == 0xe5 && bytes[3].b == 0xe5 && bytes[4].b == 0);
+    fill(cast(ubyte[]) null, cast(ubyte) 42);
+
+    foreach (n; 4 .. 10)
+    {
+        ubyte[11] buf;
+        fill(buf[1 .. n + 1], 0xe5);
+        foreach (x; buf[1 .. n + 1])
+            assert(x == 0xe5);
+        assert(buf[0] == 0 && buf[n + 1] == 0);
+    }
+
+    static struct Pair { ulong lo, hi; }
+    Pair[4] pairs;
+    fill(pairs[1 .. 3], Pair(0x1122334455667788, 0x99aabbccddeeff00));
+    assert(pairs[1].lo == 0x1122334455667788 && pairs[2].hi == 0x99aabbccddeeff00);
+    assert(pairs[0].hi == 0 && pairs[3].lo == 0);
+
+    static struct Packet { ubyte[19] data; }
+    Packet[4] packets;
+    packets[1].data[0] = 42;
+    packets[1].data[18] = 23;
+    fill(packets[1 .. 3], packets[1]);
+    assert(packets[2].data[0] == 42 && packets[2].data[18] == 23);
+    assert(packets[0].data[18] == 0 && packets[3].data[0] == 0);
+
+    static union U { ulong a = 1; uint[3] b; }
+    U[3] u;
+    assert(u[2].a == 1);
+    u[] = U(42);
+    assert(u[0].a == 42 && u[2].a == 42);
+
+    int[3][2] nested = void;
+    nested[] = [1, 2, 3];
+    assert(nested[1][1] == 2);
+    wchar[4] w;
+    assert(w[3] == wchar.init);
+
+    string[2] strings;
+    strings[] = "";
+    assert(strings[1].ptr !is null);
+
+    version (D_SIMD)
+    {
+        alias Vec = __vector(float[4]);
+        Vec[2] vectors = void;
+        fill(vectors[], cast(Vec) 1.5f);
+        assert(vectors[1].array[3] == 1.5f);
+        vectors[] = cast(Vec) 2.5f;
+        assert(vectors[0].array[0] == 2.5f && vectors[1].array[3] == 2.5f);
+    }
 }
 
 /*******************************************/

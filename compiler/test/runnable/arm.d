@@ -74,7 +74,40 @@ int testFrameOffset()
     return exchange(frame) != 0x12345678 || frame.value != 42;
 }
 
+// https://github.com/dlang/dmd/issues/19579
+pragma(inline, false)
+void fill(T)(T[] dst, T value)
+{
+    dst[] = value;
+}
+
+int testFill()
+{
+    ushort[4] small = [1, 2, 3, 4];
+    fill!ushort(small[1 .. 3], 0xabcd);
+    if (small[1] != 0xabcd || small[2] != 0xabcd || small[3] != 4)
+        return 1;
+
+    ulong[4] wide = [1, 2, 3, 4];
+    fill(wide[1 .. 3], 0x1234_5678_9abc_def0UL);
+    if (wide[1] != 0x1234_5678_9abc_def0UL || wide[2] != wide[1] || wide[3] != 4)
+        return 2;
+
+    real[2] a = void;
+    fill(a[], 1.25L);
+    if (a[0] !is 1.25L || a[1] !is 1.25L)
+        return 3;
+
+    float[4] f;
+    if (f[0] !is float.init)
+        return 4;
+    f[] = -0.0f;
+    if (f[3] !is -0.0f)
+        return 5;
+    return 0;
+}
+
 extern(C) int main()
 {
-    return testmovregconst() | testFrameOffset();
+    return testmovregconst() | testFrameOffset() | testFill();
 }

@@ -82,6 +82,44 @@ public void inlineScanAllFunctions(Module m, ErrorSink eSink)
     inlineScanModule(m, PASS.inlineAll, eSink);
 }
 
+/**
+ * A generated call arrives after the normal inlining passes. If the caller
+ * can emit statements, a loop can be inlined into body. Otherwise the result
+ * must be an expression.
+ */
+package(dmd) Expression inlineGeneratedCall(CallExp call, FuncDeclaration parent, ErrorSink eSink, Statement* body)
+{
+    auto fd = call.f;
+    // The out-of-line copy might already have been emitted.
+    const pass = fd.semanticRun;
+    scope (exit) if (pass >= PASS.obj) fd.semanticRun = pass;
+
+    const asStatement = body && fd.inlining != PINLINE.always;
+    if (!asStatement && fd.inlining != PINLINE.always)
+    {
+        // Even an out-of-line call may depend on always-inline intrinsics.
+        scope v = new InlineScanVisitorDsymbol(PASS.inlinePragma, eSink);
+        fd.accept(v);
+        return call;
+    }
+    if (!canInline(fd, false, asStatement, asStatement ? PASS.inlineAll : PASS.inlinePragma, eSink))
+        return call;
+
+    // Generated arguments already have independent storage in the caller.
+    scope ids = new InlineDoState(fd, parent, false);
+    foreach (i, param; *fd.parameters)
+    {
+        ids.from.push(param);
+        ids.to.push((*call.arguments)[i].isVarExp().var);
+    }
+    if (asStatement)
+    {
+        *body = doInlineAs!Statement(fd.fbody, ids);
+        return null;
+    }
+    return doInlineAs!Expression(fd.fbody, ids);
+}
+
 public Expression inlineCopy(Expression e, Scope* sc)
 {
     scope ids = new InlineDoState(null, sc.parent, false);

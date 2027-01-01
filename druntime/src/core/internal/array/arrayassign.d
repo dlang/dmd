@@ -305,8 +305,7 @@ Tarr _d_arrayassign_r(Tarr : T[], T)(return scope Tarr to, scope Tarr from) @tru
 
 /**
  * Sets all elements of an array to a single value. Takes into account postblits,
- * copy constructors and destructors. For Plain Old Data elements,`rt/memset.d`
- * is used.
+ * copy constructors and destructors. DMD uses `_d_arrayfill` for plain data.
  *
  * ---
  * struct S

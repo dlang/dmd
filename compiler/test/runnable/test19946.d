@@ -22,8 +22,58 @@ template Tests(TY)
     }
 }
 
+// https://github.com/dlang/dmd/issues/19579
+pragma(inline, false)
+void fillRows(uint* p, size_t rows, uint start)
+{
+    foreach (i; 0 .. rows)
+        (p + 4 * i)[0 .. 4] = cast(uint)(start + i);
+}
+
+void testFillBounds()
+{
+    int[8] a;
+    int i, calls;
+    int bound() { return ++i; }
+    int value() { return ++calls; }
+
+    auto slice = a[bound() .. bound() + 2] = value();
+    assert(i == 2 && calls == 1);
+    assert(slice.ptr == &a[1] && slice.length == 3);
+    assert(a[3] == 1 && a[4] == 0);
+    a[2 .. 2] = value();
+    assert(calls == 2);
+
+    size_t lo = 2;
+    a[lo .. cast(ubyte)(lo + 257)] = 3;
+    assert(a[2] == 3 && a[3] == 1);
+
+    auto cleared = a[1 .. 3] = 0;
+    assert(cleared.ptr == &a[1] && cleared.length == 2);
+    assert(cleared[0] == 0 && cleared[1] == 0 && a[3] == 1);
+
+    pragma(inline, false)
+    static ushort[] fill(ushort[] dst) { return dst[] = 0xabcd; }
+
+    foreach (n; 0 .. 18)
+    {
+        ushort[19] data;
+        auto result = fill(data[1 .. n + 1]);
+        assert(result.ptr == &data[1] && result.length == n);
+        foreach (x; result)
+            assert(x == 0xabcd);
+        assert(data[0] == 0 && data[n + 1] == 0);
+    }
+
+    uint[12] rows = void;
+    fillRows(rows.ptr, 3, 42);
+    foreach (j, x; rows)
+        assert(x == 42 + j / 4);
+}
+
 int main()
 {
+    testFillBounds();
     Tests!byte.test1();
     Tests!short.test1();
     Tests!int.test1();

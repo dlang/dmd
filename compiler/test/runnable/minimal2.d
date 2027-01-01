@@ -43,4 +43,11 @@ void main()
 
     poorMansAssert(B.i == 32 || B.a == 42 || B.b == 52);
     poorMansAssert(B.sumAll() == (32 + 42 + 52));
+
+    // Block assignment without the object.d array fill hook.
+    static struct S { int x, y, z; }
+    static void fill(S[] dst, S value) { dst[] = value; }
+    S[3] a;
+    fill(a[], S(1, 2, 3));
+    poorMansAssert(a[2].z == 3);
 }

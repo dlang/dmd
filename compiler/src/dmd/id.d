@@ -289,6 +289,7 @@ immutable Msgtable[] msgtable =
     { "_d_assert_fail" },
     { "_d_arrayctor" },
     { "_d_arraysetctor" },
+    { "_d_arrayfill" },
     { "_d_arraysetassign" },
     { "_d_arrayassign_l" },
     { "_d_arrayassign_r" },
