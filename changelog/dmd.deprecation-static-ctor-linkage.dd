@@ -1,0 +1,16 @@
+Static constructors and destructors with non-D linkage are now an error
+
+This used to give a deprecation, it is now an error:
+---
+extern(C):
+
+static this() {} // Error: `static` constructor can only be of D linkage
+---
+
+It also applies inside `extern(C++)` classes and structs.
+Mark the constructor or destructor `extern(D)` to fix it:
+---
+extern(C):
+
+extern(D) static this() {}
+---
