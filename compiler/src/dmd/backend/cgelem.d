@@ -904,6 +904,12 @@ private elem* elmemcpy(elem* e, Goal goal)
 }
 
 
+// A vector reinterpret cast can change the node type without changing its operands.
+private bool matchingVectorTypes(tym_t a, tym_t b)
+{
+    return (!tyvector(a) && !tyvector(b)) || tybasic(a) == tybasic(b);
+}
+
 /***********************
  *        +             #       (combine offsets with addresses)
  *       / \    =>      |
@@ -971,7 +977,10 @@ L1:
         goto L1;                        /* try and find some more       */
     }
     // Replace (e1 + -e) with (e1 - e)
-    else if (e2.Eoper == OPneg)
+    else if (e2.Eoper == OPneg &&
+             matchingVectorTypes(e.Ety, e2.E1.Ety) &&
+             matchingVectorTypes(e.Ety, e2.Ety) &&
+             matchingVectorTypes(e.Ety, e1.Ety))
     {
         e.E2 = el_selecte1(e2);
         e.Eoper = OPmin;
@@ -1040,7 +1049,10 @@ L1:
     if (e1.Eoper == OPadd && e1.E2.Eoper == OPconst &&
         (e2.Eoper == OPvar || !OTleaf(e2.Eoper)) &&
         tysize(e1.Ety) == tysize(e2.Ety) &&
-        tysize(e1.E2.Ety) == tysize(e2.Ety))
+        tysize(e1.E2.Ety) == tysize(e2.Ety) &&
+        matchingVectorTypes(e.Ety, e1.E1.Ety) &&
+        matchingVectorTypes(e.Ety, e1.E2.Ety) &&
+        matchingVectorTypes(e.Ety, e2.Ety))
     {
         e.E2 = e1.E2;
         e1.E2 = e2;
@@ -1065,6 +1077,9 @@ L1:
         tysize(e2.Ety) == sz &&
         tysize(e1.E1.Ety) == sz &&
         tysize(e1.E2.Ety) == sz &&
+        matchingVectorTypes(e.Ety, e1.E1.Ety) &&
+        matchingVectorTypes(e.Ety, e1.E2.Ety) &&
+        matchingVectorTypes(e.Ety, e2.Ety) &&
         !tyfloating(e.Ety)
        )
     {
@@ -1117,7 +1132,10 @@ private elem* elmul(elem* e, Goal goal)
                  * because the + can be frequently folded out (merged into an
                  * array offset, for example.
                  */
-                if (op1 == OPadd)
+                if (op1 == OPadd &&
+                    matchingVectorTypes(tym, e1.E1.Ety) &&
+                    matchingVectorTypes(tym, e1.E2.Ety) &&
+                    matchingVectorTypes(tym, e2.Ety))
                 {
                     e.Eoper = OPadd;
                     e1.Eoper = OPmul;
@@ -1240,6 +1258,9 @@ private elem* elmin(elem* e, Goal goal)
         // for floating or far or huge pointers!
         if (e1.Eoper == OPadd &&
             cnst(e1.E2) &&
+            matchingVectorTypes(tym, e1.E1.Ety) &&
+            matchingVectorTypes(tym, e1.E2.Ety) &&
+            matchingVectorTypes(tym, e2.Ety) &&
             (tyintegral(tym) ||
              tybasic(tym) == TYnptr ||
              tybasic(tym) == TYsptr ||
@@ -1261,6 +1282,10 @@ private elem* elmin(elem* e, Goal goal)
         // for floating or far or huge pointers!
         if (e1.Eoper == OPadd && e2.Eoper == OPadd &&
             cnst(e1.E2) && cnst(e2.E2) &&
+            matchingVectorTypes(tym, e1.E1.Ety) &&
+            matchingVectorTypes(tym, e1.E2.Ety) &&
+            matchingVectorTypes(tym, e2.E1.Ety) &&
+            matchingVectorTypes(tym, e2.E2.Ety) &&
             (tyintegral(tym) ||
              tybasic(tym) == TYnptr ||
              tybasic(tym) == TYsptr ||
@@ -6110,6 +6135,9 @@ beg:
                 if (e2.Eoper == op &&
                     e2.E2.Eoper == OPconst &&
                     tysize(e2.E1.Ety) == tysize(e2.E2.Ety) &&
+                    matchingVectorTypes(e.Ety, e2.E1.Ety) &&
+                    matchingVectorTypes(e.Ety, e2.E2.Ety) &&
+                    matchingVectorTypes(e.Ety, e1.Ety) &&
                     (!tyfloating(e1.Ety) || e1.Ety == e2.Ety)
                    )
                 {
@@ -6205,7 +6233,10 @@ beg:
                       op == e1.Eoper &&
                       e1.E2.Eoper == OPconst &&
                       e.Ety == e1.Ety &&
-                      tysize(e1.E2.Ety) == tysize(e2.Ety)
+                      tysize(e1.E2.Ety) == tysize(e2.Ety) &&
+                      matchingVectorTypes(e.Ety, e1.E1.Ety) &&
+                      matchingVectorTypes(e.Ety, e1.E2.Ety) &&
+                      matchingVectorTypes(e.Ety, e2.Ety)
 
                       // Reordering floating point can change the semantics
                       && (!MARS || !tyfloating(e1.Ety))

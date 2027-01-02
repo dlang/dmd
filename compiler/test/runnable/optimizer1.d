@@ -823,8 +823,6 @@ void test24342b()
 /****************************************************/
 // https://github.com/dlang/dmd/issues/24343
 
-static if (0)
-{
 version (D_AVX2)
 {
     int8 f_24343a() { return cast(int8)(-cast(ushort16)1) + 1; }
@@ -846,6 +844,25 @@ version (D_SIMD)
         ushort8 r = f_24343b([0, 0, 0xFFFF, 0, 0, 0, 0, 0]);
         assert(r[3] == 0);
     }
+
+    ushort8 f_24343d(ushort8 p, int4 v) { return cast(ushort8)(v - 0xFF) + p; }
+
+    void test24343d()
+    {
+        ushort8 r = f_24343d([0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0], 0x10000);
+        assert(r[0] == 0 && r[1] == 0);
+    }
+
+    ushort8 f_24343e(ushort8 p, int4 v) { return cast(ushort8)(v + 0xFF) - p; }
+    ushort8 f_24343f(int4 v, int4 w) { return cast(ushort8)(v + 0xFF) - cast(ushort8)(w + 7); }
+
+    void test24343ef()
+    {
+        ushort8 a = f_24343e([1, 0, 1, 0, 1, 0, 1, 0], 0xFF01);
+        ushort8 b = f_24343f(0xFF01, 0);
+        assert(a[0] == 0xFFFF && a[1] == 1);
+        assert(b[0] == 0xFFF9 && b[1] == 1);
+    }
 }
 
 version (D_AVX)
@@ -856,7 +873,6 @@ version (D_AVX)
     {
         assert(f_24343c(5)[0] == 0x30012);
     }
-}
 }
 
 /****************************************************/
@@ -1192,9 +1208,11 @@ void main()
     test24331c();
     //test24342a();
     test24342b();
-    //version (D_AVX2) test24343a();
-    //version (D_SIMD) test24343b();
-    //version (D_AVX) test24343c();
+    version (D_AVX2) test24343a();
+    version (D_SIMD) test24343b();
+    version (D_AVX) test24343c();
+    version (D_SIMD) test24343d();
+    version (D_SIMD) test24343ef();
     test24345();
     test24346();
     test24351a();
