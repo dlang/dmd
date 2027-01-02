@@ -1,11 +1,11 @@
-/* 128 bit integer arithmetic.
+/** 128 bit integer arithmetic.
  *
  * Not optimized for speed.
  *
  * Copyright: Copyright D Language Foundation 2022.
  * License:   $(LINK2 http://www.boost.org/LICENSE_1_0.txt, Boost License 1.0)
  * Authors:   Walter Bright
- * Source:    $(DRUNTIMESRC core/_int128.d)
+ * Source:    $(DRUNTIMESRC core/int128.d)
  */
 
 module core.int128;
