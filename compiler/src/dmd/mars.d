@@ -27,7 +27,6 @@ import dmd.compiler;
 import dmd.cpreprocess;
 import dmd.dmdparams;
 import dmd.dinifile;
-import dmd.dinterpret;
 import dmd.dmodule;
 import dmd.doc;
 import dmd.dsymbol;
