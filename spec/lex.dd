@@ -877,8 +877,8 @@ $(H2 $(LNAME2 floatliteral, Floating Point Literals))
 $(GRAMMAR_LEX
 $(GNAME FloatLiteral):
     $(GLINK Float) $(GLINK Suffix)$(OPT)
-    $(GLINK Integer) $(GLINK FloatSuffix) $(GLINK ImaginarySuffix)$(OPT)
-    $(GLINK Integer) $(GLINK RealSuffix)$(OPT) $(GLINK ImaginarySuffix)
+    $(GLINK LeadingDecimal) $(GLINK FloatSuffix) $(GLINK ImaginarySuffix)$(OPT)
+    $(GLINK LeadingDecimal) $(GLINK RealSuffix)$(OPT) $(GLINK ImaginarySuffix)
 
 $(GNAME Float):
     $(GLINK DecimalFloat)
