@@ -25,8 +25,9 @@ import dmd.arraytypes;
 import dmd.astenums;
 import dmd.attrib;
 import dmd.declaration;
+import dmd.dscope;
 import dmd.dsymbol;
-import dmd.dsymbolsem : isGNUABITag, toAlias, equals;
+import dmd.dsymbolsem : isGNUABITag, search, toAlias, equals;
 import dmd.expressionsem : toStringExp, toInteger, toUInteger;
 import dmd.templatesem : computeOneMember;
 import dmd.dtemplate;
@@ -2022,7 +2023,134 @@ extern(C++):
         // `S!(args).member`, `context.res` is the type of the member
         if (t.idents.length)
             return this.context.res.visitObject(this);
-        t.tempinst.accept(this);
+
+        auto td = this.context.ti.tempdecl.isTemplateDeclaration();
+        bool isParam(Identifier name)
+        {
+            return templateParamIndex(name, td.parameters) < td.parameters.length;
+        }
+
+        Type type = isParam(t.tempinst.name) ? t : expandAliasTemplate(t, td._scope);
+        auto tinst = type ? type.isTypeInstance() : null;
+        if (type && !tinst)
+            return type.accept(this);
+
+        auto res = this.context.res.isType();
+        auto s = res ? res.toDsymbol(null) : null;
+        auto ti = s ? s.isInstantiated() : null;
+        if (!type || !ti || !isParam(tinst.tempinst.name) && ti.tempdecl.ident != tinst.tempinst.name)
+            return error(t);
+        tinst.tempinst.accept(this);
+    }
+
+    /// Get the type an alias template instance stands for, `null` if C++ can't express it
+    private static Type expandAliasTemplate(TypeInstance t, Scope* sc)
+    {
+        auto ti = t.tempinst;
+        Dsymbol pscopesym;
+        auto s = sc.search(t.loc, ti.name, pscopesym);
+        auto td = s ? s.toAlias().isTemplateDeclaration() : null;
+        if (!td)
+            return t;
+        td.computeOneMember();
+        auto ad = td.onemember ? td.onemember.isAliasDeclaration() : null;
+        if (!ad)
+            return new TypeInstance(t.loc, new TemplateInstance(t.loc, td.ident, ti.tiargs)).addMod(t.mod);
+        if (!ad.type || td.overnext)
+            return null;
+
+        bool isParam(Identifier name)
+        {
+            return templateParamIndex(name, td.parameters) < td.parameters.length;
+        }
+
+        RootObject expand(RootObject o)
+        {
+            RootObject argument(Identifier name)
+            {
+                const idx = templateParamIndex(name, td.parameters);
+                auto param = (*td.parameters)[idx];
+                if (param.isTemplateTupleParameter())
+                    return null;
+                if (idx < ti.tiargs.length)
+                    return (*ti.tiargs)[idx];
+                auto ttp = param.isTemplateTypeParameter();
+                return ttp && ttp.defaultType ? expand(ttp.defaultType) : null;
+            }
+
+            auto type = isType(o);
+            if (!type)
+            {
+                auto e = isExpression(o);
+                return e && e.isIntegerExp() ? o : null;
+            }
+            if (type.isTypeBasic())
+                return o;
+            if (auto tid = type.isTypeIdentifier())
+            {
+                if (!isParam(tid.ident))
+                    return tid;
+                if (tid.idents.length)
+                    return null;
+                auto arg = argument(tid.ident);
+                auto targ = isType(arg);
+                return targ ? targ.addMod(tid.mod) : arg;
+            }
+            if (auto tp = type.isTypePointer())
+            {
+                auto next = isType(expand(tp.next));
+                return next ? next.pointerTo().addMod(tp.mod) : null;
+            }
+            if (auto tsa = type.isTypeSArray())
+            {
+                auto next = isType(expand(tsa.next));
+                return next && tsa.dim.isIntegerExp() ? new TypeSArray(next, tsa.dim).addMod(tsa.mod) : null;
+            }
+            if (type.isTypeFunction())
+            {
+                auto tf = type.isTypeFunction().syntaxCopy();
+                tf.next = isType(expand(tf.next));
+                if (!tf.next)
+                    return null;
+                foreach (p; *tf.parameterList.parameters)
+                {
+                    p.type = isType(expand(p.type));
+                    if (!p.type)
+                        return null;
+                }
+                return tf;
+            }
+            if (auto tinst = type.isTypeInstance())
+            {
+                if (tinst.idents.length)
+                    return null;
+                auto name = tinst.tempinst.name;
+                auto nameScope = td._scope;
+                if (isParam(name))
+                {
+                    auto targ = isType(argument(name));
+                    auto tid = targ ? targ.isTypeIdentifier() : null;
+                    if (!tid || tid.idents.length)
+                        return null;
+                    name = tid.ident;
+                    nameScope = sc;
+                }
+                auto tiargs = new Objects(tinst.tempinst.tiargs.length);
+                foreach (i, ref arg; *tiargs)
+                {
+                    arg = expand((*tinst.tempinst.tiargs)[i]);
+                    if (!arg)
+                        return null;
+                }
+                auto inst = new TemplateInstance(tinst.loc, name, tiargs);
+                auto res = expandAliasTemplate(new TypeInstance(tinst.loc, inst), nameScope);
+                return res ? res.addMod(tinst.mod) : null;
+            }
+            return null;
+        }
+
+        auto type = isType(expand(ad.type));
+        return type ? type.addSTC(ad.storage_class) : null;
     }
 
     /**
