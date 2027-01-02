@@ -85,6 +85,15 @@ Expression toAssocArrayLiteral(ArrayInitializer ai, Scope* sc, Type itype, Error
             eSink.error(iz.loc, "invalid value `%s` in initializer", toChars(iz));
             return ErrorExp.get();
         }
+        // Convert each value to the element type here, so that the
+        // literal doesn't fall back to the values' common type (e.g.
+        // `Object` for two classes sharing only an interface)
+        if (ktype)
+        {
+            ev = ev.expressionSemantic(sc);
+            if (ev.implicitConvTo(vtype))
+                ev = ev.implicitCastTo(sc, vtype);
+        }
         (*values)[i] = ev;
 
         auto ik = ai.index[i];
