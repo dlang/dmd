@@ -1156,6 +1156,24 @@ void cdmul(ref CGstate cg, ref CodeBuilder cdb,elem* e,ref regm_t pretregs)
             //printf("test2 %p, retregs = %s rretregs = %s resreg = %s\n", e, regm_str(retregs), regm_str(rretregs), regm_str(resreg));
             if (sz <= REGSIZE)
             {
+                if ((sz == 4 || sz == 8) && !(pretregs & mPSW))
+                {
+                    // Two-operand IMUL r1, r2 computes the exact same low `sz` bits as MUL
+                    // for both signed and unsigned operands, without forcing EAX/RAX or
+                    // clobbering EDX/RDX (e.g. 64-bit magic multipliers in exact divisibility).
+                    regm_t resreg = pretregs & ALLREGS;
+                    if (!resreg)
+                        resreg = ALLREGS;
+                    codelem(cg,cdb,e1,resreg,false);          // eval left leaf into resreg
+                    regm_t rretregs = ALLREGS & ~resreg;
+                    scodelem(cg,cdb,e2,rretregs,resreg,true); // eval right leaf into any other reg
+                    getregs(cdb,resreg);                      // IMUL overwrites resreg
+                    const reg = findreg(resreg);
+                    const rreg = findreg(rretregs);
+                    cdb.gen2(0x0FAF,grex | modregxrmx(3,reg,rreg)); // IMUL reg,rreg
+                    fixresult(cg,cdb,e,resreg,pretregs);
+                    return;
+                }
                 regm_t retregs = mAX;
                 codelem(cg,cdb,e1,retregs,false);           // eval left leaf
                 regm_t rretregs = isbyte ? BYTEREGS & ~mAX
