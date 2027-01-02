@@ -676,21 +676,23 @@ private int tryMain(const(char)[][] argv, out Param params)
             eSink.message(Loc.initial, "semantic3 %s", m.toChars());
         m.semantic3(null);
     }
-    if (includeImports)
+    // Deferred semantic analysis can discover more imports to compile.
+    size_t nextImport = 0;
+    do
     {
-        // Note: DO NOT USE foreach here because Module.amodules.length can
-        //       change on each iteration of the loop
-        for (size_t i = 0; i < compiledImports.length; i++)
+        while (nextImport < compiledImports.length)
         {
-            auto m = compiledImports[i];
+            auto m = compiledImports[nextImport++];
             assert(m.isRoot);
+            // Local imports can miss the module-level semantic2 pass.
+            m.semantic2(null);
             if (params.v.verbose)
                 eSink.message(Loc.initial, "semantic3 %s", m.toChars());
             m.semantic3(null);
             modules.push(m);
         }
-    }
-    runDeferredSemantic3();
+        runDeferredSemantic3();
+    } while (!global.errors && nextImport < compiledImports.length);
     if (global.errors)
         removeHdrFilesAndFail(params.dihdr.doOutput, modules);
 
