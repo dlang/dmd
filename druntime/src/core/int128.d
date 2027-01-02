@@ -429,7 +429,9 @@ Cent add(Cent c1, Cent c2)
 pure
 Cent sub(Cent c1, Cent c2)
 {
-    return add(c1, neg(c2));
+    U lo = cast(U)(c1.lo - c2.lo);
+    const Cent ret = { lo:lo, hi:cast(U)(c1.hi - c2.hi - (c1.lo < c2.lo)) };
+    return ret;
 }
 
 /****************************
@@ -444,6 +446,23 @@ Cent sub(Cent c1, Cent c2)
 pure
 Cent mul(Cent c1, Cent c2)
 {
+    if (!__ctfe)
+    {
+        version (GNU_OR_LDC_X86_64)
+            enum hasFastMul64 = true;
+        else version (D_InlineAsm_X86_64)
+            enum hasFastMul64 = true;
+        else
+            enum hasFastMul64 = false;
+
+        static if (hasFastMul64)
+        {
+            Cent p = mul(c1.lo, c2.lo);
+            p.hi += c1.lo * c2.hi + c1.hi * c2.lo;
+            return p;
+        }
+    }
+
     enum mulmask = (1UL << (Ubits / 2)) - 1;
     enum mulshift = Ubits / 2;
 
@@ -1115,4 +1134,31 @@ unittest
     assert(rem(Cm10, C3) == Cm1); // -10 % 3 = -1
 
     assert(urem(Cm10, C3) == C0);
+
+    // Verify borrow boundaries for direct sub() and carry boundaries for 3x64-bit mul().
+    // Use named fields so tests pass on both LittleEndian and BigEndian targets.
+    const Cent CmaxLo = { lo:U.max, hi:0 };
+    const Cent CmaxAll = { lo:U.max, hi:U.max };
+    const Cent C0_1 = { lo:0, hi:1 };
+    const Cent C0_max = { lo:0, hi:U.max };
+    assert(sub(C0, C1) == CmaxAll);
+    assert(sub(C0_1, C1) == CmaxLo);
+    assert(sub(CmaxLo, CmaxAll) == C0_1);
+    assert(sub(CmaxAll, CmaxLo) == C0_max);
+    assert(mul(CmaxLo, CmaxLo) == Cent(lo:1, hi:U.max - 1));
+    assert(mul(CmaxAll, CmaxAll) == C1);
+    // Ensure CTFE path matches runtime path (runtime mul(Cent, Cent) uses 3x64-bit path).
+    enum Cent Cbig1Lit = { lo:0xa3ccac1832952398UL, hi:0xc3ac542864f652f8UL };
+    enum Cent ctfeBig = mul(Cbig1Lit, Cbig1Lit);
+    assert(mul(Cbig_1, Cbig_1) == ctfeBig);
+    enum Cent CmA = { lo:0x123456789ABCDEF1UL, hi:0x0F0E0D0C0B0A0908UL };
+    enum Cent CmB = { lo:0xFEDCBA9876543211UL, hi:0x0102030405060708UL };
+    enum Cent ctfeMul = mul(CmA, CmB);
+    assert(ctfeMul == mul(CmA, CmB));
+    enum Cent CsA = { lo:0, hi:5 };
+    enum Cent CsB = { lo:1, hi:2 };
+    enum Cent ctfeSub = sub(CsA, CsB);
+    const Cent CsExp = { lo:U.max, hi:2 };
+    assert(ctfeSub == CsExp);
+    assert(sub(CsA, CsB) == ctfeSub);
 }
