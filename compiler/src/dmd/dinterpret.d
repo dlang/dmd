@@ -5667,6 +5667,9 @@ public:
             eSink.error(e.loc, "`%s` cannot be interpreted at compile time", e.toErrMsg());
             return;
         }
+        if (isValueAggregate(e1.type) || isValueAggregate(e2.type))
+            result = copyLiteral(result).copy();
+
         // We know we still own it, because we interpreted both e1 and e2
         if (auto ale = result.isArrayLiteralExp())
         {

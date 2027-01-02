@@ -69,6 +69,20 @@ int assignStructs()
     return s[0].x;
 }
 static assert(assignStructs() == 0);
+
+// https://github.com/dlang/dmd/issues/24720
+int concat()
+{
+    S s;
+    S[] x = [s];
+    S[] y = x ~ s;
+    S[] z = s ~ x;
+    y[0].x = y[1].x = 9;
+    z[0].x = z[1].x = 9;
+    return s.x + x[0].x;
+}
+static assert(concat() == 0);
+
 // A static char array initialised from a string literal is a StringExp
 // rather than an ArrayLiteralExp, so it takes a different path.
 char[4] fromString()
