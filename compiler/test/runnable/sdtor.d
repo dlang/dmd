@@ -4865,6 +4865,26 @@ void test21303()
 }
 
 /**********************************/
+// https://github.com/dlang/dmd/issues/20101
+
+struct S20101
+{
+    int* dtors;
+    this(int* p) { dtors = p; }
+    ~this() { ++*dtors; }
+    alias dtors this;
+}
+
+int* test20101a(int* p) { return S20101(p); }
+
+void test20101()
+{
+    int dtors;
+    assert(test20101a(&dtors) == &dtors);
+    assert(dtors == 1);
+}
+
+/**********************************/
 
 int main()
 {
@@ -5007,6 +5027,7 @@ int main()
     testPR12012();
     test24010();
     test21303();
+    test20101();
 
     printf("Success\n");
     return 0;
