@@ -66,6 +66,22 @@ else
     static assert(deep20454!int.mangleof == "_Z9deep20454IiEvN6S20454IiE5Inner4DeepE");
 }
 
+// https://github.com/dlang/dmd/issues/24703
+extern(C++)
+{
+    struct P24703(T, U) { enum E { A } }
+
+    void enum24703(T)(S20454!T.E) {}
+    void deep24703(T)(S20454!(T*).Inner.Deep) {}
+    void two24703(T, U)(P24703!(U, T).E) {}
+}
+version (CppMangle_Itanium)
+{
+    static assert(enum24703!int.mangleof == "_Z9enum24703IiEvN6S20454IT_E1EE");
+    static assert(deep24703!int.mangleof == "_Z9deep24703IiEvN6S20454IPT_E5Inner4DeepE");
+    static assert(two24703!(int, char).mangleof == "_Z8two24703IicEvN6P24703IT0_T_E1EE");
+}
+
 extern(C++, "std"):
 debug = def;
 version = def;
