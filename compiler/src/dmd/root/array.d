@@ -325,6 +325,24 @@ public:
         return data;
     }
 
+    /** Like `push`, but returns a new array that shares its elements with this one.
+     * Don't `push` to them afterwards, that could free the shared elements.
+     * Returns: null if there is no free space left
+     */
+    Array!T* pushShared(T ptr) pure nothrow
+    {
+        // the GC runs the destructor, which would free the shared elements
+        if (allocated <= SMALLARRAYCAP || allocated == length || mem.isGCEnabled)
+            return null;
+        auto a = new Array!T();
+        a._ptr = _ptr;
+        a.length = length;
+        a.allocated = allocated;
+        allocated = length; // only one of them can use the free space
+        a.push(ptr);
+        return a;
+    }
+
     Array!T* copy() const pure nothrow
     {
         auto a = new Array!T();

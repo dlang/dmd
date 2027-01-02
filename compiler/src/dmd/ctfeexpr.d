@@ -1332,8 +1332,31 @@ UnionExp ctfeCat(Loc loc, Type type, Expression e1, Expression e2)
         ue = paintTypeOntoLiteralCopy(type, copyLiteral(e2).copy());
         return ue;
     }
+    auto ale = e1.isArrayLiteralExp();
+    if (ale && (ale.ownedByCtfe == OwnedBy.ctfe || ale.ownedByCtfe == OwnedBy.ctfeShared) &&
+        t1.nextOf().equals(e2.type))
+    {
+        //  [ e1 ] ~ e2 ---> [ e1, e2 ], without a copy if e1 has free space
+        if (auto elements = ale.elements.pushShared(e2))
+        {
+            emplaceExp!(ArrayLiteralExp)(&ue, loc, type, ale.basis, elements);
+            ue.exp().isArrayLiteralExp().ownedByCtfe = OwnedBy.ctfeShared;
+            ale.ownedByCtfe = OwnedBy.ctfeShared;
+            return ue;
+        }
+    }
     ue = Cat(loc, type, e1, e2);
     return ue;
+}
+
+/// Call this before changing an element of `ale`
+void unshareElements(ArrayLiteralExp ale)
+{
+    if (ale.ownedByCtfe == OwnedBy.ctfeShared)
+    {
+        ale.elements = ale.elements.copy();
+        ale.ownedByCtfe = OwnedBy.ctfe;
+    }
 }
 
 /*  Given an AA literal 'ae', and a key 'e2':
@@ -1452,7 +1475,8 @@ Expression ctfeCast(UnionExp* pue, Loc loc, Type type, Type to, Expression e, bo
         eSink.error(loc, "cannot cast `%s` to `%s` at compile time", e.toErrMsg(), to.toErrMsg());
     }
 
-    if (auto ae = e.isArrayLiteralExp())
+    auto ae = e.isArrayLiteralExp();
+    if (ae && ae.ownedByCtfe != OwnedBy.ctfeShared)
         ae.ownedByCtfe = OwnedBy.ctfe;
 
     if (auto se = e.isStringExp())

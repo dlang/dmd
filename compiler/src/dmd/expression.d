@@ -105,6 +105,7 @@ enum OwnedBy : ubyte
 {
     code,          // normal code expression in AST
     ctfe,          // value expression for CTFE
+    ctfeShared,    // like ctfe, but another array literal uses the same elements
     cache,         // constant value cached for CTFE
 }
 

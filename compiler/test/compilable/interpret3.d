@@ -8292,3 +8292,20 @@ bool test24879()
     return true;
 }
 static assert(test24879());
+
+/************************************************/
+// Arrays share their elements after an append, writing to one must not change the other
+
+bool testAppendShared()
+{
+    int[] a = [1, 2, 3, 4, 5, 6, 7, 8];
+    a ~= 9; // leaves some free space
+    auto b = a;
+    a ~= 10;
+    b[0] = 50;
+    auto c = a ~ 11;
+    c[1 .. 3] = 60;
+    assert(a == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    return true;
+}
+static assert(testAppendShared());
