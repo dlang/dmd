@@ -340,3 +340,187 @@ unittest
     assert(getMonitor(obj) !is null);
     assert(GC.getAttr(cast(void*) obj) & GC.BlkAttr.FINALIZE);
 }
+
+// https://github.com/dlang/dmd/issues/20049
+unittest
+{
+    import core.exception : InvalidMemoryOperationError;
+    import core.memory : GC;
+    import rt.lifetime : rt_finalize2;
+
+    static struct Counter
+    {
+        size_t count;
+        void onDispose(Object) nothrow
+        {
+            ++count;
+        }
+    }
+
+    static class NoDtor {}
+
+    static class WithDtor
+    {
+        static size_t finalizedCount;
+        static size_t disposedCount;
+        static size_t illegalChildCaught;
+
+        bool callEnsureOnSelf;
+        NoDtor illegalChild;
+
+        this(bool onSelf, NoDtor child = null) nothrow
+        {
+            callEnsureOnSelf = onSelf;
+            illegalChild = child;
+        }
+
+        void onDispose(Object) nothrow
+        {
+            ++disposedCount;
+        }
+
+        ~this() nothrow
+        {
+            ++finalizedCount;
+            if (callEnsureOnSelf)
+            {
+                assert(getMonitor(this) is null);
+                ensureMonitor(this);
+                assert(getMonitor(this) !is null);
+                try
+                {
+                    rt_attachDisposeEvent(this, &this.onDispose);
+                }
+                catch (Exception)
+                {
+                    assert(false);
+                }
+            }
+            if (illegalChild !is null)
+            {
+                // Attaching a monitor to a !hasDtor object calls GC.setAttr(FINALIZE),
+                // so during GC finalization InvalidMemoryOperationError must still trigger
+                // rather than silently leaking the monitor.
+                try
+                {
+                    ensureMonitor(illegalChild);
+                }
+                catch (InvalidMemoryOperationError)
+                {
+                    ++illegalChildCaught;
+                }
+            }
+        }
+    }
+
+    // 1. Non-dtor objects rely on FINALIZE for _d_monitordelete cleanup (deterministic & GC).
+    auto n1 = new NoDtor;
+    assert(!(typeid(NoDtor).m_flags & TypeInfo_Class.ClassFlags.hasDtor));
+    assert(!(GC.getAttr(cast(void*) n1) & GC.BlkAttr.FINALIZE));
+    ensureMonitor(n1);
+    assert(getMonitor(n1) !is null);
+    assert(GC.getAttr(cast(void*) n1) & GC.BlkAttr.FINALIZE);
+
+    Counter detNoDtorCounter;
+    try
+    {
+        rt_attachDisposeEvent(n1, &detNoDtorCounter.onDispose);
+        _d_monitordelete(n1, true);
+    }
+    catch (Exception)
+    {
+        assert(false);
+    }
+    assert(detNoDtorCounter.count == 1);
+    assert(getMonitor(n1) is null);
+
+    pragma(inline, false) static size_t clobberStack()
+    {
+        size_t[64] zeros = 0;
+        size_t acc = 0;
+        foreach (z; zeros)
+            acc ^= z;
+        return acc;
+    }
+
+    static Counter gcNoDtorCounter;
+    pragma(inline, false) static void allocNoDtorGarbage()
+    {
+        foreach (_; 0 .. 64)
+        {
+            auto n = new NoDtor;
+            ensureMonitor(n);
+            assert(GC.getAttr(cast(void*) n) & GC.BlkAttr.FINALIZE);
+            try
+            {
+                rt_attachDisposeEvent(n, &gcNoDtorCounter.onDispose);
+            }
+            catch (Exception)
+            {
+                assert(false);
+            }
+        }
+    }
+    allocNoDtorGarbage();
+    assert(clobberStack() == 0);
+    GC.collect();
+    assert(gcNoDtorCounter.count > 0);
+
+    // 2. Class with its own destructor already has FINALIZE from hasDtor; calling
+    // ensureMonitor(this) during finalization cleans up via _d_monitordelete after ~this().
+    assert(typeid(WithDtor).m_flags & TypeInfo_Class.ClassFlags.hasDtor);
+    auto w1 = new WithDtor(true);
+    const detFinalizedBefore = WithDtor.finalizedCount;
+    const detDisposedBefore = WithDtor.disposedCount;
+    rt_finalize2(cast(void*) w1, true, false);
+    assert(WithDtor.finalizedCount == detFinalizedBefore + 1);
+    assert(WithDtor.disposedCount == detDisposedBefore + 1);
+    assert(getMonitor(w1) is null);
+
+    pragma(inline, false) static void allocWithDtorGarbage(bool onSelf, NoDtor[] children)
+    {
+        if (children.length)
+        {
+            foreach (c; children)
+                auto w = new WithDtor(onSelf, c);
+        }
+        else
+        {
+            foreach (_; 0 .. 32)
+                auto w = new WithDtor(onSelf);
+        }
+    }
+    const gcFinalizedBefore = WithDtor.finalizedCount;
+    const gcDisposedBefore = WithDtor.disposedCount;
+    allocWithDtorGarbage(true, null);
+    assert(clobberStack() == 0);
+    GC.collect();
+    assert(WithDtor.finalizedCount > gcFinalizedBefore);
+    assert(WithDtor.disposedCount - gcDisposedBefore == WithDtor.finalizedCount - gcFinalizedBefore);
+
+    // 3. GC guarantees remain intact when a finalizer calls ensureMonitor on a !hasDtor object.
+    NoDtor[16] children;
+    foreach (ref c; children)
+    {
+        c = new NoDtor;
+        assert(getMonitor(c) is null);
+    }
+    allocWithDtorGarbage(false, children[]);
+    assert(clobberStack() == 0);
+    GC.collect();
+    assert(WithDtor.illegalChildCaught > 0);
+    foreach (c; children)
+    {
+        if (getMonitor(c) !is null)
+        {
+            try
+            {
+                _d_monitordelete(c, true);
+            }
+            catch (Exception)
+            {
+                assert(false);
+            }
+        }
+    }
+}
