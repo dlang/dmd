@@ -1346,6 +1346,10 @@ static if (0)
                     e.Vcent.hi = l1;
                 }
                 break;
+
+            case -1:            // can happen for TYstruct
+                return e;       // don't const fold it
+
             default:
                 if (tyfloating(tym))
                 {
