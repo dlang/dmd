@@ -145,6 +145,15 @@ int throwingArg()
 }
 static assert(throwingArg() == 1);
 
+// https://github.com/dlang/dmd/issues/24807
+int zeroLength()
+{
+    int[0] a;
+    a[] = 1;
+    return 1;
+}
+static assert(zeroLength() == 1);
+
 // https://github.com/dlang/dmd/issues/24894
 T[] concatConst(T)(const T[] a)
 {
