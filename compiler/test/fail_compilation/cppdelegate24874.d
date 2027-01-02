@@ -1,16 +1,17 @@
 /*
+REQUIRED_ARGS: -HC -o-
 TEST_OUTPUT:
 ---
-fail_compilation/cppdelegate24874.d(18): Error: variable `cppdelegate24874.dg` cannot have type `extern(C++) int delegate()` because its linkage is `extern(C++)`
-fail_compilation/cppdelegate24874.d(18):        delegates are specific to D and do not have a counterpart representation in C or C++
-fail_compilation/cppdelegate24874.d(19): Error: variable `cppdelegate24874.S.dg` cannot have type `extern(C++) int delegate()` because its linkage is `extern(C++)`
+fail_compilation/cppdelegate24874.d(19): Error: variable `cppdelegate24874.dg` of type `extern(C++) int delegate()` cannot be mapped to C++
 fail_compilation/cppdelegate24874.d(19):        delegates are specific to D and do not have a counterpart representation in C or C++
-fail_compilation/cppdelegate24874.d(20): Error: variable `cppdelegate24874.fp` cannot have type `extern(C++) void function(extern(C++) int delegate())` because its linkage is `extern(C++)`
+fail_compilation/cppdelegate24874.d(20): Error: variable `cppdelegate24874.S.dg` of type `extern(C++) int delegate()` cannot be mapped to C++
 fail_compilation/cppdelegate24874.d(20):        delegates are specific to D and do not have a counterpart representation in C or C++
-fail_compilation/cppdelegate24874.d(21): Error: variable `cppdelegate24874.cdg` cannot have type `extern(C) int delegate()` because its linkage is `extern(C)`
+fail_compilation/cppdelegate24874.d(21): Error: variable `cppdelegate24874.fp` of type `extern(C++) void function(extern(C++) int delegate())` cannot be mapped to C++
 fail_compilation/cppdelegate24874.d(21):        delegates are specific to D and do not have a counterpart representation in C or C++
-fail_compilation/cppdelegate24874.d(22): Error: variable `cppdelegate24874.CS.dg` cannot have type `extern(C) int delegate()` because its linkage is `extern(C)`
+fail_compilation/cppdelegate24874.d(22): Error: variable `cppdelegate24874.cdg` of type `extern(C) int delegate()` cannot be mapped to C++
 fail_compilation/cppdelegate24874.d(22):        delegates are specific to D and do not have a counterpart representation in C or C++
+fail_compilation/cppdelegate24874.d(23): Error: variable `cppdelegate24874.CS.dg` of type `extern(C) int delegate()` cannot be mapped to C++
+fail_compilation/cppdelegate24874.d(23):        delegates are specific to D and do not have a counterpart representation in C or C++
 ---
 */
 

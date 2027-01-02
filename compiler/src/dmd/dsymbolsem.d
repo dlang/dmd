@@ -3332,8 +3332,9 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
             eSink.errorSupplemental(dsym.loc, "perhaps declare it as `__gshared` instead");
             dsym.errors = true;
         }
-        // Delegates have no C/C++ mapping and crashed -HC
-        if ((dsym._linkage == LINK.cpp || dsym._linkage == LINK.c) && !(dsym.storage_class & STC.ctfe) &&
+        // -HC cannot map delegates, so error on root modules instead of crashing in dtoh
+        if (global.params.cxxhdr.doOutput && sc._module && sc._module.isRoot() &&
+            (dsym._linkage == LINK.cpp || dsym._linkage == LINK.c) && !(dsym.storage_class & STC.ctfe) &&
             (dsym.isField() || dsym.isDataseg()) && dsym.type)
         {
             static bool hasDelegate(Type t)
@@ -3357,8 +3358,8 @@ private extern(C++) final class DsymbolSemanticVisitor : Visitor
             }
             if (hasDelegate(dsym.type))
             {
-                eSink.error(dsym.loc, "%s `%s` cannot have type `%s` because its linkage is `extern(%s)`",
-                    dsym.kind, dsym.toPrettyChars, dsym.type.toErrMsg(), linkageToChars(dsym._linkage));
+                eSink.error(dsym.loc, "%s `%s` of type `%s` cannot be mapped to C++",
+                    dsym.kind, dsym.toPrettyChars, dsym.type.toErrMsg());
                 eSink.errorSupplemental(dsym.loc, "delegates are specific to D and do not have a counterpart representation in C or C++");
                 dsym.errors = true;
             }
